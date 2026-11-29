@@ -1,7 +1,13 @@
 # Status do desenvolvimento
 
-**Versão atual** 0.5.11, revisão de arte dos mapas recentes da Etapa 4 do [Projeto Mestre](Projeto_Mestre.md).
-**Jogar:** abra `naruto_ascensao_v0.5.11.html` no navegador. Funciona offline.
+**Versão atual:** 0.5.13, expansão dos encontros do Clássico da Etapa 4 do [Projeto Mestre](Projeto_Mestre.md).
+**Jogar:** abra `naruto_ascensao_v0.5.13.html` no navegador. Funciona offline.
+
+## O que mudou na 0.5.13
+
+- Jirōbō, Kidōmaru, Tayuya e a dupla Sakon e Ukon ocupam quatro encontros no resgate. A vitória é gravada por adversário e libera o seguinte. Saves que já abriram a saída para o Vale podem seguir viagem.
+- Orochimaru intercepta a equipe na Floresta da Morte. Jiraiya oferece treino de Rasengan, Shizune auxilia a evacuação e Kabuto luta na passagem antes do retorno de Tsunade. Itachi intercepta a equipe antes da escolta de Naruto.
+- Os novos NPCs ganharam sprites, retratos e técnicas com efeitos. As artes revisadas do elenco do Clássico receberam quadros de caminhada e de batalha compatíveis.
 
 ## O que mudou na 0.5.11
 

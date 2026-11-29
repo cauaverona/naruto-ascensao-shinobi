@@ -5,9 +5,9 @@ import { bond } from './relations';
 import { pendingWaveStops } from './waves';
 import { forestRoute, writtenPassed } from './chunin';
 import { invasionReady } from './invasion';
-import { pendingSunaGuards, sunaLeadReady } from './suna';
+import { nextTsunadeContact, pendingSunaGuards, sunaLeadReady } from './suna';
 import { akatsukiReportReady } from './akatsuki';
-import { rescueGuide, rescueRoute } from './rescue';
+import { nextSoundMember, rescueGuide, rescueRoute } from './rescue';
 
 export function classicChapter(c: Campaign): Chapter | undefined {
   if (geninStage(c) !== 'concluida' || !c.flags['ondas-acampamento'] || c.flags['classico-final']) return;
@@ -17,6 +17,13 @@ export function classicChapter(c: Campaign): Chapter | undefined {
 
 export function canReconcile(c: Campaign) {
   return c.settings.fidelity !== 'fiel' && (c.npcs.sasuke.bond.confianca >= 25 || c.flags['classico-marca'] === 'ajudar');
+}
+
+export function recordForestAmbush(c: Campaign) {
+  if (classicChapter(c)?.id !== 'torre' || c.map !== 'floresta' || c.flags['torre-orochimaru']) return false;
+  c.flags['torre-orochimaru'] = true;
+  addLog(c, 'Clássico · A equipe encontrou Orochimaru e viu a marca deixada em Sasuke.');
+  return true;
 }
 
 export const chapterChoices: Record<string, readonly string[]> = {
@@ -39,11 +46,12 @@ export function resolveChapter(c: Campaign, id: string, result = 'feito'): boole
   if (id === 'escrita' && !writtenPassed(c)) return false;
   if (id === 'ceu' && !forestRoute(c)) return false;
   if (id === 'terra' && result === 'troca' && !c.flags['chunin-floresta-reserva']) return false;
+  if (id === 'torre' && c.flags['torre-orochimaru'] !== true) return false;
   if (id === 'invasao' && !invasionReady(c, result)) return false;
   if (id === 'gaara' && (pendingSunaGuards(c).length > 0 || (result === 'acordo' && c.settings.fidelity === 'fiel'))) return false;
-  if (id === 'tsunade' && !sunaLeadReady(c)) return false;
+  if (id === 'tsunade' && (!sunaLeadReady(c) || nextTsunadeContact(c))) return false;
   if (id === 'akatsuki' && !akatsukiReportReady(c, result)) return false;
-  if (id === 'som' && (result !== rescueRoute(c) || !c.flags['resgate-sentinela'])) return false;
+  if (id === 'som' && (result !== rescueRoute(c) || nextSoundMember(c))) return false;
   if (!(chapterChoices[id] ?? ['feito']).includes(result)) return false;
   if (id === 'vale') {
     if (!c.flags['vale-chegada']) return false;

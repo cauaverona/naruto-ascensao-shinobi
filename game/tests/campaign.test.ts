@@ -10,8 +10,11 @@ import { HYOTON } from '../src/data/jutsus';
 import { trainingFor } from '../src/data/training';
 import { awakenHyoton, awakenOcular, ocularTrial, yukiTrial } from '../src/systems/heritage';
 import { CHAPTERS } from '../src/data/classic';
+import { FOREST_AMBUSH, ITACHI_ENCOUNTER, SOUND_FOUR, TSUNADE_CONTACTS } from '../src/data/classic-encounters';
+import { onForestFloor } from '../src/data/forest-map';
+import { onSunaFloor } from '../src/data/sand-frontier-map';
 import { onValleyFloor, VALLEY_ENTRY, VALLEY_MAP_FLAG, VALLEY_SASUKE } from '../src/data/valley-map';
-import { canReconcile, classicChapter, resolveChapter } from '../src/systems/classic';
+import { canReconcile, classicChapter, recordForestAmbush, resolveChapter } from '../src/systems/classic';
 import { completeForestRoute, findSpareScroll, forestExamSpots, forestRoute, forestScrollStatus, gradeWrittenExam, writtenExam, writtenPassed } from '../src/systems/chunin';
 import { guyPreference, requestGuyTeam } from '../src/systems/team-guy';
 import { ToraGame } from '../src/scenes/tora';
@@ -21,11 +24,11 @@ import { supportAffinity } from '../src/systems/genin';
 import { departForWaves, followRoadTracks, pendingWaveStops, reachRoadCamp, recordWaveStop, wavesStage } from '../src/systems/waves';
 import { atEvacuationCheckpoint, chooseInvasionRoute, escortGroup, evacuationCount, groupSafe, invasionRoute, invasionSpots,
   reachEvacuationCheckpoint, rescueEvacuationGroup, secureInvasionRoute, startEvacuation } from '../src/systems/invasion';
-import { pendingSunaGuards, recordSunaGuard, recordSunaLead, SUNA_GUARDS, SUNA_LEADS, sunaLead, sunaLeadReady } from '../src/systems/suna';
+import { nextTsunadeContact, pendingSunaGuards, recordSunaGuard, recordSunaLead, recordTsunadeContact, SUNA_GUARDS, SUNA_LEADS, sunaLead, sunaLeadReady } from '../src/systems/suna';
 import { AKATSUKI_CLUES, AKATSUKI_ROUTES, akatsukiSpots, chooseAkatsukiRoute, finishNarutoEscort,
-  narutoSafety, openAkatsukiPassage, recordAkatsukiClue, startNarutoEscort } from '../src/systems/akatsuki';
-import { RESCUE_BRIEFING, RESCUE_EXIT, RESCUE_PATHS, chooseRescueRoute, clearRescueSentinel, confirmRescueTrail, formRescueTeam,
-  prepareRescueApproach, rescueGuide, rescueRoute, rescueSpots } from '../src/systems/rescue';
+  narutoSafety, openAkatsukiPassage, recordAkatsukiClue, recordItachiEncounter, startNarutoEscort } from '../src/systems/akatsuki';
+import { RESCUE_BRIEFING, RESCUE_EXIT, RESCUE_PATHS, chooseRescueRoute, confirmRescueTrail, defeatSoundMember, formRescueTeam,
+  prepareRescueApproach, rescueGuide, rescueRoute, rescueSpots, rescueWins } from '../src/systems/rescue';
 import { VALE_LOOKOUT, VALE_REST, recordValleyDuel, restAtValley, turnInValleyReport,
   valleyEnding, valleyReportPending, valleySpots, visitValleyLookout } from '../src/systems/valley';
 import {
@@ -97,6 +100,11 @@ describe('Arcos do Clássico', () => {
         expect(resolveChapter(c, chapter.id)).toBe(false);
         expect(completeForestRoute(c, 'norte', 0.75)).toBe(true);
       }
+      if (chapter.id === 'torre') {
+        expect(resolveChapter(c, 'torre', 'ajudar')).toBe(false);
+        expect(recordForestAmbush(c)).toBe(true);
+        expect(recordForestAmbush(c)).toBe(false);
+      }
       if (chapter.id === 'invasao') {
         expect(resolveChapter(c, chapter.id, 'evacuar')).toBe(false);
         expect(chooseInvasionRoute(c, 'evacuar')).toBe(true);
@@ -114,9 +122,18 @@ describe('Arcos do Clássico', () => {
       if (chapter.id === 'tsunade') {
         expect(resolveChapter(c, 'tsunade', 'aliados')).toBe(false);
         expect(recordSunaLead(c, SUNA_LEADS.carta.id)).toBe(true);
+        expect(recordTsunadeContact(c, 'suna-kabuto')).toBe(false);
+        for (const { id } of TSUNADE_CONTACTS) {
+          expect(nextTsunadeContact(c)?.id).toBe(id);
+          expect(recordTsunadeContact(c, id)).toBe(true);
+          expect(recordTsunadeContact(c, id)).toBe(false);
+          c = decode(JSON.stringify(c));
+        }
       }
       if (chapter.id === 'akatsuki') {
         for (const clue of AKATSUKI_CLUES) expect(recordAkatsukiClue(c, clue.id)).toBe(true);
+        expect(chooseAkatsukiRoute(c, 'becos')).toBe(false);
+        expect(recordItachiEncounter(c)).toBe(true);
         expect(chooseAkatsukiRoute(c, 'becos')).toBe(true);
         expect(startNarutoEscort(c)).toBe(true);
         expect(openAkatsukiPassage(c, 'becos')).toBe(true);
@@ -126,7 +143,7 @@ describe('Arcos do Clássico', () => {
         expect(formRescueTeam(c, '')).toBe(true);
         expect(chooseRescueRoute(c, 'norte')).toBe(true);
         expect(confirmRescueTrail(c, 'norte')).toBe(true);
-        expect(clearRescueSentinel(c)).toBe(true);
+        for (const { id } of SOUND_FOUR) expect(defeatSoundMember(c, id)).toBe(true);
       }
       if (chapter.id === 'vale') expect(visitValleyLookout(c)).toBe(true);
       const stops = pendingWaveStops(c, chapter.id);
@@ -173,6 +190,7 @@ describe('Arcos do Clássico', () => {
     expect(c.hp).toBe(2);
     c = decode(JSON.stringify(c));
     expect(sunaLeadReady(c)).toBe(true);
+    for (const { id } of TSUNADE_CONTACTS) expect(recordTsunadeContact(c, id)).toBe(true);
     expect(resolveChapter(c, 'tsunade', 'relatorio')).toBe(true);
     expect(classicChapter(c)?.id).toBe('akatsuki');
   });
@@ -185,6 +203,7 @@ describe('Arcos do Clássico', () => {
     const c = decode(JSON.stringify(old));
     expect(pendingSunaGuards(c)).toHaveLength(2);
     expect(recordSunaLead(c, sunaLead(c).id)).toBe(true);
+    for (const { id } of TSUNADE_CONTACTS) expect(recordTsunadeContact(c, id)).toBe(true);
     expect(resolveChapter(c, 'tsunade', 'aliados')).toBe(true);
   });
   it.each(['becos', 'cobertura'] as const)('preserva investigação, escolta e relatório dos visitantes pela rota %s', route => {
@@ -200,6 +219,12 @@ describe('Arcos do Clássico', () => {
     c = decode(JSON.stringify(c));
     expect(akatsukiSpots(c, opponent).map(({ id }) => id)).toEqual([AKATSUKI_CLUES[0].id]);
     expect(recordAkatsukiClue(c, AKATSUKI_CLUES[0].id)).toBe(true);
+    expect(akatsukiSpots(c, opponent)).toEqual([ITACHI_ENCOUNTER]);
+    c.map = 'suna';
+    expect(recordItachiEncounter(c)).toBe(false);
+    c.map = 'rua';
+    expect(recordItachiEncounter(c)).toBe(true);
+    expect(recordItachiEncounter(c)).toBe(false);
     expect(chooseAkatsukiRoute(c, other)).toBe(true);
     expect(chooseAkatsukiRoute(c, route)).toBe(true);
     expect(openAkatsukiPassage(c, other)).toBe(false);
@@ -246,8 +271,7 @@ describe('Arcos do Clássico', () => {
     c.flags.equipe = 'sasuke,neji';
     c.flags['classico-capitulo'] = CHAPTERS.findIndex(ch => ch.id === 'som');
     const other = route === 'norte' ? 'sul' : 'norte';
-    const sentinel = { id: 'resgate-sentinela', label: 'Sentinela', x: 542, y: 170, r: 24 };
-    const points = () => rescueSpots(c, sentinel).map(({ id }) => id);
+    const points = () => rescueSpots(c).map(({ id }) => id);
     expect(formRescueTeam(c, 'neji')).toBe(false);
     c.map = 'floresta';
     expect(points()).toEqual([RESCUE_BRIEFING.id]);
@@ -266,16 +290,24 @@ describe('Arcos do Clássico', () => {
     expect(confirmRescueTrail(c, other)).toBe(false);
     expect(confirmRescueTrail(c, route)).toBe(true);
     expect(chooseRescueRoute(c, other)).toBe(false);
-    expect(points()).toEqual([sentinel.id, RESCUE_PATHS[route].aid.id]);
+    expect(points()).toEqual(['resgate-jirobo', RESCUE_PATHS[route].aid.id]);
     expect(prepareRescueApproach(c, RESCUE_PATHS[other].aid.id)).toBe(false);
     if (route === 'norte') {
       expect(prepareRescueApproach(c, RESCUE_PATHS[route].aid.id)).toBe(true);
       expect(prepareRescueApproach(c, RESCUE_PATHS[route].aid.id)).toBe(false);
-      expect(points()).toEqual([sentinel.id]);
+      expect(points()).toEqual(['resgate-jirobo']);
     }
     expect(resolveChapter(c, 'som', route)).toBe(false);
-    expect(clearRescueSentinel(c)).toBe(true);
-    expect(clearRescueSentinel(c)).toBe(false);
+    expect(defeatSoundMember(c, 'sakon')).toBe(false);
+    for (const [index, member] of SOUND_FOUR.entries()) {
+      expect(points()[0]).toBe(`resgate-${member.id}`);
+      const first = rescueSpots(c)[0];
+      expect(onForestFloor(first.x, first.y)).toBe(true);
+      expect(defeatSoundMember(c, member.id)).toBe(true);
+      expect(defeatSoundMember(c, member.id)).toBe(false);
+      c = decode(JSON.stringify(c));
+      expect(rescueWins(c)).toBe(index + 1);
+    }
     expect(points()).toEqual([RESCUE_EXIT.id]);
     const trust = c.npcs.neji.bond.confianca;
     c = decode(JSON.stringify(c));
@@ -285,6 +317,20 @@ describe('Arcos do Clássico', () => {
     expect(c.npcs.neji.bond.confianca - trust).toBe(4);
     expect(c.flags['classico-som']).toBe(route);
     expect(classicChapter(c)?.id).toBe('vale');
+  });
+  it('preserva um save que já tinha liberado a saída da floresta', () => {
+    const old = afterCamp();
+    old.version = '0.5.12';
+    old.map = 'floresta';
+    old.flags['classico-capitulo'] = CHAPTERS.findIndex(ch => ch.id === 'som');
+    Object.assign(old.flags, { 'resgate-equipe': true, 'resgate-rota': 'sul', 'resgate-rastro': true, 'resgate-sentinela': true });
+    const c = decode(JSON.stringify(old));
+    expect(rescueSpots(c)).toEqual([RESCUE_EXIT]);
+    expect(resolveChapter(c, 'som', 'sul')).toBe(true);
+  });
+  it('posiciona os encontros de Orochimaru e Tsunade no piso caminhável', () => {
+    expect(onForestFloor(FOREST_AMBUSH.x, FOREST_AMBUSH.y)).toBe(true);
+    for (const contact of TSUNADE_CONTACTS) expect(onSunaFloor(contact.x, contact.y)).toBe(true);
   });
   it('continua um save antigo que já chegou ao Vale sem exigir a nova busca na floresta', () => {
     const old = afterCamp();
@@ -386,6 +432,7 @@ describe('Arcos do Clássico', () => {
     expect(forestScrollStatus(c)?.spare).toBe('em-posse');
     expect(resolveChapter(c, 'terra', 'troca')).toBe(true);
     expect(forestScrollStatus(c)).toEqual({ heaven: 'em-posse', earth: 'em-posse', spare: 'trocado' });
+    expect(recordForestAmbush(c)).toBe(true);
     expect(resolveChapter(c, 'torre', 'ajudar')).toBe(true);
     expect(forestScrollStatus(decode(JSON.stringify(c)))).toEqual({ heaven: 'entregue', earth: 'entregue', spare: 'trocado' });
   });

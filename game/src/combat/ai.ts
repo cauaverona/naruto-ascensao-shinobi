@@ -2,13 +2,39 @@
 // distância, vida e chakra aparentes, o que o adversário mostrou na última ação e as técnicas
 // que já viu funcionar. Nunca lê `status.substitution` do adversário (é oculto).
 import { DUEL_STYLES } from './styles';
-import { HYOTON } from '../data/jutsus';
+import { ENCOUNTER_JUTSUS, HYOTON, SAND_SURGE, WATER_SHARK } from '../data/jutsus';
 import { Rng } from '../core/rng';
 import { available, type Action, type Battle } from './engine';
+
+const ENCOUNTER_CUES: Record<keyof typeof ENCOUNTER_JUTSUS, string> = {
+  orochimaru: 'A manga de Orochimaru se agita. A guarda segura parte do bote.',
+  jiraiya: 'Jiraiya concentra chakra numa esfera. Defenda e observe o movimento.',
+  kabuto: 'As mãos de Kabuto brilham. Use a guarda para preservar seu chakra.',
+  itachi: 'Itachi tenta prender seu olhar. Defenda ou use uma substituição já preparada.',
+  jirobo: 'As pedras vibram sob os pés. Defenda antes que Jirōbō levante a parede.',
+  kidomaru: 'Kidōmaru prepara a teia. Defenda para manter sua iniciativa ou encurte a distância.',
+  tayuya: 'Tayuya leva a flauta aos lábios. Prepare a guarda antes da primeira nota.',
+  sakon: 'Ukon procura seu flanco. Firme a guarda até os irmãos se recombinarem.',
+};
 
 /** A interface anuncia as ações preparadas e executa o mesmo plano. */
 export function duelIntent(b: Battle, side: 0 | 1): { action: Action; cue: string } | undefined {
   const me = b.fighters[side];
+  if (Object.hasOwn(ENCOUNTER_JUTSUS, me.id)) {
+    const id = me.id as keyof typeof ENCOUNTER_JUTSUS;
+    const technique = ENCOUNTER_JUTSUS[id];
+    const phase = (b.round + (id === 'jirobo' ? 3 : 0)) % 4;
+    if (id === 'jirobo' && phase === 3) return { action: { type: 'defend' }, cue: 'Jirōbō fecha a guarda. Prepare a próxima rodada.' };
+    if (phase === 0) {
+      if (b.distance < technique.range[0]) return { action: { type: 'retreat' }, cue: `${me.name} tenta abrir espaço para a técnica.` };
+      if (b.distance > technique.range[1]) return { action: { type: 'advance' }, cue: `${me.name} avança para entrar no alcance da técnica.` };
+      if (me.chakra >= technique.chakraCost) return { action: { type: 'jutsu', id: technique.id }, cue: ENCOUNTER_CUES[id] };
+    }
+    if (phase === 1) return { action: { type: 'focus' }, cue: `${me.name} faz uma pausa para recuperar chakra. É a sua abertura.` };
+    if (phase === 2 && id === 'kidomaru' && me.items.shuriken > 0 && b.distance > 0) {
+      return { action: { type: 'shuriken' }, cue: 'Kidōmaru leva as mãos às bolsas. Prepare a guarda contra o arremesso.' };
+    }
+  }
   if (me.id === 'haku') {
     const phase = b.round % 3;
     if (phase === 0 && available(b, side).some(({ action, ok }) => ok && action.type === 'jutsu' && action.id === HYOTON)) {
@@ -47,12 +73,9 @@ export function duelIntent(b: Battle, side: 0 | 1): { action: Action; cue: strin
     if (phase === 0) return {
       action: { type: 'defend' }, cue: 'A areia se fecha ao redor de Gaara. Use a rodada para preparar uma técnica ou recuperar resistência.',
     };
-    if (phase === 1 && b.distance === 2) return {
-      action: { type: 'advance' }, cue: 'Gaara avança por trás da areia. Você ainda pode atingi-lo com um arremesso.',
-    };
-    if (phase === 1 && me.stamina >= 6) return {
-      action: { type: 'taijutsu', heavy: true }, cue: 'A areia se ergue para uma investida pesada. Defenda se ainda não tiver uma substituição preparada.',
-    };
+    if (phase === 1 && available(b, side).some(({ action, ok }) => ok && action.type === 'jutsu' && action.id === SAND_SURGE)) {
+      return { action: { type: 'jutsu', id: SAND_SURGE }, cue: 'A areia se ergue para uma investida pesada. Defenda ou prepare uma substituição.' };
+    }
     if (phase === 2) return {
       action: { type: 'focus' }, cue: 'A areia baixa enquanto Gaara recupera o fôlego. Ataque agora, com a defesa aberta.',
     };
@@ -75,6 +98,10 @@ export function duelIntent(b: Battle, side: 0 | 1): { action: Action; cue: strin
         && available(b, side).some(({ action, ok }) => ok && action.type === 'jutsu' && action.id === 'bunshin')) {
       return { action: { type: 'jutsu', id: 'bunshin' }, cue: 'Kisame começa a formar cópias. Prepare uma substituição ou use arremessos para dissipá-las.' };
     }
+    if (b.round > 0 && phase === 0 && b.distance === 2
+        && available(b, side).some(({ action, ok }) => ok && action.type === 'jutsu' && action.id === WATER_SHARK)) {
+      return { action: { type: 'jutsu', id: WATER_SHARK }, cue: 'Kisame concentra água à frente. Prepare a guarda antes que o tubarão se forme.' };
+    }
     if (phase === 1 && b.distance === 2) return {
       action: { type: 'advance' }, cue: 'Kisame arrasta a lâmina para encurtar a distância. Você ainda tem tempo para agir.',
     };
@@ -83,21 +110,6 @@ export function duelIntent(b: Battle, side: 0 | 1): { action: Action; cue: strin
     };
     if (phase === 2) return {
       action: { type: 'focus' }, cue: 'Kisame apoia a lâmina no chão para recuperar chakra. Aproveite a abertura.',
-    };
-  }
-  if (me.id === 'som') {
-    const phase = b.round % 4;
-    if (b.round === 0 && available(b, side).some(({ action, ok }) => ok && action.type === 'jutsu' && action.id === 'henge')) {
-      return { action: { type: 'jutsu', id: 'henge' }, cue: 'A sentinela muda de forma entre as árvores. Prepare a guarda ou uma substituição para quando ela atacar.' };
-    }
-    if (phase === 1 && b.distance > 0 && me.items.shuriken > 0 && me.stamina >= 2) return {
-      action: { type: 'shuriken' }, cue: 'O galho se mexe e a mão vai à bolsa. A sentinela vai arremessar da trilha lateral.',
-    };
-    if (phase === 1 && b.distance === 0 && me.stamina >= 6) return {
-      action: { type: 'taijutsu', heavy: true }, cue: 'A sentinela firma o pé para um golpe pesado. Defenda ou use a substituição preparada.',
-    };
-    if (phase === 2) return {
-      action: { type: 'focus' }, cue: 'A sentinela para para recompor os selos. A guarda está aberta.',
     };
   }
   if (me.id === 'sasuke-vale') {

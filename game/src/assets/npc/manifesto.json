@@ -22,11 +22,17 @@
   "approved": true,
   "retratos": {
     "file": "../npc-portraits.png",
-    "size": [680, 40],
-    "cell": [40, 40],
+    "size": [
+      1880,
+      40
+    ],
+    "cell": [
+      40,
+      40
+    ],
     "order": "Mesmo índice de frames, da esquerda para a direita",
     "alpha": "binário",
-    "source": "ImageGen, com a direção visual dos retratos do jogo. Recorte e normalização na grade nativa.",
+    "source": "ImageGen, com a direção visual dos retratos aprovados do jogo. Recorte e normalização na grade nativa.",
     "license": "Arte gerada para este projeto de fã. Os personagens da franquia pertencem aos respectivos titulares."
   },
   "frames": [
@@ -34,28 +40,6 @@
       "id": "ino",
       "name": "Ino",
       "group": "academia",
-      "height": 34,
-      "shapes": [
-        {
-          "x": 13,
-          "y": 10,
-          "w": 15,
-          "h": 34
-        },
-        {
-          "x": 12,
-          "y": 10,
-          "w": 16,
-          "h": 34
-        },
-        {
-          "x": 13,
-          "y": 10,
-          "w": 15,
-          "h": 34
-        }
-      ],
-      "palette": 34,
       "poses": [
         "Frente",
         "Perfil",
@@ -63,34 +47,34 @@
       ],
       "file": "ino.png",
       "status": "arte base integrada",
-      "source": "ImageGen, normalizado para a grade do jogo"
+      "source": "ImageGen, normalizado para a grade do jogo",
+      "shapes": [
+        {
+          "w": 15,
+          "y": 10,
+          "h": 34,
+          "x": 13
+        },
+        {
+          "w": 16,
+          "y": 10,
+          "h": 34,
+          "x": 12
+        },
+        {
+          "w": 15,
+          "y": 10,
+          "h": 34,
+          "x": 13
+        }
+      ],
+      "height": 34.0,
+      "palette": 33
     },
     {
       "id": "shikamaru",
       "name": "Shikamaru",
       "group": "academia",
-      "height": 34,
-      "shapes": [
-        {
-          "x": 14,
-          "y": 10,
-          "w": 13,
-          "h": 34
-        },
-        {
-          "x": 12,
-          "y": 10,
-          "w": 16,
-          "h": 34
-        },
-        {
-          "x": 14,
-          "y": 10,
-          "w": 13,
-          "h": 34
-        }
-      ],
-      "palette": 34,
       "poses": [
         "Frente",
         "Perfil",
@@ -98,34 +82,34 @@
       ],
       "file": "shikamaru.png",
       "status": "arte base integrada",
-      "source": "ImageGen, normalizado para a grade do jogo"
+      "source": "ImageGen, normalizado para a grade do jogo",
+      "shapes": [
+        {
+          "w": 13,
+          "y": 10,
+          "h": 34,
+          "x": 14
+        },
+        {
+          "w": 16,
+          "y": 10,
+          "h": 34,
+          "x": 12
+        },
+        {
+          "w": 13,
+          "y": 10,
+          "h": 34,
+          "x": 14
+        }
+      ],
+      "height": 34.0,
+      "palette": 34
     },
     {
       "id": "choji",
       "name": "Chōji",
       "group": "academia",
-      "height": 34,
-      "shapes": [
-        {
-          "x": 11,
-          "y": 10,
-          "w": 19,
-          "h": 34
-        },
-        {
-          "x": 12,
-          "y": 10,
-          "w": 16,
-          "h": 34
-        },
-        {
-          "x": 11,
-          "y": 10,
-          "w": 19,
-          "h": 34
-        }
-      ],
-      "palette": 34,
       "poses": [
         "Frente",
         "Perfil",
@@ -133,34 +117,34 @@
       ],
       "file": "choji.png",
       "status": "arte base integrada",
-      "source": "ImageGen, normalizado para a grade do jogo"
+      "source": "ImageGen, normalizado para a grade do jogo",
+      "shapes": [
+        {
+          "w": 19,
+          "y": 10,
+          "h": 34,
+          "x": 11
+        },
+        {
+          "w": 16,
+          "y": 10,
+          "h": 34,
+          "x": 12
+        },
+        {
+          "w": 19,
+          "y": 10,
+          "h": 34,
+          "x": 11
+        }
+      ],
+      "height": 34.0,
+      "palette": 33
     },
     {
       "id": "kiba",
       "name": "Kiba",
       "group": "academia",
-      "height": 34,
-      "shapes": [
-        {
-          "x": 12,
-          "y": 10,
-          "w": 16,
-          "h": 34
-        },
-        {
-          "x": 13,
-          "y": 10,
-          "w": 15,
-          "h": 34
-        },
-        {
-          "x": 12,
-          "y": 10,
-          "w": 16,
-          "h": 34
-        }
-      ],
-      "palette": 34,
       "poses": [
         "Frente",
         "Perfil",
@@ -168,34 +152,34 @@
       ],
       "file": "kiba.png",
       "status": "arte base integrada",
-      "source": "ImageGen, normalizado para a grade do jogo"
+      "source": "ImageGen, normalizado para a grade do jogo",
+      "shapes": [
+        {
+          "w": 16,
+          "y": 10,
+          "h": 34,
+          "x": 12
+        },
+        {
+          "w": 15,
+          "y": 10,
+          "h": 34,
+          "x": 13
+        },
+        {
+          "w": 16,
+          "y": 10,
+          "h": 34,
+          "x": 12
+        }
+      ],
+      "height": 34.0,
+      "palette": 34
     },
     {
       "id": "hinata",
       "name": "Hinata",
       "group": "academia",
-      "height": 34,
-      "shapes": [
-        {
-          "x": 12,
-          "y": 10,
-          "w": 17,
-          "h": 34
-        },
-        {
-          "x": 12,
-          "y": 10,
-          "w": 17,
-          "h": 34
-        },
-        {
-          "x": 12,
-          "y": 10,
-          "w": 17,
-          "h": 34
-        }
-      ],
-      "palette": 34,
       "poses": [
         "Frente",
         "Perfil",
@@ -203,34 +187,34 @@
       ],
       "file": "hinata.png",
       "status": "arte base integrada",
-      "source": "ImageGen, normalizado para a grade do jogo"
+      "source": "ImageGen, normalizado para a grade do jogo",
+      "shapes": [
+        {
+          "w": 17,
+          "y": 10,
+          "h": 34,
+          "x": 12
+        },
+        {
+          "w": 17,
+          "y": 10,
+          "h": 34,
+          "x": 12
+        },
+        {
+          "w": 17,
+          "y": 10,
+          "h": 34,
+          "x": 12
+        }
+      ],
+      "height": 34.0,
+      "palette": 33
     },
     {
       "id": "shino",
       "name": "Shino",
       "group": "academia",
-      "height": 34,
-      "shapes": [
-        {
-          "x": 11,
-          "y": 10,
-          "w": 18,
-          "h": 34
-        },
-        {
-          "x": 12,
-          "y": 10,
-          "w": 17,
-          "h": 34
-        },
-        {
-          "x": 11,
-          "y": 10,
-          "w": 18,
-          "h": 34
-        }
-      ],
-      "palette": 34,
       "poses": [
         "Frente",
         "Perfil",
@@ -238,34 +222,34 @@
       ],
       "file": "shino.png",
       "status": "arte base integrada",
-      "source": "ImageGen, normalizado para a grade do jogo"
+      "source": "ImageGen, normalizado para a grade do jogo",
+      "shapes": [
+        {
+          "w": 18,
+          "y": 10,
+          "h": 34,
+          "x": 11
+        },
+        {
+          "w": 17,
+          "y": 10,
+          "h": 34,
+          "x": 12
+        },
+        {
+          "w": 18,
+          "y": 10,
+          "h": 34,
+          "x": 11
+        }
+      ],
+      "height": 34.0,
+      "palette": 33
     },
     {
       "id": "daichi",
       "name": "Daichi",
       "group": "academia",
-      "height": 34,
-      "shapes": [
-        {
-          "x": 12,
-          "y": 10,
-          "w": 17,
-          "h": 34
-        },
-        {
-          "x": 12,
-          "y": 10,
-          "w": 17,
-          "h": 34
-        },
-        {
-          "x": 12,
-          "y": 10,
-          "w": 16,
-          "h": 34
-        }
-      ],
-      "palette": 34,
       "poses": [
         "Frente",
         "Perfil",
@@ -273,34 +257,34 @@
       ],
       "file": "daichi.png",
       "status": "arte base integrada",
-      "source": "ImageGen, normalizado para a grade do jogo"
+      "source": "ImageGen, normalizado para a grade do jogo",
+      "shapes": [
+        {
+          "w": 17,
+          "y": 10,
+          "h": 34,
+          "x": 12
+        },
+        {
+          "w": 17,
+          "y": 10,
+          "h": 34,
+          "x": 12
+        },
+        {
+          "w": 16,
+          "y": 10,
+          "h": 34,
+          "x": 12
+        }
+      ],
+      "height": 34.0,
+      "palette": 34
     },
     {
       "id": "rock-lee",
       "name": "Rock Lee",
       "group": "time-guy",
-      "height": 35,
-      "shapes": [
-        {
-          "x": 12,
-          "y": 9,
-          "w": 16,
-          "h": 35
-        },
-        {
-          "x": 12,
-          "y": 9,
-          "w": 16,
-          "h": 35
-        },
-        {
-          "x": 12,
-          "y": 9,
-          "w": 16,
-          "h": 35
-        }
-      ],
-      "palette": 34,
       "poses": [
         "Frente",
         "Perfil",
@@ -308,34 +292,34 @@
       ],
       "file": "rock-lee.png",
       "status": "arte base integrada",
-      "source": "ImageGen, normalizado para a grade do jogo"
+      "source": "ImageGen, normalizado para a grade do jogo",
+      "shapes": [
+        {
+          "w": 16,
+          "y": 9,
+          "h": 35,
+          "x": 12
+        },
+        {
+          "w": 16,
+          "y": 9,
+          "h": 35,
+          "x": 12
+        },
+        {
+          "w": 16,
+          "y": 9,
+          "h": 35,
+          "x": 12
+        }
+      ],
+      "height": 35.0,
+      "palette": 33
     },
     {
       "id": "neji",
       "name": "Neji",
       "group": "time-guy",
-      "height": 35,
-      "shapes": [
-        {
-          "x": 12,
-          "y": 9,
-          "w": 17,
-          "h": 35
-        },
-        {
-          "x": 12,
-          "y": 9,
-          "w": 17,
-          "h": 35
-        },
-        {
-          "x": 12,
-          "y": 9,
-          "w": 17,
-          "h": 35
-        }
-      ],
-      "palette": 34,
       "poses": [
         "Frente",
         "Perfil",
@@ -343,34 +327,34 @@
       ],
       "file": "neji.png",
       "status": "arte base integrada",
-      "source": "ImageGen, normalizado para a grade do jogo"
+      "source": "ImageGen, normalizado para a grade do jogo",
+      "shapes": [
+        {
+          "w": 17,
+          "y": 9,
+          "h": 35,
+          "x": 12
+        },
+        {
+          "w": 17,
+          "y": 9,
+          "h": 35,
+          "x": 12
+        },
+        {
+          "w": 17,
+          "y": 9,
+          "h": 35,
+          "x": 12
+        }
+      ],
+      "height": 35.0,
+      "palette": 34
     },
     {
       "id": "tenten",
       "name": "Tenten",
       "group": "time-guy",
-      "height": 35,
-      "shapes": [
-        {
-          "x": 12,
-          "y": 9,
-          "w": 17,
-          "h": 35
-        },
-        {
-          "x": 13,
-          "y": 9,
-          "w": 15,
-          "h": 35
-        },
-        {
-          "x": 12,
-          "y": 9,
-          "w": 17,
-          "h": 35
-        }
-      ],
-      "palette": 34,
       "poses": [
         "Frente",
         "Perfil",
@@ -378,34 +362,34 @@
       ],
       "file": "tenten.png",
       "status": "arte base integrada",
-      "source": "ImageGen, normalizado para a grade do jogo"
+      "source": "ImageGen, normalizado para a grade do jogo",
+      "shapes": [
+        {
+          "w": 17,
+          "y": 9,
+          "h": 35,
+          "x": 12
+        },
+        {
+          "w": 15,
+          "y": 9,
+          "h": 35,
+          "x": 13
+        },
+        {
+          "w": 17,
+          "y": 9,
+          "h": 35,
+          "x": 12
+        }
+      ],
+      "height": 35.0,
+      "palette": 33
     },
     {
       "id": "guy",
       "name": "Might Guy",
       "group": "time-guy",
-      "height": 37,
-      "shapes": [
-        {
-          "x": 11,
-          "y": 7,
-          "w": 19,
-          "h": 37
-        },
-        {
-          "x": 14,
-          "y": 7,
-          "w": 13,
-          "h": 37
-        },
-        {
-          "x": 11,
-          "y": 7,
-          "w": 19,
-          "h": 37
-        }
-      ],
-      "palette": 34,
       "poses": [
         "Frente",
         "Perfil",
@@ -413,34 +397,34 @@
       ],
       "file": "guy.png",
       "status": "arte base integrada",
-      "source": "ImageGen, normalizado para a grade do jogo"
+      "source": "ImageGen, normalizado para a grade do jogo",
+      "shapes": [
+        {
+          "w": 19,
+          "y": 7,
+          "h": 37,
+          "x": 11
+        },
+        {
+          "w": 13,
+          "y": 7,
+          "h": 37,
+          "x": 14
+        },
+        {
+          "w": 19,
+          "y": 7,
+          "h": 37,
+          "x": 11
+        }
+      ],
+      "height": 37.0,
+      "palette": 34
     },
     {
       "id": "kakashi",
       "name": "Kakashi",
       "group": "senseis",
-      "height": 37,
-      "shapes": [
-        {
-          "x": 12,
-          "y": 7,
-          "w": 17,
-          "h": 37
-        },
-        {
-          "x": 12,
-          "y": 7,
-          "w": 17,
-          "h": 37
-        },
-        {
-          "x": 12,
-          "y": 7,
-          "w": 17,
-          "h": 37
-        }
-      ],
-      "palette": 34,
       "poses": [
         "Frente",
         "Perfil",
@@ -448,34 +432,34 @@
       ],
       "file": "kakashi.png",
       "status": "arte base integrada",
-      "source": "ImageGen, normalizado para a grade do jogo"
+      "source": "ImageGen, normalizado para a grade do jogo",
+      "shapes": [
+        {
+          "w": 17,
+          "y": 7,
+          "h": 37,
+          "x": 12
+        },
+        {
+          "w": 17,
+          "y": 7,
+          "h": 37,
+          "x": 12
+        },
+        {
+          "w": 17,
+          "y": 7,
+          "h": 37,
+          "x": 12
+        }
+      ],
+      "height": 37.0,
+      "palette": 34
     },
     {
       "id": "asuma",
       "name": "Asuma",
       "group": "senseis",
-      "height": 37,
-      "shapes": [
-        {
-          "x": 11,
-          "y": 7,
-          "w": 19,
-          "h": 37
-        },
-        {
-          "x": 12,
-          "y": 7,
-          "w": 16,
-          "h": 37
-        },
-        {
-          "x": 10,
-          "y": 7,
-          "w": 20,
-          "h": 37
-        }
-      ],
-      "palette": 34,
       "poses": [
         "Frente",
         "Perfil",
@@ -483,34 +467,34 @@
       ],
       "file": "asuma.png",
       "status": "arte base integrada",
-      "source": "ImageGen, normalizado para a grade do jogo"
+      "source": "ImageGen, normalizado para a grade do jogo",
+      "shapes": [
+        {
+          "w": 19,
+          "y": 7,
+          "h": 37,
+          "x": 11
+        },
+        {
+          "w": 16,
+          "y": 7,
+          "h": 37,
+          "x": 12
+        },
+        {
+          "w": 20,
+          "y": 7,
+          "h": 37,
+          "x": 10
+        }
+      ],
+      "height": 37.0,
+      "palette": 33
     },
     {
       "id": "kurenai",
       "name": "Kurenai",
       "group": "senseis",
-      "height": 37,
-      "shapes": [
-        {
-          "x": 10,
-          "y": 7,
-          "w": 21,
-          "h": 37
-        },
-        {
-          "x": 11,
-          "y": 7,
-          "w": 19,
-          "h": 37
-        },
-        {
-          "x": 10,
-          "y": 7,
-          "w": 21,
-          "h": 37
-        }
-      ],
-      "palette": 34,
       "poses": [
         "Frente",
         "Perfil",
@@ -518,34 +502,34 @@
       ],
       "file": "kurenai.png",
       "status": "arte base integrada",
-      "source": "ImageGen, normalizado para a grade do jogo"
+      "source": "ImageGen, normalizado para a grade do jogo",
+      "shapes": [
+        {
+          "w": 21,
+          "y": 7,
+          "h": 37,
+          "x": 10
+        },
+        {
+          "w": 19,
+          "y": 7,
+          "h": 37,
+          "x": 11
+        },
+        {
+          "w": 21,
+          "y": 7,
+          "h": 37,
+          "x": 10
+        }
+      ],
+      "height": 37.0,
+      "palette": 34
     },
     {
       "id": "naomi",
       "name": "Naomi",
       "group": "senseis",
-      "height": 37,
-      "shapes": [
-        {
-          "x": 11,
-          "y": 7,
-          "w": 18,
-          "h": 37
-        },
-        {
-          "x": 12,
-          "y": 7,
-          "w": 17,
-          "h": 37
-        },
-        {
-          "x": 11,
-          "y": 7,
-          "w": 18,
-          "h": 37
-        }
-      ],
-      "palette": 34,
       "poses": [
         "Frente",
         "Perfil",
@@ -553,34 +537,34 @@
       ],
       "file": "naomi.png",
       "status": "arte base integrada",
-      "source": "ImageGen, normalizado para a grade do jogo"
+      "source": "ImageGen, normalizado para a grade do jogo",
+      "shapes": [
+        {
+          "w": 18,
+          "y": 7,
+          "h": 37,
+          "x": 11
+        },
+        {
+          "w": 17,
+          "y": 7,
+          "h": 37,
+          "x": 12
+        },
+        {
+          "w": 18,
+          "y": 7,
+          "h": 37,
+          "x": 11
+        }
+      ],
+      "height": 37.0,
+      "palette": 34
     },
     {
       "id": "maki",
       "name": "Maki",
       "group": "missoes",
-      "height": 35,
-      "shapes": [
-        {
-          "x": 12,
-          "y": 9,
-          "w": 17,
-          "h": 35
-        },
-        {
-          "x": 10,
-          "y": 9,
-          "w": 20,
-          "h": 35
-        },
-        {
-          "x": 11,
-          "y": 9,
-          "w": 18,
-          "h": 35
-        }
-      ],
-      "palette": 34,
       "poses": [
         "Frente",
         "Perfil",
@@ -588,34 +572,34 @@
       ],
       "file": "maki.png",
       "status": "arte base integrada",
-      "source": "ImageGen, normalizado para a grade do jogo"
+      "source": "ImageGen, normalizado para a grade do jogo",
+      "shapes": [
+        {
+          "w": 17,
+          "y": 9,
+          "h": 35,
+          "x": 12
+        },
+        {
+          "w": 20,
+          "y": 9,
+          "h": 35,
+          "x": 10
+        },
+        {
+          "w": 18,
+          "y": 9,
+          "h": 35,
+          "x": 11
+        }
+      ],
+      "height": 35.0,
+      "palette": 34
     },
     {
       "id": "tazuna",
       "name": "Tazuna",
       "group": "missoes",
-      "height": 36,
-      "shapes": [
-        {
-          "x": 10,
-          "y": 8,
-          "w": 20,
-          "h": 36
-        },
-        {
-          "x": 11,
-          "y": 8,
-          "w": 18,
-          "h": 36
-        },
-        {
-          "x": 10,
-          "y": 8,
-          "w": 20,
-          "h": 36
-        }
-      ],
-      "palette": 34,
       "poses": [
         "Frente",
         "Perfil",
@@ -623,9 +607,1081 @@
       ],
       "file": "tazuna.png",
       "status": "arte base integrada",
-      "source": "ImageGen, normalizado para a grade do jogo"
+      "source": "ImageGen, normalizado para a grade do jogo",
+      "shapes": [
+        {
+          "w": 20,
+          "y": 8,
+          "h": 36,
+          "x": 10
+        },
+        {
+          "w": 18,
+          "y": 8,
+          "h": 36,
+          "x": 11
+        },
+        {
+          "w": 20,
+          "y": 8,
+          "h": 36,
+          "x": 10
+        }
+      ],
+      "height": 36.0,
+      "palette": 34
+    },
+    {
+      "id": "gaara",
+      "name": "Gaara",
+      "group": "clássico",
+      "poses": [
+        "Frente",
+        "Perfil",
+        "Costas"
+      ],
+      "file": "gaara.png",
+      "status": "revisão GBA",
+      "source": "ImageGen orientado pela prancha aprovada do projeto; recortado na grade nativa.",
+      "shapes": [
+        {
+          "w": 18,
+          "y": 10,
+          "h": 34,
+          "x": 14
+        },
+        {
+          "w": 18,
+          "y": 10,
+          "h": 34,
+          "x": 9
+        },
+        {
+          "w": 16,
+          "y": 10,
+          "h": 34,
+          "x": 10
+        }
+      ],
+      "height": 34.0,
+      "palette": 933
+    },
+    {
+      "id": "haku",
+      "name": "Haku",
+      "group": "clássico",
+      "poses": [
+        "Frente",
+        "Perfil",
+        "Costas"
+      ],
+      "file": "haku.png",
+      "status": "revisão GBA",
+      "source": "ImageGen orientado pela prancha aprovada do projeto; recortado na grade nativa.",
+      "shapes": [
+        {
+          "w": 17,
+          "y": 9,
+          "h": 35,
+          "x": 12
+        },
+        {
+          "w": 16,
+          "y": 9,
+          "h": 35,
+          "x": 11
+        },
+        {
+          "w": 18,
+          "y": 9,
+          "h": 35,
+          "x": 10
+        }
+      ],
+      "height": 35.0,
+      "palette": 767
+    },
+    {
+      "id": "zabuza",
+      "name": "Zabuza",
+      "group": "clássico",
+      "poses": [
+        "Frente",
+        "Perfil",
+        "Costas"
+      ],
+      "file": "zabuza.png",
+      "status": "revisão GBA",
+      "source": "ImageGen orientado pela prancha aprovada do projeto; recortado na grade nativa.",
+      "shapes": [
+        {
+          "w": 25,
+          "y": 4,
+          "h": 40,
+          "x": 9
+        },
+        {
+          "w": 20,
+          "y": 4,
+          "h": 40,
+          "x": 6
+        },
+        {
+          "w": 22,
+          "y": 4,
+          "h": 40,
+          "x": 11
+        }
+      ],
+      "height": 40.0,
+      "palette": 971
+    },
+    {
+      "id": "floresta",
+      "name": "Batedor do Som",
+      "group": "clássico",
+      "poses": [
+        "Frente",
+        "Perfil",
+        "Costas"
+      ],
+      "file": "floresta.png",
+      "status": "revisão GBA",
+      "source": "ImageGen orientado pela prancha aprovada do projeto; recortado na grade nativa.",
+      "shapes": [
+        {
+          "w": 17,
+          "y": 9,
+          "h": 35,
+          "x": 13
+        },
+        {
+          "w": 13,
+          "y": 9,
+          "h": 35,
+          "x": 13
+        },
+        {
+          "w": 17,
+          "y": 9,
+          "h": 35,
+          "x": 10
+        }
+      ],
+      "height": 35.0,
+      "palette": 759
+    },
+    {
+      "id": "invasao",
+      "name": "Invasor do Som",
+      "group": "clássico",
+      "poses": [
+        "Frente",
+        "Perfil",
+        "Costas"
+      ],
+      "file": "invasao.png",
+      "status": "revisão GBA",
+      "source": "ImageGen orientado pela prancha aprovada do projeto; recortado na grade nativa.",
+      "shapes": [
+        {
+          "w": 20,
+          "y": 6,
+          "h": 38,
+          "x": 12
+        },
+        {
+          "w": 15,
+          "y": 6,
+          "h": 38,
+          "x": 11
+        },
+        {
+          "w": 20,
+          "y": 6,
+          "h": 38,
+          "x": 12
+        }
+      ],
+      "height": 38.0,
+      "palette": 791
+    },
+    {
+      "id": "akatsuki",
+      "name": "Kisame",
+      "group": "clássico",
+      "poses": [
+        "Frente",
+        "Perfil",
+        "Costas"
+      ],
+      "file": "akatsuki.png",
+      "status": "revisão GBA",
+      "source": "ImageGen orientado pela prancha aprovada do projeto; recortado na grade nativa.",
+      "shapes": [
+        {
+          "w": 24,
+          "y": 3,
+          "h": 41,
+          "x": 5
+        },
+        {
+          "w": 16,
+          "y": 3,
+          "h": 41,
+          "x": 12
+        },
+        {
+          "w": 24,
+          "y": 3,
+          "h": 41,
+          "x": 6
+        }
+      ],
+      "height": 41.0,
+      "palette": 1158
+    },
+    {
+      "id": "som",
+      "name": "Sentinela do Quarteto",
+      "group": "clássico",
+      "poses": [
+        "Frente",
+        "Perfil",
+        "Costas"
+      ],
+      "file": "som.png",
+      "status": "arte da etapa 4",
+      "source": "Pixel art original deste projeto, desenhada na grade nativa.",
+      "shapes": [
+        {
+          "w": 24,
+          "y": 7,
+          "h": 37,
+          "x": 8
+        },
+        {
+          "w": 16,
+          "y": 7,
+          "h": 37,
+          "x": 13
+        },
+        {
+          "w": 24,
+          "y": 7,
+          "h": 37,
+          "x": 8
+        }
+      ],
+      "height": 37.0,
+      "palette": 22
+    },
+    {
+      "id": "tsunade",
+      "name": "Tsunade",
+      "group": "clássico",
+      "poses": [
+        "Frente",
+        "Perfil",
+        "Costas"
+      ],
+      "file": "tsunade.png",
+      "status": "revisão GBA",
+      "source": "ImageGen orientado pela prancha aprovada do projeto; recortado na grade nativa.",
+      "shapes": [
+        {
+          "w": 21,
+          "y": 5,
+          "h": 39,
+          "x": 8
+        },
+        {
+          "w": 18,
+          "y": 5,
+          "h": 39,
+          "x": 8
+        },
+        {
+          "w": 22,
+          "y": 5,
+          "h": 39,
+          "x": 11
+        }
+      ],
+      "height": 39.0,
+      "palette": 1041
+    },
+    {
+      "id": "suna-guarda",
+      "name": "Guarda do posto oeste",
+      "group": "clássico",
+      "poses": [
+        "Frente",
+        "Perfil",
+        "Costas"
+      ],
+      "file": "suna-guarda.png",
+      "status": "revisão GBA",
+      "source": "ImageGen orientado pela prancha aprovada do projeto; recortado na grade nativa.",
+      "shapes": [
+        {
+          "w": 19,
+          "y": 6,
+          "h": 38,
+          "x": 12
+        },
+        {
+          "w": 15,
+          "y": 6,
+          "h": 38,
+          "x": 11
+        },
+        {
+          "w": 19,
+          "y": 6,
+          "h": 38,
+          "x": 13
+        }
+      ],
+      "height": 38.0,
+      "palette": 1112
+    },
+    {
+      "id": "suna-vigia",
+      "name": "Vigia da duna sul",
+      "group": "clássico",
+      "poses": [
+        "Frente",
+        "Perfil",
+        "Costas"
+      ],
+      "file": "suna-vigia.png",
+      "status": "revisão GBA",
+      "source": "ImageGen orientado pela prancha aprovada do projeto; recortado na grade nativa.",
+      "shapes": [
+        {
+          "w": 16,
+          "y": 8,
+          "h": 36,
+          "x": 13
+        },
+        {
+          "w": 13,
+          "y": 8,
+          "h": 36,
+          "x": 12
+        },
+        {
+          "w": 15,
+          "y": 8,
+          "h": 36,
+          "x": 13
+        }
+      ],
+      "height": 36.0,
+      "palette": 737
+    },
+    {
+      "id": "suna-carta",
+      "name": "Mensageira da Areia",
+      "group": "clássico",
+      "poses": [
+        "Frente",
+        "Perfil",
+        "Costas"
+      ],
+      "file": "suna-carta.png",
+      "status": "revisão GBA",
+      "source": "ImageGen orientado pela prancha aprovada do projeto; recortado na grade nativa.",
+      "shapes": [
+        {
+          "w": 16,
+          "y": 9,
+          "h": 35,
+          "x": 12
+        },
+        {
+          "w": 19,
+          "y": 9,
+          "h": 35,
+          "x": 9
+        },
+        {
+          "w": 15,
+          "y": 9,
+          "h": 35,
+          "x": 14
+        }
+      ],
+      "height": 35.0,
+      "palette": 855
+    },
+    {
+      "id": "suna-enfermaria",
+      "name": "Enfermeira da fronteira",
+      "group": "clássico",
+      "poses": [
+        "Frente",
+        "Perfil",
+        "Costas"
+      ],
+      "file": "suna-enfermaria.png",
+      "status": "revisão GBA",
+      "source": "ImageGen orientado pela prancha aprovada do projeto; recortado na grade nativa.",
+      "shapes": [
+        {
+          "w": 14,
+          "y": 7,
+          "h": 37,
+          "x": 13
+        },
+        {
+          "w": 16,
+          "y": 7,
+          "h": 37,
+          "x": 11
+        },
+        {
+          "w": 15,
+          "y": 7,
+          "h": 37,
+          "x": 13
+        }
+      ],
+      "height": 37.0,
+      "palette": 897
+    },
+    {
+      "id": "ondas-guincho",
+      "name": "Encarregada do guincho",
+      "group": "clássico",
+      "poses": [
+        "Frente",
+        "Perfil",
+        "Costas"
+      ],
+      "file": "ondas-guincho.png",
+      "status": "revisão GBA",
+      "source": "ImageGen orientado pela prancha aprovada do projeto; recortado na grade nativa.",
+      "shapes": [
+        {
+          "w": 20,
+          "y": 7,
+          "h": 37,
+          "x": 8
+        },
+        {
+          "w": 18,
+          "y": 7,
+          "h": 37,
+          "x": 9
+        },
+        {
+          "w": 20,
+          "y": 7,
+          "h": 37,
+          "x": 11
+        }
+      ],
+      "height": 37.0,
+      "palette": 1032
+    },
+    {
+      "id": "ondas-tablado",
+      "name": "Trabalhador da ponte",
+      "group": "clássico",
+      "poses": [
+        "Frente",
+        "Perfil",
+        "Costas"
+      ],
+      "file": "ondas-tablado.png",
+      "status": "revisão GBA",
+      "source": "ImageGen orientado pela prancha aprovada do projeto; recortado na grade nativa.",
+      "shapes": [
+        {
+          "w": 18,
+          "y": 6,
+          "h": 38,
+          "x": 10
+        },
+        {
+          "w": 14,
+          "y": 6,
+          "h": 38,
+          "x": 12
+        },
+        {
+          "w": 18,
+          "y": 6,
+          "h": 38,
+          "x": 12
+        }
+      ],
+      "height": 38.0,
+      "palette": 1023
+    },
+    {
+      "id": "atendente-ichiraku",
+      "name": "Atendente do Ichiraku",
+      "group": "clássico",
+      "poses": [
+        "Frente",
+        "Perfil",
+        "Costas"
+      ],
+      "file": "atendente-ichiraku.png",
+      "status": "revisão GBA",
+      "source": "ImageGen orientado pela prancha aprovada do projeto; recortado na grade nativa.",
+      "shapes": [
+        {
+          "w": 17,
+          "y": 6,
+          "h": 38,
+          "x": 11
+        },
+        {
+          "w": 16,
+          "y": 6,
+          "h": 38,
+          "x": 10
+        },
+        {
+          "w": 17,
+          "y": 6,
+          "h": 38,
+          "x": 10
+        }
+      ],
+      "height": 38.0,
+      "palette": 1004
+    },
+    {
+      "id": "vigia-travessa",
+      "name": "Vigia da travessa",
+      "group": "clássico",
+      "poses": [
+        "Frente",
+        "Perfil",
+        "Costas"
+      ],
+      "file": "vigia-travessa.png",
+      "status": "revisão GBA",
+      "source": "ImageGen orientado pela prancha aprovada do projeto; recortado na grade nativa.",
+      "shapes": [
+        {
+          "w": 16,
+          "y": 7,
+          "h": 37,
+          "x": 13
+        },
+        {
+          "w": 16,
+          "y": 7,
+          "h": 37,
+          "x": 10
+        },
+        {
+          "w": 16,
+          "y": 7,
+          "h": 37,
+          "x": 12
+        }
+      ],
+      "height": 37.0,
+      "palette": 835
+    },
+    {
+      "id": "morador-mercado",
+      "name": "Morador do mercado",
+      "group": "clássico",
+      "poses": [
+        "Frente",
+        "Perfil",
+        "Costas"
+      ],
+      "file": "morador-mercado.png",
+      "status": "revisão GBA",
+      "source": "ImageGen orientado pela prancha aprovada do projeto; recortado na grade nativa.",
+      "shapes": [
+        {
+          "w": 20,
+          "y": 7,
+          "h": 37,
+          "x": 11
+        },
+        {
+          "w": 19,
+          "y": 7,
+          "h": 37,
+          "x": 11
+        },
+        {
+          "w": 20,
+          "y": 7,
+          "h": 37,
+          "x": 9
+        }
+      ],
+      "height": 37.0,
+      "palette": 1081
+    },
+    {
+      "id": "moradora-mercado",
+      "name": "Moradora do mercado",
+      "group": "clássico",
+      "poses": [
+        "Frente",
+        "Perfil",
+        "Costas"
+      ],
+      "file": "moradora-mercado.png",
+      "status": "revisão GBA",
+      "source": "ImageGen orientado pela prancha aprovada do projeto; recortado na grade nativa.",
+      "shapes": [
+        {
+          "w": 17,
+          "y": 7,
+          "h": 37,
+          "x": 11
+        },
+        {
+          "w": 16,
+          "y": 7,
+          "h": 37,
+          "x": 9
+        },
+        {
+          "w": 17,
+          "y": 7,
+          "h": 37,
+          "x": 11
+        }
+      ],
+      "height": 37.0,
+      "palette": 912
+    },
+    {
+      "id": "morador-academia",
+      "name": "Morador da Academia",
+      "group": "clássico",
+      "poses": [
+        "Frente",
+        "Perfil",
+        "Costas"
+      ],
+      "file": "morador-academia.png",
+      "status": "revisão GBA",
+      "source": "ImageGen orientado pela prancha aprovada do projeto; recortado na grade nativa.",
+      "shapes": [
+        {
+          "w": 18,
+          "y": 8,
+          "h": 36,
+          "x": 12
+        },
+        {
+          "w": 13,
+          "y": 8,
+          "h": 36,
+          "x": 13
+        },
+        {
+          "w": 18,
+          "y": 8,
+          "h": 36,
+          "x": 10
+        }
+      ],
+      "height": 36.0,
+      "palette": 816
+    },
+    {
+      "id": "moradora-academia",
+      "name": "Moradora da Academia",
+      "group": "clássico",
+      "poses": [
+        "Frente",
+        "Perfil",
+        "Costas"
+      ],
+      "file": "moradora-academia.png",
+      "status": "revisão GBA",
+      "source": "ImageGen orientado pela prancha aprovada do projeto; recortado na grade nativa.",
+      "shapes": [
+        {
+          "w": 17,
+          "y": 9,
+          "h": 35,
+          "x": 11
+        },
+        {
+          "w": 17,
+          "y": 9,
+          "h": 35,
+          "x": 11
+        },
+        {
+          "w": 17,
+          "y": 9,
+          "h": 35,
+          "x": 13
+        }
+      ],
+      "height": 35.0,
+      "palette": 922
+    },
+    {
+      "id": "orochimaru",
+      "name": "Orochimaru",
+      "group": "clássico",
+      "poses": [
+        "Frente",
+        "Perfil",
+        "Costas"
+      ],
+      "file": "orochimaru.png",
+      "status": "arte da etapa 4",
+      "source": "ImageGen orientado pela prancha aprovada do projeto; recortado na grade nativa.",
+      "shapes": [
+        {
+          "w": 18,
+          "y": 4,
+          "h": 40,
+          "x": 9
+        },
+        {
+          "w": 17,
+          "y": 4,
+          "h": 40,
+          "x": 11
+        },
+        {
+          "w": 18,
+          "y": 4,
+          "h": 40,
+          "x": 13
+        }
+      ],
+      "height": 40.0,
+      "palette": 857
+    },
+    {
+      "id": "jiraiya",
+      "name": "Jiraiya",
+      "group": "clássico",
+      "poses": [
+        "Frente",
+        "Perfil",
+        "Costas"
+      ],
+      "file": "jiraiya.png",
+      "status": "arte da etapa 4",
+      "source": "ImageGen orientado pela prancha aprovada do projeto; recortado na grade nativa.",
+      "shapes": [
+        {
+          "w": 25,
+          "y": 3,
+          "h": 41,
+          "x": 6
+        },
+        {
+          "w": 23,
+          "y": 3,
+          "h": 41,
+          "x": 4
+        },
+        {
+          "w": 26,
+          "y": 3,
+          "h": 41,
+          "x": 10
+        }
+      ],
+      "height": 41.0,
+      "palette": 1390
+    },
+    {
+      "id": "shizune",
+      "name": "Shizune",
+      "group": "clássico",
+      "poses": [
+        "Frente",
+        "Perfil",
+        "Costas"
+      ],
+      "file": "shizune.png",
+      "status": "arte da etapa 4",
+      "source": "ImageGen orientado pela prancha aprovada do projeto; recortado na grade nativa.",
+      "shapes": [
+        {
+          "w": 16,
+          "y": 7,
+          "h": 37,
+          "x": 11
+        },
+        {
+          "w": 14,
+          "y": 7,
+          "h": 37,
+          "x": 12
+        },
+        {
+          "w": 15,
+          "y": 7,
+          "h": 37,
+          "x": 11
+        }
+      ],
+      "height": 37.0,
+      "palette": 629
+    },
+    {
+      "id": "kabuto",
+      "name": "Kabuto",
+      "group": "clássico",
+      "poses": [
+        "Frente",
+        "Perfil",
+        "Costas"
+      ],
+      "file": "kabuto.png",
+      "status": "arte da etapa 4",
+      "source": "ImageGen orientado pela prancha aprovada do projeto; recortado na grade nativa.",
+      "shapes": [
+        {
+          "w": 17,
+          "y": 6,
+          "h": 38,
+          "x": 13
+        },
+        {
+          "w": 18,
+          "y": 6,
+          "h": 38,
+          "x": 10
+        },
+        {
+          "w": 17,
+          "y": 6,
+          "h": 38,
+          "x": 13
+        }
+      ],
+      "height": 38.0,
+      "palette": 834
+    },
+    {
+      "id": "itachi",
+      "name": "Itachi",
+      "group": "clássico",
+      "poses": [
+        "Frente",
+        "Perfil",
+        "Costas"
+      ],
+      "file": "itachi.png",
+      "status": "arte da etapa 4",
+      "source": "ImageGen orientado pela prancha aprovada do projeto; recortado na grade nativa.",
+      "shapes": [
+        {
+          "w": 21,
+          "y": 5,
+          "h": 39,
+          "x": 8
+        },
+        {
+          "w": 16,
+          "y": 5,
+          "h": 39,
+          "x": 11
+        },
+        {
+          "w": 20,
+          "y": 5,
+          "h": 39,
+          "x": 9
+        }
+      ],
+      "height": 39.0,
+      "palette": 629
+    },
+    {
+      "id": "jirobo",
+      "name": "Jirōbō",
+      "group": "clássico",
+      "poses": [
+        "Frente",
+        "Perfil",
+        "Costas"
+      ],
+      "file": "jirobo.png",
+      "status": "arte da etapa 4",
+      "source": "ImageGen orientado pela prancha aprovada do projeto; recortado na grade nativa.",
+      "shapes": [
+        {
+          "w": 24,
+          "y": 7,
+          "h": 37,
+          "x": 4
+        },
+        {
+          "w": 16,
+          "y": 7,
+          "h": 37,
+          "x": 11
+        },
+        {
+          "w": 25,
+          "y": 7,
+          "h": 37,
+          "x": 10
+        }
+      ],
+      "height": 37.0,
+      "palette": 1104
+    },
+    {
+      "id": "kidomaru",
+      "name": "Kidōmaru",
+      "group": "clássico",
+      "poses": [
+        "Frente",
+        "Perfil",
+        "Costas"
+      ],
+      "file": "kidomaru.png",
+      "status": "arte da etapa 4",
+      "source": "ImageGen orientado pela prancha aprovada do projeto; recortado na grade nativa.",
+      "shapes": [
+        {
+          "w": 26,
+          "y": 7,
+          "h": 37,
+          "x": 5
+        },
+        {
+          "w": 18,
+          "y": 7,
+          "h": 37,
+          "x": 9
+        },
+        {
+          "w": 27,
+          "y": 8,
+          "h": 36,
+          "x": 8
+        }
+      ],
+      "height": 37.0,
+      "palette": 940
+    },
+    {
+      "id": "tayuya",
+      "name": "Tayuya",
+      "group": "clássico",
+      "poses": [
+        "Frente",
+        "Perfil",
+        "Costas"
+      ],
+      "file": "tayuya.png",
+      "status": "arte da etapa 4",
+      "source": "ImageGen orientado pela prancha aprovada do projeto; recortado na grade nativa.",
+      "shapes": [
+        {
+          "w": 18,
+          "y": 8,
+          "h": 36,
+          "x": 12
+        },
+        {
+          "w": 17,
+          "y": 8,
+          "h": 36,
+          "x": 10
+        },
+        {
+          "w": 18,
+          "y": 8,
+          "h": 36,
+          "x": 10
+        }
+      ],
+      "height": 36.0,
+      "palette": 1073
+    },
+    {
+      "id": "sakon",
+      "name": "Sakon",
+      "group": "clássico",
+      "poses": [
+        "Frente",
+        "Perfil",
+        "Costas"
+      ],
+      "file": "sakon.png",
+      "status": "arte da etapa 4",
+      "source": "ImageGen orientado pela prancha aprovada do projeto; recortado na grade nativa.",
+      "shapes": [
+        {
+          "w": 18,
+          "y": 7,
+          "h": 37,
+          "x": 12
+        },
+        {
+          "w": 16,
+          "y": 7,
+          "h": 37,
+          "x": 10
+        },
+        {
+          "w": 18,
+          "y": 7,
+          "h": 37,
+          "x": 13
+        }
+      ],
+      "height": 37.0,
+      "palette": 999
+    },
+    {
+      "id": "ukon",
+      "name": "Ukon",
+      "group": "clássico",
+      "poses": [
+        "Frente",
+        "Perfil",
+        "Costas"
+      ],
+      "file": "ukon.png",
+      "status": "arte da etapa 4",
+      "source": "ImageGen orientado pela prancha aprovada do projeto; recortado na grade nativa.",
+      "shapes": [
+        {
+          "w": 17,
+          "y": 7,
+          "h": 37,
+          "x": 10
+        },
+        {
+          "w": 16,
+          "y": 7,
+          "h": 37,
+          "x": 10
+        },
+        {
+          "w": 18,
+          "y": 7,
+          "h": 37,
+          "x": 12
+        }
+      ],
+      "height": 37.0,
+      "palette": 845
     }
   ],
   "renderizador": "src/render/npc-sprites.ts",
-  "animacao": "Caminhada nas quatro direções e oito poses laterais de combate geradas na grade de 40 × 46. A arte base tem três poses paradas."
+  "animacao": "Caminhada nas quatro direções e oito poses laterais de combate geradas na grade de 40 × 46. A arte base tem três poses paradas. Os NPCs da etapa 4 têm quadros desenhados em animated/ com quatro colunas de caminhada (frente, direita, costas). Os lutadores também têm oito poses laterais na quarta linha."
 }

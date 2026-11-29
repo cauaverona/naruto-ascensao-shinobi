@@ -1,6 +1,8 @@
 import { addLog, type Campaign } from '../state/campaign';
 import { restoreAll } from './progression';
 import { SUNA_INFIRMARY, SUNA_MESSENGER, SUNA_SOUTH_LOOKOUT, SUNA_WEST_POST } from '../data/sand-frontier-map';
+import { TSUNADE_CONTACTS } from '../data/classic-encounters';
+import { CHAPTERS } from '../data/classic';
 
 export const SUNA_GUARDS = [
   { id: 'suna-guarda', label: 'Guarda do posto oeste', ...SUNA_WEST_POST, r: 23 },
@@ -44,5 +46,16 @@ export function recordSunaLead(c: Campaign, id: string) {
   addLog(c, id === 'suna-carta'
     ? 'A mensageira entregou uma carta da Areia para apresentar a Tsunade na casa de chá.'
     : 'O posto de socorro tratou seus ferimentos e pediu que você levasse a Tsunade o registro de atendimento.');
+  return true;
+}
+
+export function nextTsunadeContact(c: Campaign) {
+  return TSUNADE_CONTACTS.find(contact => c.flags[contact.id] !== true);
+}
+
+export function recordTsunadeContact(c: Campaign, id: string) {
+  if (c.map !== 'suna' || CHAPTERS[Number(c.flags['classico-capitulo'] ?? 0)]?.id !== 'tsunade' ||
+      !sunaLeadReady(c) || nextTsunadeContact(c)?.id !== id) return false;
+  c.flags[id] = true;
   return true;
 }

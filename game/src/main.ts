@@ -32,6 +32,7 @@ import { BattleScene } from './scenes/battle';
 import { makeFighter, startBattle } from './combat/engine';
 import { randomSeed, Rng } from './core/rng';
 import { drawActor, portrait, drawDialoguePortrait, idlePose, spritesReady, clothes, skinSet, hairSet, trimSet, bandSet, CUTS, FEMININE_CUT, ACCESSORIES, MARKS, type Actor, type Dir } from './render/sprites';
+import { drawCombatEffect } from './render/combat-effects';
 import { px } from './render/gfx';
 import { audio } from './audio';
 import { renderMapAtlas, type MapGoal } from './render/maps/atlas';
@@ -44,9 +45,11 @@ import { ARENA_ENTRY, ARENA_RING, ARENA_SENSEI, ARENA_TEAM, arenaRecoveryPoint }
 import { SUNA_ENTRY, SUNA_SENSEI, SUNA_SERVICE_GATE, SUNA_TEAM, sunaRecoveryPoint } from './data/sand-frontier-map';
 import { departForWaves, followRoadTracks, pendingWaveStops, reachRoadCamp, recordWaveStop, wavesStage } from './systems/waves';
 import { STORY_OPPONENTS, type Chapter } from './data/classic';
+import { FOREST_AMBUSH, ITACHI_ENCOUNTER, SOUND_FOUR, TSUNADE_CONTACTS } from './data/classic-encounters';
+import { SOUND_DIALOGUE } from './content/classic-encounters';
 import { VALLEY_ENTRY, VALLEY_MAP_FLAG } from './data/valley-map';
 import { FOREST_ENTRY, FOREST_SENSEI, FOREST_TEAM, forestRecoveryPoint } from './data/forest-map';
-import { canReconcile, classicChapter, resolveChapter } from './systems/classic';
+import { canReconcile, classicChapter, recordForestAmbush, resolveChapter } from './systems/classic';
 import { buildClassicArea, CLASSIC_ENTRY } from './render/maps/classic';
 import { buildExamForest } from './render/maps/forest';
 import { FOREST_ROUTES, WRITTEN_PASS, WRITTEN_QUESTIONS, type ForestRoute } from './data/chunin';
@@ -54,12 +57,12 @@ import { completeForestRoute, findSpareScroll, forestExamSpots, forestRoute, for
 import { GROUP_IDS, INVASION_GROUPS, INVASION_ROUTES, INVASION_SHELTER, type InvasionGroup } from './data/invasion';
 import { atEvacuationCheckpoint, chooseInvasionRoute, escortGroup, evacuationCount, groupSafe, invasionReady, invasionRoute,
   invasionSpots, reachEvacuationCheckpoint, rescueEvacuationGroup, secureInvasionRoute, startEvacuation } from './systems/invasion';
-import { pendingSunaGuards, recordSunaGuard, recordSunaLead, SUNA_GUARDS, sunaLead, sunaLeadReady } from './systems/suna';
+import { nextTsunadeContact, pendingSunaGuards, recordSunaGuard, recordSunaLead, recordTsunadeContact, SUNA_GUARDS, sunaLead, sunaLeadReady } from './systems/suna';
 import { AKATSUKI_BRIEFING, AKATSUKI_CLUES, AKATSUKI_PASSAGE, AKATSUKI_ROUTES, akatsukiRoute, akatsukiSpots,
   chooseAkatsukiRoute, finishNarutoEscort, NARUTO_PICKUP, narutoSafety, openAkatsukiPassage, pendingAkatsukiClues,
-  recordAkatsukiClue, startNarutoEscort } from './systems/akatsuki';
-import { RESCUE_BRIEFING, RESCUE_EXIT, RESCUE_PATHS, chooseRescueRoute, clearRescueSentinel, confirmRescueTrail,
-  formRescueTeam, prepareRescueApproach, rescueGuide, rescueRoute, rescueSpots } from './systems/rescue';
+  recordAkatsukiClue, recordItachiEncounter, startNarutoEscort } from './systems/akatsuki';
+import { RESCUE_BRIEFING, RESCUE_EXIT, RESCUE_PATHS, chooseRescueRoute, confirmRescueTrail, defeatSoundMember,
+  formRescueTeam, nextSoundMember, prepareRescueApproach, rescueGuide, rescueRoute, rescueSpots, rescueWins } from './systems/rescue';
 import { VALE_ENDINGS, VALE_LOOKOUT, VALE_REPORT, VALE_REST, recordValleyDuel, restAtValley, turnInValleyReport,
   valleyEnding, valleyReportPending, valleySpots, visitValleyLookout } from './systems/valley';
 import { buildField } from './render/maps/field';
@@ -85,6 +88,7 @@ interface Npc { id: string; actor: Actor; name: string; x: number; y: number; di
 let npcs: Npc[] = [];
 let contact: { kind: 'npc'; npc: Npc } | { kind: 'spot'; id: string; label: string } | null = null;
 let escortTrail: { x: number; y: number; dir: Dir }[] = [];
+let forestSealUntil = 0;
 
 // ——— Telas ———
 type Screen = 'title' | 'slots' | 'create' | 'game';
@@ -612,13 +616,18 @@ function chapterSpots(camp: Campaign, chapter: Chapter) {
   const chapterSpot = { id: `classico-${chapter.id}`, label: chapter.title, x: chapter.x, y: chapter.y, r: 24 };
   if (chapter.id === 'invasao') return invasionSpots(camp, chapterSpot);
   if (chapter.id === 'akatsuki') return akatsukiSpots(camp, { ...chapterSpot, id: 'akatsuki-kisame', label: 'Kisame na praça' });
-  if (chapter.id === 'som') return rescueSpots(camp, { ...chapterSpot, id: 'resgate-sentinela', label: 'Sentinela na clareira' });
+  if (chapter.id === 'som') return rescueSpots(camp);
   if (chapter.id === 'vale') return valleySpots(camp, { ...chapterSpot, label: 'Sasuke na laje do outro lado' });
   if (chapter.id === 'gaara') {
     const guards = pendingSunaGuards(camp);
     if (guards.length) return guards;
   }
-  if (chapter.id === 'tsunade' && !sunaLeadReady(camp)) return [sunaLead(camp)];
+  if (chapter.id === 'torre' && !camp.flags[FOREST_AMBUSH.id]) return [FOREST_AMBUSH];
+  if (chapter.id === 'tsunade') {
+    if (!sunaLeadReady(camp)) return [sunaLead(camp)];
+    const next = nextTsunadeContact(camp);
+    if (next) return [next];
+  }
   const waves = pendingWaveStops(camp, chapter.id);
   if (waves.length) return waves;
   const forest = forestExamSpots(camp, chapter.id);
@@ -1031,6 +1040,7 @@ function objective(cc: Campaign): string {
       if (pending) return `Fronteira · Consulte o posto oeste e a duna sul · ${SUNA_GUARDS.length - pending}/${SUNA_GUARDS.length}`;
     }
     if (chapter.id === 'tsunade' && !sunaLeadReady(cc)) return `Tsunade · ${sunaLead(cc).id === 'suna-carta' ? 'Encontre a mensageira da Areia' : 'Passe no posto de socorro'}`;
+    if (chapter.id === 'tsunade' || chapter.id === 'torre') return chapterSpots(cc, chapter)[0].label;
     if (chapter.id === 'akatsuki') {
       const remaining = pendingAkatsukiClues(cc).length;
       if (remaining) return `Visitantes · Investigue o Ichiraku e a praça · ${AKATSUKI_CLUES.length - remaining}/${AKATSUKI_CLUES.length}`;
@@ -1039,7 +1049,7 @@ function objective(cc: Campaign): string {
     }
     if (chapter.id === 'som') {
       if (cc.flags['resgate-equipe'] && !rescueRoute(cc)) return 'Resgate · Examine a passarela norte ou as pedras do vau';
-      return `Resgate · ${chapterSpots(cc, chapter)[0].label}`;
+      return `Resgate · ${rescueWins(cc)}/${SOUND_FOUR.length} · ${chapterSpots(cc, chapter)[0].label}`;
     }
     if (chapter.id === 'vale') return `Vale do Fim · ${chapterSpots(cc, chapter)[0].label}`;
     if (chapter.id === 'invasao') {
@@ -1077,9 +1087,16 @@ function objective(cc: Campaign): string {
   const retake = retakeDay(cc);
   if (cc.period === 0) {
     const session = academyMorning(cc);
-    if (session === 'exam') return retake !== null ? 'Repescagem hoje! Entre na Academia' : 'Exame de graduação hoje! Entre na Academia';
+    if (session === 'exam') {
+      const title = retake !== null ? 'Repescagem' : 'Exame de graduação';
+      return cc.map === 'sala' ? `${title} em andamento` : `${title} hoje! Entre na Academia`;
+    }
     if (retake !== null) return `Repescagem dia ${retake} · Vá ao Campo de Treino`;
-    return session === 'lesson' ? `Aula de hoje: ${todayLesson(cc)?.title}. Entre na Academia` : 'Manhã livre';
+    if (session === 'lesson') {
+      const title = todayLesson(cc)?.title;
+      return cc.map === 'sala' ? `Aula em andamento · ${title}` : `Aula de hoje: ${title}. Entre na Academia`;
+    }
+    return 'Manhã livre';
   }
   if (cc.period === 1 && retake !== null) return `Repescagem dia ${retake} · Treine o Bunshin ou fale com Iruka · ${cc.actions} ações`;
   if (cc.period === 1) return `Tarde livre: treine no Campo de Treino (oeste) · ${cc.actions} ações`;
@@ -1462,7 +1479,7 @@ function preliminaryRival(camp: Campaign) {
 async function playChapter(camp: Campaign, chapter: Chapter) {
   const alternate = camp.settings.fidelity !== 'fiel';
   const ask = (name: string, lines: string[], choices: { id: string; label: string }[]) =>
-    say({ name, actor: WAVES_ACTORS[`classico-${chapter.id}`] ?? SUNA_ACTORS[`classico-${chapter.id}`] }, lines, [...choices, { id: 'depois', label: 'Preparar primeiro' }]);
+    say({ name, actor: STORY_SPEAKERS[name] }, lines, [...choices, { id: 'depois', label: 'Preparar primeiro' }]);
   const fight = async (name: string, lines: string[], id: string) =>
     (await ask(name, lines, [{ id: 'lutar', label: 'Entrar em combate' }])) === 'lutar'
     && await chapterDuel(camp, id, chapter.title);
@@ -1480,7 +1497,7 @@ async function playChapter(camp: Campaign, chapter: Chapter) {
       const choice = await ask('Haku', ['Eu vi a carroça sair da estrada. Se vocês esperam que eu entregue quem estava nela, vão ter de me dar um motivo.'], options);
       if (choice === 'ouvir') {
         result = 'poupado';
-        debrief = { speaker: { name: 'Haku' }, lines: ['A carroça trouxe homens pagos para parar a obra. Tirem os trabalhadores da parte alta antes que eles cheguem.'] };
+        debrief = { speaker: { name: 'Haku', actor: STORY_SPEAKERS.Haku }, lines: ['A carroça trouxe homens pagos para parar a obra. Tirem os trabalhadores da parte alta antes que eles cheguem.'] };
       } else if (choice === 'lutar' && await chapterDuel(camp, 'haku', chapter.title)) {
         result = 'combate';
         restoreAll(camp);
@@ -1522,12 +1539,12 @@ async function playChapter(camp: Campaign, chapter: Chapter) {
       const choice = await ask('Batedor do Som', ['Temos duas cópias do pergaminho da Terra. Nossa equipe precisa de um do Céu para chegar à torre. O que vocês têm para oferecer?'], options);
       if (choice === 'trocar') {
         result = 'troca';
-        await say({ name: 'Batedor do Som' }, ['Vamos pôr os pergaminhos nas duas raízes. Confiram o selo da Terra. Depois recolhemos os dois ao mesmo tempo.']);
+        await say({ name: 'Batedor do Som', actor: STORY_SPEAKERS['Batedor do Som'] }, ['Vamos pôr os pergaminhos nas duas raízes. Confiram o selo da Terra. Depois recolhemos os dois ao mesmo tempo.']);
       } else if (choice !== 'lutar' || !await chapterDuel(camp, 'floresta', chapter.title)) return;
       break;
     }
     case 'torre': {
-      const choice = await ask('Sasuke', ['O inimigo que se apresentou como Orochimaru desapareceu na mata. Uma marca em meu pescoço começou a queimar. Os dois pergaminhos ainda estão com vocês.'],
+      const choice = await ask('Sasuke', ['A marca ainda está queimando. Orochimaru deixou um rastro em direção à mata, mas ainda temos os dois pergaminhos e a torre está logo ali.'],
         [{ id: 'ajudar', label: 'Levar Sasuke à torre com a equipe' }, { id: 'perseguir', label: 'Seguir a pista enquanto outro colega o acompanha' }]);
       if (choice === 'depois') return;
       result = choice;
@@ -1561,7 +1578,7 @@ async function playChapter(camp: Campaign, chapter: Chapter) {
         if (!route) restoreAll(camp);
         save();
         refresh();
-        await say({ name: 'Guarda da Folha' }, [choice === 'evacuar'
+        await say({ name: 'Guarda da Folha', actor: STORY_SPEAKERS['Guarda da Folha'] }, [choice === 'evacuar'
           ? 'A travessa fica ao sul do muro leste. Procure o vigia perto da cerca. Prepare a passagem antes de chamar os moradores.'
           : 'O invasor parou na saída leste da praça. Afaste-o dali. Assim os moradores podem seguir pelo centro.']);
         return;
@@ -1759,6 +1776,44 @@ async function reportValley(camp: Campaign) {
 
 async function visitSuna(camp: Campaign, id: string) {
   const later = { id: 'depois', label: 'Voltar depois' };
+  const contact = nextTsunadeContact(camp);
+  if (contact?.id === id) {
+    const who = missionSpeaker(contact.actor);
+    if (contact.actor === 'jiraiya') {
+      const choice = await say(who, [
+        'Orochimaru sabe que Konoha precisa da Tsunade. Se chegou antes de nós, já deve ter feito uma proposta.',
+        'Shizune saiu da casa de chá para buscar os registros. Vou atrás dela com você. Antes disso posso mostrar como reconhecer o chakra concentrado de um Rasengan.',
+      ], [{ id: 'treinar', label: 'Treinar com Jiraiya' }, { id: 'seguir', label: 'Procurar Shizune agora' }, later]);
+      if (choice === 'depois') return;
+      if (choice === 'treinar') {
+        await runBattle('jiraiya', 'Demonstração de Rasengan');
+        restoreAll(camp);
+        refresh();
+      }
+    } else if (contact.actor === 'shizune') {
+      const choice = await say(who, [
+        'A lista que vocês trouxeram bate com o que vi no posto. Kabuto ficou perto da passagem para impedir que eu levasse o registro de volta.',
+        'Se a mão dele brilhar, proteja-se. Ele sabe cortar por onde seu chakra passa. Vou repor seus curativos e tirar os feridos da rua.',
+      ], [{ id: 'ajudar', label: 'Ajudar Shizune a proteger os feridos' }, later]);
+      if (choice !== 'ajudar') return;
+      restoreAll(camp);
+    } else {
+      await say(missionSpeaker('orochimaru'), ['A resposta da Tsunade já demorou demais. Kabuto, cuide de quem tentar chegar até ela.']);
+      await say(missionSpeaker('jiraiya'), ['Deixe o Orochimaru comigo. Enquanto Shizune leva os feridos, mantenha Kabuto longe da casa de chá.']);
+      const choice = await say(who, ['Meu trabalho aqui seria mais simples se vocês tivessem seguido viagem. Posso mostrar onde sua guarda deixa o chakra exposto.'],
+        [{ id: 'lutar', label: 'Conter Kabuto e proteger a passagem' }, later]);
+      if (choice !== 'lutar' || !await chapterDuel(camp, 'kabuto', 'A escolha de Tsunade')) return;
+      restoreAll(camp);
+    }
+    if (!recordTsunadeContact(camp, id)) return;
+    addLog(camp, contact.actor === 'jiraiya' ? 'Busca por Tsunade · Jiraiya indicou onde encontrar Shizune.'
+      : contact.actor === 'shizune' ? 'Busca por Tsunade · Shizune cuidou da equipe e avisou sobre Kabuto.'
+        : 'Busca por Tsunade · A equipe conteve Kabuto, e Shizune retirou os feridos da passagem.');
+    save();
+    refresh();
+    if (contact.actor === 'kabuto') await say(missionSpeaker('shizune'), ['O posto está seguro. A Tsunade-senpai quer ouvir o que vocês fizeram pela vila. Ela espera na casa de chá.']);
+    return;
+  }
   if (id === 'suna-guarda') {
     const who = { name: 'Guarda do posto oeste', actor: SUNA_ACTORS[id] };
     const report = camp.flags['classico-invasao'];
@@ -1798,6 +1853,32 @@ async function visitSuna(camp: Campaign, id: string) {
   if (meet !== 'pista' || !recordSunaLead(camp, id)) return;
   save();
   refresh();
+}
+
+async function faceForestAmbush(camp: Campaign) {
+  const sasuke = { name: 'Sasuke', actor: actorFor('sasuke') };
+  await say(sasuke, ['A trilha para a torre está logo adiante. Espere. Tem alguém no meio das raízes.']);
+  const choice = await say(missionSpeaker('orochimaru'), [
+    'Esses pergaminhos servem para medir o que os examinadores conseguem ver. Eu vim descobrir o que você faz quando ninguém está olhando, Sasuke.',
+  ], [
+    { id: 'conter', label: 'Conter Orochimaru enquanto a equipe abre espaço' },
+    { id: 'proteger', label: 'Cobrir Sasuke e recuar até a clareira' },
+    { id: 'depois', label: 'Recuar para se preparar' },
+  ]);
+  if (choice === 'depois') return;
+  if (choice === 'conter' && !await chapterDuel(camp, 'orochimaru', 'Emboscada na Floresta da Morte')) return;
+  await say(missionSpeaker('orochimaru'), [
+    choice === 'conter' ? 'Você ganhou tempo. Isso basta para atravessar a clareira.' : 'Boa retirada. Você percebeu o que precisava proteger.',
+    'Antes que vão embora, Sasuke, tenho algo para deixar com você.',
+  ]);
+  busy = true;
+  forestSealUntil = clock + 0.6;
+  await new Promise(resolve => setTimeout(resolve, 660));
+  busy = false;
+  if (!recordForestAmbush(camp)) return;
+  save();
+  refresh();
+  await say(sasuke, ['Ele me acertou no pescoço quando as serpentes cruzaram a trilha. Eu consigo ficar de pé. Encontre-me na entrada da torre.']);
 }
 
 async function investigateRescue(camp: Campaign, id: string) {
@@ -1859,18 +1940,23 @@ async function investigateRescue(camp: Campaign, id: string) {
     return;
   }
 
-  if (id === 'resgate-sentinela') {
-    const who = { name: 'Sentinela do Quarteto', actor: RESCUE_SENTINEL_ACTOR };
-    const choice = await say(who, [camp.flags['resgate-preparo']
-      ? 'Enquanto eu conferia a outra entrada, vocês cruzaram o riacho. Ainda dá tempo de segurar vocês aqui.'
-      : 'Sasuke já deixou a floresta. Enquanto eu estiver de pé, vocês ficam deste lado da clareira.'],
-    [{ id: 'lutar', label: 'Abrir caminho para o Vale' }, later]);
-    if (choice !== 'lutar' || !await chapterDuel(camp, 'som', 'Bloqueio do Quarteto', { ally: guide, extraFatigue: camp.flags['resgate-preparo'] ? 8 : 0 })
-      || !clearRescueSentinel(camp)) return;
-    save();
-    refresh();
-    await say(teammate, ['A trilha está livre. O ponto de encontro com a retaguarda fica no extremo leste.']);
-  }
+  const member = nextSoundMember(camp);
+  if (!member || id !== `resgate-${member.id}`) return;
+  const who = member.id === 'sakon' ? { name: 'Sakon', actor: illustratedActor('sakon') } : missionSpeaker(member.id);
+  const scene = SOUND_DIALOGUE[member.id];
+  await say(who, [scene.opening]);
+  if (member.id === 'sakon') await say(missionSpeaker('ukon'), ['Enquanto olha para ele, ninguém está guardando seu outro lado.']);
+  const choice = await say(teammate, [member.warning], [{ id: 'lutar', label: `Enfrentar ${member.name}` }, later]);
+  const prepared = member.id === 'jirobo' && camp.flags['resgate-preparo'];
+  if (choice !== 'lutar' || !await chapterDuel(camp, member.id, `Quarteto do Som · ${rescueWins(camp) + 1}/${SOUND_FOUR.length}`,
+    { ally: guide, extraFatigue: prepared ? 8 : 0 }) || !defeatSoundMember(camp, member.id)) return;
+  restoreAll(camp);
+  save();
+  refresh();
+  await say(member.id === 'sakon' ? teammate : who, [scene.after]);
+  const next = nextSoundMember(camp);
+  await say(teammate, [next ? `A equipe usou os suprimentos para recuperar o fôlego. ${next.name} ainda está adiante. Podemos seguir quando você estiver pronto.`
+    : 'A retaguarda espera na saída leste. A partir dali, as pegadas de Sasuke seguem sozinhas para o Vale.']);
 }
 
 async function investigateAkatsuki(camp: Campaign, id: string) {
@@ -1884,6 +1970,20 @@ async function investigateAkatsuki(camp: Campaign, id: string) {
       : 'O sujeito com a espada fica entre a praça e o muro. A cerca ao sul tem uma abertura. Quando a ronda cobrir a esquina, a lanterna vai baixar. É o nosso sinal para atravessar.'],
     [{ id: 'anotar', label: atRamen ? 'Anotar o que perguntaram' : 'Combinar o sinal da lanterna' }, later]);
     if (choice !== 'anotar' || !recordAkatsukiClue(camp, id)) return;
+  } else if (id === ITACHI_ENCOUNTER.id) {
+    const itachi = missionSpeaker('itachi');
+    const choice = await say(itachi, [
+      'O atendente protegeu o garoto. Você devia fazer o mesmo e voltar pelo caminho que veio.',
+      'Kisame, espere na praça. Vamos ver quem escolhe nos seguir.',
+    ], [{ id: 'enfrentar', label: 'Ganhar tempo enfrentando Itachi' }, { id: 'sinal', label: 'Dar o sinal para o time levar Naruto' }, later]);
+    if (choice === 'depois') return;
+    if (choice === 'enfrentar' && !await chapterDuel(camp, 'itachi', 'O olhar de Itachi')) return;
+    if (!recordItachiEncounter(camp)) return;
+    restoreAll(camp);
+    save();
+    refresh();
+    await say(missionSpeaker('jiraiya'), ['Vi os dois recuarem. O Itachi ganhou distância, mas Kisame continua na praça. Volte ao seu time e escolha como vai tirar Naruto daqui.']);
+    return;
   } else if (id === AKATSUKI_BRIEFING.id) {
     const sensei = senseiId(camp);
     const choice = await say({ name: CHARACTERS[sensei].name, actor: actorFor(sensei) }, [
@@ -1901,7 +2001,7 @@ async function investigateAkatsuki(camp: Campaign, id: string) {
     if (choice !== 'lutar' || !await chapterDuel(camp, 'akatsuki', 'Cobertura na praça') || !openAkatsukiPassage(camp, 'cobertura')) return;
     save();
     refresh();
-    await say({ name: 'Kisame', actor: KISAME_ACTOR }, ['Meu parceiro já foi embora. Não vou perder mais tempo aqui.']);
+    await say({ name: 'Kisame', actor: KISAME_ACTOR }, ['Itachi já se afastou. Se eu ficar aqui, a ronda vai fechar as saídas. A gente se vê.']);
     return;
   } else if (id === NARUTO_PICKUP.id) {
     const choice = await say(naruto, [akatsukiRoute(camp) === 'becos'
@@ -1980,7 +2080,7 @@ async function evacuateInvasion(camp: Campaign, id: string) {
   if (!route) return;
   if (id === 'invasao-preparar') {
     if (route === 'evacuar') {
-      const who = { name: 'Vigia da travessa' };
+      const who = { name: 'Vigia da travessa', actor: { role: 'player', spriteId: 'vigia-travessa' } as const };
       const signal = await say(who, ['A cerca cedeu perto do muro. A abertura com uma fita verde dá no beco que seguimos até o posto.',
         'A lanterna quebrada fica do lado exposto da rua. Marque a passagem que os moradores devem usar.'], [
         { id: 'fita', label: 'Marcar a abertura com fita verde' },
@@ -1992,7 +2092,7 @@ async function evacuateInvasion(camp: Campaign, id: string) {
         return;
       }
     } else {
-      const choice = await say({ name: 'Invasor do Som' }, ['Ninguém passa pela praça enquanto eu estiver aqui.'], [
+      const choice = await say({ name: 'Invasor do Som', actor: storyOpponentActor('invasao') }, ['Ninguém passa pela praça enquanto eu estiver aqui.'], [
         { id: 'lutar', label: 'Enfrentar o invasor' }, { id: 'depois', label: 'Recuar e rever a rota com a guarda' },
       ]);
       if (choice !== 'lutar' || !await chapterDuel(camp, 'invasao', 'Defesa do corredor central')) return;
@@ -2007,7 +2107,7 @@ async function evacuateInvasion(camp: Campaign, id: string) {
   const pickup = GROUP_IDS.find(group => INVASION_GROUPS[group].point.id === id);
   if (pickup) {
     const { point, checkpoint } = INVASION_GROUPS[pickup];
-    const choice = await say({ name: point.label }, [
+    const choice = await say({ name: point.label, actor: EVACUATION_ACTORS[pickup][0] }, [
       pickup === 'mercado' ? 'Fechamos as bancas e estamos juntos. Por onde vamos sair?'
         : 'Reunimos quem estava na escadaria. Estamos prontos para acompanhar você.',
       `Primeira parada · ${checkpoint[route].label}. Dali, sigam para o posto de socorro.`,
@@ -2055,6 +2155,10 @@ async function useSpot(id: string) {
   }
   if (chapter?.id === 'som' && c.map === 'floresta' && id.startsWith('resgate-') && chapterSpots(c, chapter).some(spot => spot.id === id)) {
     await investigateRescue(c, id);
+    return;
+  }
+  if (chapter?.id === 'torre' && c.map === 'floresta' && id === FOREST_AMBUSH.id && !c.flags[id]) {
+    await faceForestAmbush(c);
     return;
   }
   if (chapter?.id === 'vale' && c.map === 'vale' && (id === VALE_LOOKOUT.id || id === VALE_REST.id)
@@ -2450,7 +2554,7 @@ async function runBattle(id: string, title: string, patrol?: { tactic?: Tactic; 
     : inArena ? ARENA_RING : atServiceGate ? SUNA_SERVICE_GATE : { x: c.x, y: c.y };
   const maxGroundY = onBridge || inArena || atServiceGate ? focus.y : undefined;
   const scene = new BattleScene({
-    battle, title, training: !patrol, actors: [playerActor(), STORY_OPPONENTS[id] ? { role: 'player', look: STORY_OPPONENTS[id].look } : actorFor(id)],
+    battle, title, training: !patrol, actors: [playerActor(), STORY_OPPONENTS[id] ? storyOpponentActor(id) : actorFor(id)],
     maxGroundY,
     background: (bg, w, h) => {
       const x = (m.id === 'vale' || inArena) && w > m.w
@@ -2489,7 +2593,7 @@ async function runBattle(id: string, title: string, patrol?: { tactic?: Tactic; 
   c.xp += won ? 40 : 20;
   if (won) { c.wins++; bond(c, id, { rivalidade: 6, respeito: 5 }, `Perdeu para ${c.profile.name} num treino.`); c.reputation += 1; }
   else { c.losses++; bond(c, id, { respeito: 2 }, `Venceu ${c.profile.name} num treino.`); }
-  addLog(c, `Treino de luta contra ${CHARACTERS[id].name}: ${won ? 'vitória' : 'derrota'}.${gains.length ? ' ' + gains.join(', ') + '.' : ''}`);
+  addLog(c, `Treino de luta contra ${opponent.name}: ${won ? 'vitória' : 'derrota'}.${gains.length ? ' ' + gains.join(', ') + '.' : ''}`);
   refresh();
   if (gains.length) toast(`Evolução: ${gains.join(', ')}`);
   return won;
@@ -2847,29 +2951,47 @@ function paint() {
     actors.push({ y: point.y, draw: () => drawActor(g, x, point.y, actorFor(id), point.dir, walkFrame) });
   };
   const spots = missionSpots();
+  const drawAt = (actor: Actor, x: number, y: number) => {
+    const age = (clock + x * 0.017) % 4;
+    const pacing = !calm.matches && actor.spriteId && STORY_PATROL.has(actor.spriteId)
+      && !blocked(m, x - 6, y) && !blocked(m, x, y) && !blocked(m, x + 6, y);
+    const direction = age < 1 ? 'right' : age >= 2 && age < 3 ? 'left' : 'down';
+    const dir = pacing ? direction : 'down';
+    const offset = !pacing ? 0 : age < 1 ? -6 + age * 12 : age < 2 ? 6 : age < 3 ? 6 - (age - 2) * 12 : -6;
+    const frame = dir === 'down' ? idlePose(clock, x * 0.017, calm.matches) : Math.floor(age * 8) % 4;
+    actors.push({ y, draw: () => drawActor(g, x + offset, y, actor, dir, frame) });
+  };
   for (const spot of spots) actors.push({ y: spot.y, draw: () => drawMissionSpot(spot) });
   if (c.map === 'ondas') {
     for (const { id, x, y } of spots) {
       const actor = WAVES_ACTORS[id];
-      if (actor) actors.push({ y, draw: () => drawActor(g, x, y, actor, 'down', idlePose(clock, x * 0.017, calm.matches)) });
+      if (actor) drawAt(actor, x, y);
     }
   }
   if (c.map === 'arena') {
     for (const { id, x, y } of spots) {
       const actor: Actor | undefined = id === 'classico-preliminar'
         ? actorFor(preliminaryRival(c))
-        : id === 'classico-final' ? { role: 'player', look: STORY_OPPONENTS.gaara.look } : undefined;
-      if (actor) actors.push({ y, draw: () => drawActor(g, x, y, actor, 'down', idlePose(clock, x * 0.017, calm.matches)) });
+        : id === 'classico-final' ? storyOpponentActor('gaara') : undefined;
+      if (actor) drawAt(actor, x, y);
     }
   }
   if (c.map === 'suna') {
     for (const { id, x, y } of [...SUNA_GUARDS, ...spots.filter(spot => !SUNA_GUARDS.some(guard => guard.id === spot.id))]) {
       const actor = SUNA_ACTORS[id];
-      if (actor) actors.push({ y, draw: () => drawActor(g, x, y, actor, 'down', idlePose(clock, x * 0.017, calm.matches)) });
+      if (actor) drawAt(actor, x, y);
+    }
+    if (spots.some(spot => spot.id === 'suna-kabuto')) {
+      drawAt(storyOpponentActor('orochimaru'), 568, 158);
+      drawAt(storyOpponentActor('jiraiya'), 522, 178);
     }
   }
   const chapter = classicChapter(c);
   if (c.map === 'rua' && chapter?.id === 'invasao') {
+    for (const { id, x, y } of spots) {
+      if (id === 'classico-invasao') drawAt(STORY_SPEAKERS['Guarda da Folha'], x, y);
+      if (id === 'invasao-preparar') drawAt(invasionPrepActor(c), x, y);
+    }
     const active = escortGroup(c);
     for (const group of GROUP_IDS) {
       if (groupSafe(c, group)) continue;
@@ -2889,7 +3011,10 @@ function paint() {
   if (c.map === 'rua' && chapter?.id === 'akatsuki') {
     for (const spot of spots) {
       const actor = akatsukiActor(c, spot.id);
-      if (actor) actors.push({ y: spot.y, draw: () => drawActor(g, spot.x, spot.y, actor, 'down', idlePose(clock, spot.x * 0.017, calm.matches)) });
+      if (actor) drawAt(actor, spot.x, spot.y);
+    }
+    if (spots.some(spot => spot.id === ITACHI_ENCOUNTER.id)) {
+      drawAt(KISAME_ACTOR, ITACHI_ENCOUNTER.x + 30, ITACHI_ENCOUNTER.y - 9);
     }
     const safety = narutoSafety(c);
     if (safety === 'escolta') {
@@ -2902,10 +3027,27 @@ function paint() {
   if (c.map === 'floresta' && chapter?.id === 'som') {
     for (const spot of spots) {
       const actor = rescueActor(c, spot.id);
-      if (actor) actors.push({ y: spot.y, draw: () => drawActor(g, spot.x, spot.y, actor, 'down', idlePose(clock, spot.x * 0.017, calm.matches)) });
+      if (actor) drawAt(actor, spot.x, spot.y);
+      if (spot.id === 'resgate-sakon') drawAt(illustratedActor('ukon'), spot.x + 13, spot.y - 6);
     }
     const guide = rescueGuide(c);
     if (guide) drawFollower(guide);
+  }
+  if (c.map === 'floresta' && chapter?.id === 'torre') {
+    const spot = spots[0];
+    if (spot?.id === FOREST_AMBUSH.id) {
+      drawAt(storyOpponentActor('orochimaru'), spot.x, spot.y);
+      drawAt(actorFor('sasuke'), spot.x - 18, spot.y + 4);
+      if (forestSealUntil > clock) {
+        const age = 0.6 - (forestSealUntil - clock);
+        actors.push({ y: spot.y + 5, draw: () =>
+          drawCombatEffect(g, { kind: 'serpent', age, side: 1, duration: .6, offset: 0 },
+            spot.x - Math.round(18 * Math.min(1, age / .38)), spot.y + 5, 1, calm.matches) });
+      }
+    } else if (spot) drawAt(actorFor('sasuke'), spot.x, spot.y);
+  }
+  if (c.map === 'floresta' && chapter?.id === 'terra') {
+    for (const { id, x, y } of spots) if (id === 'classico-terra') drawAt(STORY_SPEAKERS['Batedor do Som'], x, y);
   }
   if (c.map === 'vale' || (c.map === 'rua' && valleyReportPending(c))) {
     for (const spot of spots) {
@@ -2933,39 +3075,55 @@ function paint() {
   drawQuestArrow();
 }
 
+const illustratedActor = (spriteId: string): Actor => ({ role: 'player', spriteId });
+const storyOpponentActor = (id: string): Actor => ({ ...illustratedActor(id), look: STORY_OPPONENTS[id].look });
+const STORY_PATROL = new Set(['haku', 'zabuza', 'gaara', 'akatsuki', 'invasao', 'floresta', 'suna-vigia', 'vigia-travessa',
+  'orochimaru', 'jiraiya', 'shizune', 'kabuto', 'itachi', ...SOUND_FOUR.map(member => member.id)]);
+function missionSpeaker(id: string) {
+  if (STORY_OPPONENTS[id]) return { name: STORY_OPPONENTS[id].name, actor: storyOpponentActor(id) };
+  return { name: id === 'shizune' ? 'Shizune' : 'Ukon', actor: illustratedActor(id) };
+}
 const EVACUATION_ACTORS: Record<InvasionGroup, Actor[]> = {
-  mercado: [{ role: 'player', look: { skin: 'Oliva', hair: 'Prateado', cut: 'Curto', coat: 'Ameixa', outfit: 'Túnica cruzada' } },
-    { role: 'player', look: { skin: 'Bronzeada', hair: 'Castanho', cut: 'Coque', coat: 'Musgo', outfit: 'Túnica cruzada' } }],
-  academia: [{ role: 'player', look: { skin: 'Dourada', hair: 'Preto', cut: 'Preso', coat: 'Terracota', outfit: 'Jaqueta de treino' } },
-    { role: 'player', look: { skin: 'Clara', hair: 'Chocolate', cut: 'Franja', coat: 'Azul-claro', outfit: 'Traje leve' } }],
+  mercado: [illustratedActor('morador-mercado'), illustratedActor('moradora-mercado')],
+  academia: [illustratedActor('morador-academia'), illustratedActor('moradora-academia')],
 };
 
 const SUNA_ACTORS: Partial<Record<string, Actor>> = {
-  'suna-guarda': { role: 'player', look: { skin: 'Bronzeada', hair: 'Castanho', cut: 'Curto', coat: 'Terracota', outfit: 'Colete de campo', scarf: 'Lenço curto', trim: 'Dourado' } },
-  'suna-vigia': { role: 'player', look: { skin: 'Morena', hair: 'Preto', cut: 'Trança', coat: 'Musgo', outfit: 'Túnica cruzada', scarf: 'Gola enrolada' } },
-  'suna-carta': { role: 'player', look: { skin: 'Oliva', hair: 'Loiro', cut: 'Preso', coat: 'Índigo', outfit: 'Capa curta', scarf: 'Lenço curto', trim: 'Azul' } },
-  'suna-enfermaria': { role: 'player', look: { skin: 'Dourada', hair: 'Castanho', cut: 'Coque', coat: 'Branco', outfit: 'Túnica cruzada', scarf: 'Sem cachecol', trim: 'Verde' } },
-  'classico-gaara': { role: 'player', look: STORY_OPPONENTS.gaara.look },
-  'classico-tsunade': { role: 'player', look: { skin: 'Clara', hair: 'Loiro', cut: 'Longo', coat: 'Folha', outfit: 'Capa curta', scarf: 'Sem cachecol' } },
+  'suna-guarda': illustratedActor('suna-guarda'),
+  'suna-vigia': illustratedActor('suna-vigia'),
+  'suna-carta': illustratedActor('suna-carta'),
+  'suna-enfermaria': illustratedActor('suna-enfermaria'),
+  'classico-gaara': storyOpponentActor('gaara'),
+  'classico-tsunade': illustratedActor('tsunade'),
+  ...Object.fromEntries(TSUNADE_CONTACTS.map(({ id, actor }) => [id, illustratedActor(actor)])),
 };
 
 const WAVES_ACTORS: Partial<Record<string, Actor>> = {
-  'classico-haku': { role: 'player', look: STORY_OPPONENTS.haku.look },
-  'classico-zabuza': { role: 'player', look: STORY_OPPONENTS.zabuza.look },
-  'ondas-guincho': { role: 'player', look: { skin: 'Morena', hair: 'Castanho', cut: 'Coque', coat: 'Terracota', outfit: 'Colete de campo', scarf: 'Lenço curto' } },
-  'ondas-tablado': { role: 'player', look: { skin: 'Bronzeada', hair: 'Chocolate', cut: 'Curto', coat: 'Musgo', outfit: 'Traje leve', scarf: 'Sem cachecol' } },
+  'classico-haku': storyOpponentActor('haku'),
+  'classico-zabuza': storyOpponentActor('zabuza'),
+  'ondas-guincho': illustratedActor('ondas-guincho'),
+  'ondas-tablado': illustratedActor('ondas-tablado'),
 };
 
-const ICHIRAKU_WITNESS: Actor = { role: 'player', look: {
-  skin: 'Oliva', hair: 'Prateado', cut: 'Curto', coat: 'Branco', outfit: 'Túnica cruzada', scarf: 'Sem cachecol', trim: 'Vermelho',
-} };
-const KISAME_ACTOR: Actor = { role: 'player', look: STORY_OPPONENTS.akatsuki.look };
-const RESCUE_SENTINEL_ACTOR: Actor = { role: 'player', look: STORY_OPPONENTS.som.look };
+const STORY_SPEAKERS: Record<string, Actor> = {
+  Tazuna: TAZUNA, Iruka: actorFor('iruka'), Sasuke: actorFor('sasuke'),
+  Haku: storyOpponentActor('haku'), Zabuza: storyOpponentActor('zabuza'),
+  Gaara: storyOpponentActor('gaara'), Tsunade: illustratedActor('tsunade'),
+  'Batedor do Som': storyOpponentActor('floresta'),
+  'Guarda da Folha': illustratedActor('maki'),
+};
+const ICHIRAKU_WITNESS = illustratedActor('atendente-ichiraku');
+const KISAME_ACTOR = storyOpponentActor('akatsuki');
+
+function invasionPrepActor(camp: Campaign) {
+  return invasionRoute(camp) === 'evacuar' ? illustratedActor('vigia-travessa') : storyOpponentActor('invasao');
+}
 
 function rescueActor(camp: Campaign, id: string): Actor | undefined {
   if (id === RESCUE_BRIEFING.id || id === RESCUE_EXIT.id) return actorFor(senseiId(camp));
   if (id === RESCUE_PATHS.sul.aid.id) return actorFor('maki');
-  if (id === 'resgate-sentinela') return RESCUE_SENTINEL_ACTOR;
+  const member = SOUND_FOUR.find(item => id === `resgate-${item.id}`);
+  if (member) return storyOpponentActor(member.id);
 }
 
 function valleyActor(camp: Campaign, id: string): Actor | undefined {
@@ -2977,6 +3135,7 @@ function valleyActor(camp: Campaign, id: string): Actor | undefined {
 function akatsukiActor(camp: Campaign, spotId: string): Actor | undefined {
   if (spotId === 'akatsuki-ichiraku') return ICHIRAKU_WITNESS;
   if (spotId === 'akatsuki-kisame') return KISAME_ACTOR;
+  if (spotId === ITACHI_ENCOUNTER.id) return storyOpponentActor('itachi');
   if (spotId === AKATSUKI_BRIEFING.id) return actorFor(senseiId(camp));
   if (spotId === NARUTO_PICKUP.id) return actorFor('naruto');
   if (spotId === 'akatsuki-maki' || spotId === 'classico-akatsuki' || spotId === AKATSUKI_ROUTES.becos.shelter.id
@@ -2984,7 +3143,8 @@ function akatsukiActor(camp: Campaign, spotId: string): Actor | undefined {
 }
 
 function isChapterActor(camp: Campaign, id: string) {
-  return id === 'classico-preliminar' || id === 'classico-final' || Object.hasOwn(SUNA_ACTORS, id) || Object.hasOwn(WAVES_ACTORS, id)
+  return ['classico-preliminar', 'classico-final', 'classico-terra', 'classico-invasao', 'invasao-preparar', 'classico-torre', FOREST_AMBUSH.id].includes(id)
+    || Object.hasOwn(SUNA_ACTORS, id) || Object.hasOwn(WAVES_ACTORS, id)
     || !!akatsukiActor(camp, id) || !!rescueActor(camp, id) || !!valleyActor(camp, id);
 }
 
@@ -3047,7 +3207,7 @@ function questLocation(): MapGoal | null {
   else if (c.quest === 'matricula-entrega') {
     const ir = npcs.find((n) => n.id === 'iruka');
     goal = { map: 'rua', x: ir?.x ?? 458, y: ir?.y ?? 222, lift: 56 };
-  } else if (lessonPending) goal = { map: 'rua', x: 450, y: 190, lift: 22 };
+  } else if (lessonPending && c.map !== 'sala') goal = { map: 'rua', x: 450, y: 190, lift: 22 };
   else if (c.period === 2 && extraTrainingLeft(c) && c.map === 'campo') goal = { map: 'campo', x: 300, y: 196, lift: 32 };
   else if (c.period === 2) goal = { map: 'rua', x: 117, y: 434, lift: 30 };
   else if (c.period === 1 || (c.period === 0 && session === 'free' && retakeDay(c) !== null)) goal = { map: 'campo', x: 318, y: 266, lift: 0, regional: true };
@@ -3297,7 +3457,7 @@ function renderMenu() {
       if (rescue) body.append(row('Rota de resgate', FOREST_ROUTES[rescue].label));
       if (c.flags['resgate-rastro']) body.append(row('Rastro do Som', 'Confirmado'));
       if (c.flags['resgate-preparo']) body.append(row('Aproximação', 'Sentinela distraído · −8 RES no duelo'));
-      if (c.flags['resgate-sentinela']) body.append(row('Sentinela do Quarteto', 'Caminho liberado'));
+      body.append(row('Quarteto do Som', `${rescueWins(c)} de ${SOUND_FOUR.length} enfrentados`));
     } else if (rescue && c.flags['classico-som']) body.append(row('Equipe de resgate', FOREST_ROUTES[rescue].label));
     const ending = valleyEnding(c);
     if (ending) {

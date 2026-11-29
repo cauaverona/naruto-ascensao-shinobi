@@ -1,10 +1,10 @@
 # Naruto: Ascensão Shinobi
 
-RPG 2D em pixel art, jogo de fã sem fins lucrativos. A **v0.5.11** integra a arte dos seis mapas recentes e atualiza os pergaminhos do Exame Chūnin.
+RPG 2D em pixel art, jogo de fã sem fins lucrativos. A **v0.5.13** acrescenta o Quarteto do Som, a emboscada de Orochimaru, o encontro com Itachi e os confrontos da busca por Tsunade.
 
 ## Jogar
 
-Abra `naruto_ascensao_v0.5.11.html` no navegador. O arquivo contém o jogo inteiro e funciona offline. Para apagar uma campanha, vá à lista de jornadas, use **Excluir save** no slot desejado e confirme.
+Abra `naruto_ascensao_v0.5.13.html` no navegador. O arquivo contém o jogo inteiro e funciona offline. Para apagar uma campanha, vá à lista de jornadas, use **Excluir save** no slot desejado e confirme.
 
 Controles:
 
@@ -19,15 +19,15 @@ Na Vida Genin, a próxima missão fica com o sensei até você aceitar. Use **Ca
 
 Depois de montar o acampamento na Estrada do Riacho, interaja com o ponto de partida do barco. Quando voltar a Konoha entre capítulos, fale com Iruka para retomar viagens pendentes.
 
-No Exame Chūnin, acerte pelo menos quatro das cinco situações da prova escrita. Na Floresta da Morte, o mapa mostra as duas passagens. Um pergaminho do Céu avulso permite negociar pelo da Terra.
+No Exame Chūnin, acerte pelo menos quatro das cinco situações da prova escrita. Na Floresta da Morte, o mapa mostra as duas passagens. Um pergaminho do Céu avulso permite negociar pelo da Terra. Quando Orochimaru interceptar a equipe, você pode contê-lo em duelo ou proteger Sasuke e seguir até a torre.
 
 Após a final do Exame Chūnin, encontre a guarda no leste da praça. Na invasão, libere a passagem e acompanhe um grupo por vez até a baliza e o posto de socorro. O Diário registra a situação dos dois grupos.
 
-Na Fronteira da Areia, consulte o posto oeste e a vigia da duna sul em qualquer ordem. Depois de resolver o encontro com Gaara, o Diário indica quem procurar antes de ir à casa de chá.
+Na Fronteira da Areia, consulte o posto oeste e a vigia da duna sul em qualquer ordem. Depois de resolver o encontro com Gaara, siga a pista até Jiraiya. Shizune ajuda a preparar a equipe para enfrentar Kabuto antes da decisão de Tsunade na casa de chá.
 
-De volta a Konoha, investigue o Ichiraku e fale com a ronda. O sensei oferece dois planos para retirar Naruto. Consulte o mapa durante a escolta e entregue o relatório quando Naruto estiver com a guarda.
+De volta a Konoha, investigue o Ichiraku e fale com a ronda. Depois do encontro com Itachi, o sensei oferece dois planos para retirar Naruto. Consulte o mapa durante a escolta e entregue o relatório quando Naruto estiver com a guarda.
 
-Na Equipe de resgate, fale com o sensei no início da floresta. Você pode chamar um aliado e atravessar pela passarela ao norte ou pelas pedras ao sul. O mapa também mostra um desvio opcional que ajuda no duelo.
+Na Equipe de resgate, fale com o sensei no início da floresta. Você pode chamar um aliado e atravessar pela passarela ao norte ou pelas pedras ao sul. Cada vitória contra o Quarteto fica salva e a equipe recupera o fôlego antes do próximo encontro. O mapa indica o próximo adversário.
 
 No Vale do Fim, combine o ponto de encontro com a equipe e use o abrigo da margem, se precisar, antes de cruzar. Depois do encontro com Sasuke, procure Iruka na Rua da Academia para entregar o relato.
 
@@ -50,6 +50,7 @@ O andamento, os testes e a arquitetura estão em [STATUS.md](STATUS.md).
 
 - [Projeto Mestre](Projeto_Mestre.md), visão completa do jogo, sistemas e etapas de desenvolvimento.
 - [Status do desenvolvimento](STATUS.md), com o que foi feito, o que falta, os testes e a arquitetura.
+- [Versão 0.5.13](naruto_ascensao_v0.5.13.html), novos encontros e o Quarteto do Som.
 - [Versão 0.5.11](naruto_ascensao_v0.5.11.html), arte dos seis mapas recentes.
 - **Versão 0.5.10**, revisão de compatibilidade e progressão da campanha.
 - **Versão 0.5.9**, travessia do Vale, duelo com avisos e desfechos relatados a Iruka.

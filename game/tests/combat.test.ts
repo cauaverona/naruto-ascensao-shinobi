@@ -4,7 +4,7 @@ import { chooseAction, duelIntent } from '../src/combat/ai';
 import { CHARACTERS } from '../src/data/characters';
 import { STORY_OPPONENTS } from '../src/data/classic';
 import { baseStats } from '../src/data/stats';
-import { HYOTON } from '../src/data/jutsus';
+import { ENCOUNTER_JUTSUS, HYOTON, SAND_SURGE, WATER_SHARK } from '../src/data/jutsus';
 import { Rng } from '../src/core/rng';
 
 function duel(seed = 1): Battle {
@@ -15,10 +15,10 @@ function duel(seed = 1): Battle {
 }
 
 describe('combate', () => {
-  function storyDuel(id: 'haku' | 'zabuza' | 'floresta' | 'gaara' | 'invasao' | 'akatsuki' | 'som', seed: number) {
+  function storyDuel(id: 'haku' | 'zabuza' | 'floresta' | 'gaara' | 'invasao' | 'akatsuki' | keyof typeof ENCOUNTER_JUTSUS, seed: number) {
     const stats = { ...baseStats(3), Velocidade: 4, 'Controle de chakra': 4, ...(id === 'gaara' ? { Chakra: 2, Taijutsu: 6 } : {}) };
     if (id === 'akatsuki') Object.assign(stats, { Vitalidade: 4, Taijutsu: 5 });
-    if (id === 'som') Object.assign(stats, { Vitalidade: 4, Taijutsu: 5 });
+    if (Object.hasOwn(ENCOUNTER_JUTSUS, id)) Object.assign(stats, { Vitalidade: 5, Taijutsu: 5 });
     const player = makeFighter({
       id: 'player', name: 'Genin', role: 'player', stats, items: { kunai: 4, shuriken: 6 },
       jutsus: { bunshin: 55, kawarimi: 50 },
@@ -116,12 +116,12 @@ describe('combate', () => {
       while (!battle.over) {
         const intent = duelIntent(battle, 1), opponent = chooseAction(battle, 1, rng);
         if (intent) expect(opponent).toEqual(intent.action);
-        if (battle.round === 1) expect(intent?.action).toEqual({ type: 'taijutsu', heavy: true });
+        if (battle.round === 1) expect(intent?.action).toEqual({ type: 'jutsu', id: SAND_SURGE });
         if (battle.round === 2) expect(intent?.action.type).toBe('focus');
         const me = battle.fighters[0];
         const mine: Action = intent?.action.type === 'defend' && !me.status.substitution && me.chakra >= 5
           ? { type: 'jutsu', id: 'kawarimi' }
-          : (intent?.action.type === 'defend' || me.stamina < 4 || (intent?.action.type === 'taijutsu' && intent.action.heavy && !me.status.substitution))
+          : (intent?.action.type === 'defend' || me.stamina < 4 || (intent?.action.type === 'jutsu' && !me.status.substitution))
             ? { type: 'defend' } : { type: 'taijutsu' };
         resolveRound(battle, [mine, opponent]);
       }
@@ -132,6 +132,30 @@ describe('combate', () => {
     }
     expect(tacticalWins).toBeGreaterThanOrEqual(55);
     expect(tacticalWins).toBeGreaterThan(attackWins);
+  });
+
+  it('Gaara pode lançar areia de longe e sua guarda reduz o dano', () => {
+    let cast = false, guardedHit = false;
+    for (let seed = 1; seed <= 40; seed++) {
+      const battle = storyDuel('gaara', seed);
+      const guard = resolveRound(battle, [{ type: 'taijutsu' }, { type: 'defend' }]);
+      guardedHit ||= guard.some(e => e.t === 'hit' && e.who === 1 && e.guarded);
+      battle.distance = 2;
+      const sand = duelIntent(battle, 1)?.action;
+      expect(sand).toEqual({ type: 'jutsu', id: SAND_SURGE });
+      const events = resolveRound(battle, [{ type: 'defend' }, sand!]);
+      cast ||= events.some(e => e.t === 'technique' && e.jutsu === SAND_SURGE);
+    }
+    expect(guardedHit && cast).toBe(true);
+  });
+
+  it('Kisame anuncia o Suikōdan com espaço e chakra para lançar', () => {
+    const battle = storyDuel('akatsuki', 8);
+    battle.round = 4;
+    battle.distance = 2;
+    expect(duelIntent(battle, 1)?.action).toEqual({ type: 'jutsu', id: WATER_SHARK });
+    battle.distance = 0;
+    expect(duelIntent(battle, 1)).toBeUndefined();
   });
 
   it('avisa os arremessos do invasor e permite avançar com atributos de Genin', () => {
@@ -165,7 +189,8 @@ describe('combate', () => {
         const player = battle.fighters[0];
         let move: Action = { type: 'taijutsu' };
         if (enemy.type === 'jutsu' && !player.status.substitution && player.chakra >= 5) move = { type: 'jutsu', id: 'kawarimi' };
-        else if ((enemy.type === 'taijutsu' && enemy.heavy && !player.status.substitution) || player.stamina < 4) move = { type: 'defend' };
+        else if (((enemy.type === 'taijutsu' && enemy.heavy || enemy.type === 'jutsu' && enemy.id === WATER_SHARK)
+          && !player.status.substitution) || player.stamina < 4) move = { type: 'defend' };
         else if (battle.fighters[1].status.clones && player.items.shuriken > 0) move = { type: 'shuriken' };
         resolveRound(battle, [move, enemy]);
       }
@@ -173,27 +198,26 @@ describe('combate', () => {
     }
     expect(wins).toBeGreaterThanOrEqual(55);
   });
-  it.each([0, 2] as const)('anuncia ações da sentinela à distância %s e permite aproveitar a abertura', distance => {
-    let wins = 0;
-    for (let seed = 1; seed <= 80; seed++) {
-      const battle = storyDuel('som', seed), rng = new Rng(seed ^ 531);
-      battle.distance = distance;
+  const encounterIds = Object.keys(ENCOUNTER_JUTSUS) as (keyof typeof ENCOUNTER_JUTSUS)[];
+  it.each(encounterIds)('%s usa sua técnica própria e deixa um Genin reagir aos avisos', id => {
+    let wins = 0, usedTechnique = false;
+    const technique = ENCOUNTER_JUTSUS[id];
+    for (let seed = 1; seed <= 40; seed++) {
+      const battle = storyDuel(id, seed), rng = new Rng(seed ^ 531);
       while (!battle.over) {
         const intent = duelIntent(battle, 1), enemy = chooseAction(battle, 1, rng);
         if (intent) expect(enemy).toEqual(intent.action);
-        if (battle.round === 0) expect(enemy).toEqual({ type: 'jutsu', id: 'henge' });
-        if (battle.round === 1) expect(enemy).toEqual(distance === 2 ? { type: 'shuriken' } : { type: 'taijutsu', heavy: true });
-        if (battle.round === 2) expect(enemy).toEqual({ type: 'focus' });
+        if (battle.round === 0) expect(enemy).toEqual(id === 'jirobo' ? { type: 'defend' } : { type: 'jutsu', id: technique.id });
         const player = battle.fighters[0];
-        let move: Action = { type: 'taijutsu' };
-        if (battle.round === 0) move = { type: 'jutsu', id: 'kawarimi' };
-        else if ((!player.status.substitution && intent && (enemy.type === 'shuriken' || enemy.type === 'taijutsu'))
-          || player.stamina < 4) move = { type: 'defend' };
-        resolveRound(battle, [move, enemy]);
+        const move: Action = intent?.action.type === 'jutsu' && !player.status.substitution || player.stamina < 4
+          ? { type: 'defend' } : { type: 'taijutsu' };
+        const events = resolveRound(battle, [move, enemy]);
+        usedTechnique ||= events.some(e => e.t === 'technique' && e.jutsu === technique.id);
       }
       if (battle.over.winner === 0) wins++;
     }
-    expect(wins).toBeGreaterThanOrEqual(55);
+    expect(usedTechnique).toBe(true);
+    expect(wins).toBeGreaterThanOrEqual(27);
   });
 
   it('faz Kiba pressionar e Shino manter alcance mesmo com atributos iguais', () => {

@@ -2,6 +2,7 @@ import { CHAPTERS } from '../data/classic';
 import type { Spot } from '../render/maps/types';
 import { addLog, type Campaign } from '../state/campaign';
 import { geninStage } from './genin';
+import { ITACHI_ENCOUNTER } from '../data/classic-encounters';
 
 export const AKATSUKI_CLUES = [
   { id: 'akatsuki-ichiraku', label: 'Testemunha do Ichiraku', x: 171, y: 231, r: 23,
@@ -43,8 +44,19 @@ export function akatsukiRoute(c: Campaign): AkatsukiRoute | undefined {
   return route === 'becos' || route === 'cobertura' ? route : undefined;
 }
 
+export function itachiPending(c: Campaign) {
+  return c.flags[ITACHI_ENCOUNTER.id] !== true && !akatsukiRoute(c);
+}
+
+export function recordItachiEncounter(c: Campaign) {
+  if (!atMission(c) || pendingAkatsukiClues(c).length || !itachiPending(c)) return false;
+  c.flags[ITACHI_ENCOUNTER.id] = true;
+  addLog(c, 'Visitantes ao anoitecer · Itachi interceptou a equipe antes de se retirar para a praça.');
+  return true;
+}
+
 export function chooseAkatsukiRoute(c: Campaign, route: AkatsukiRoute) {
-  if (!atMission(c) || pendingAkatsukiClues(c).length || c.flags['akatsuki-passagem'] || c.flags['akatsuki-escolta']) return false;
+  if (!atMission(c) || pendingAkatsukiClues(c).length || itachiPending(c) || c.flags['akatsuki-passagem'] || c.flags['akatsuki-escolta']) return false;
   if (akatsukiRoute(c) !== route) {
     c.flags['akatsuki-plano'] = route;
     addLog(c, `Visitantes ao anoitecer · ${AKATSUKI_ROUTES[route].label}.`);
@@ -89,6 +101,7 @@ export function akatsukiReportReady(c: Campaign, result: string) {
 export function akatsukiSpots(c: Campaign, kisame: Spot): Spot[] {
   const clues = pendingAkatsukiClues(c);
   if (clues.length) return clues;
+  if (itachiPending(c)) return [ITACHI_ENCOUNTER];
   const route = akatsukiRoute(c);
   if (!route) return [AKATSUKI_BRIEFING];
   const safety = narutoSafety(c);

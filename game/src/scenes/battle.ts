@@ -4,10 +4,10 @@ import { available, resolveRound, type Action, type Battle, type Ev } from '../c
 import { DUEL_STYLES } from '../combat/styles';
 import { chooseAction, duelIntent } from '../combat/ai';
 import { JUTSUS } from '../data/jutsus';
-import { drawActor, portrait, type Actor, type CombatPose } from '../render/sprites';
+import { drawActor, drawDialoguePortrait, type Actor, type CombatPose } from '../render/sprites';
 import { px } from '../render/gfx';
 import { audio } from '../audio';
-import { drawCombatEffect, type CombatEffect, type EffectKind } from '../render/combat-effects';
+import { drawCombatEffect, PROJECTILE_EFFECTS, type CombatEffect, type EffectKind } from '../render/combat-effects';
 
 type G = CanvasRenderingContext2D;
 const ease = (t: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
@@ -122,7 +122,11 @@ export class BattleScene {
       const actor = this.disguises[side] ? this.actors[1 - side] : this.actors[side];
       const motion = p.motion ?? (p.frame < 0 ? this.guards[side] ? 'guard' : 'ready' : undefined);
       this.drawBig(g, x + sx, y + sy, actor, dir, p.frame, p.alpha, motion);
-      if (this.guards[side]) { g.fillStyle = 'rgba(240,194,122,.85)'; g.fillRect(x - 2 + sx, y - 50 * this.big + sy, 4, 4); }
+      if (this.guards[side] && this.b.fighters[side].id === 'gaara') {
+        drawCombatEffect(g, { kind: 'sand-guard', side, age: 0.3, duration: 1, offset: 0 }, x + sx, y + sy, this.big, this.reducedMotion.matches);
+      } else if (this.guards[side]) {
+        g.fillStyle = 'rgba(240,194,122,.85)'; g.fillRect(x - 2 + sx, y - 50 * this.big + sy, 4, 4);
+      }
     }
     for (const s of this.shots) {
       const a = this.posOf(s.from, w, h), b = this.posOf(s.to, w, h);
@@ -136,10 +140,15 @@ export class BattleScene {
     for (const effect of this.effects) {
       const pos = this.posOf(effect.side, w, h);
       let x = effect.offset ? this.cloneX(pos.x, effect.side, effect.offset) : pos.x;
-      if (effect.kind === 'fire' || effect.kind === 'ice') {
+      if (PROJECTILE_EFFECTS.has(effect.kind)) {
         const target = this.posOf(1 - effect.side, w, h);
         const projectile = Math.min(1, effect.age / 0.44);
         x += (target.x - x) * projectile;
+      }
+      if (effect.kind === 'twin') {
+        const dir = effect.side === 0 ? 'right' : 'left';
+        this.drawBig(g, x + sx, pos.y + sy, { role: 'player', spriteId: 'ukon' }, dir, 2,
+          Math.min(1, (effect.duration - effect.age) * 9), 'strike');
       }
       drawCombatEffect(g, effect, x + sx, pos.y + sy, this.big, this.reducedMotion.matches);
     }
@@ -208,7 +217,7 @@ export class BattleScene {
       if (f.status.disguised) tags.push('disfarçado');
       if (side === 0 && f.status.substitution) tags.push('substituição pronta');
       if (f.status.behind) tags.push('nas costas do rival');
-      if (f.status.chilled) tags.push('geada · próxima iniciativa −2');
+      if (f.status.chilled) tags.push('próxima iniciativa −2');
       panel.querySelector('.tags')!.textContent = tags.join(' · ');
     }
     this.el('.dist').textContent = ['Corpo a corpo', 'Distância média', 'Longa distância'][this.displayDistance];
@@ -270,7 +279,7 @@ export class BattleScene {
   async run(): Promise<Battle> {
     const [a, b] = this.b.fighters;
     this.ui.hidden = false;
-    const face = (side: number) => { const cvs = this.el<HTMLCanvasElement>(`[data-side="${side}"] canvas`); const fg = cvs.getContext('2d')!; fg.imageSmoothingEnabled = false; fg.clearRect(0, 0, 40, 40); fg.drawImage(portrait(this.actors[side]), 0, 0); };
+    const face = (side: number) => { const cvs = this.el<HTMLCanvasElement>(`[data-side="${side}"] canvas`); const fg = cvs.getContext('2d')!; fg.imageSmoothingEnabled = false; fg.clearRect(0, 0, 40, 40); drawDialoguePortrait(fg, this.actors[side]); };
     face(0); face(1);
     this.renderPanels();
     const vs = this.el('.vs');
@@ -320,7 +329,9 @@ export class BattleScene {
           this.poses[e.who].frame = -1;
           break;
         case 'strike': {
-          const style = DUEL_STYLES[this.b.fighters[e.who].id];
+          const id = this.b.fighters[e.who].id;
+          const style = DUEL_STYLES[id];
+          const heavyBlade = id === 'zabuza' || id === 'akatsuki';
           const p = this.poses[e.who];
           p.motion = 'windup';
           await this.anim(190, (t) => {
@@ -331,12 +342,12 @@ export class BattleScene {
             }
             if (p.motion === 'windup') {
               p.motion = 'strike';
-              this.effect('slash', e.who, 0.28, 0, style?.accent);
+              this.effect(heavyBlade ? 'heavy-slash' : 'slash', e.who, 0.32, 0, style?.accent);
               audio.sfx('strike');
             }
             p.dx = ease((t - 0.36) / 0.64) * (this.reducedMotion.matches ? 6 : 18);
             p.frame = 2;
-            if (!this.reducedMotion.matches && style?.opener === 'finta') p.dy = -Math.round(Math.sin(t * Math.PI) * 6);
+            if (!heavyBlade && !this.reducedMotion.matches && style?.opener === 'finta') p.dy = -Math.round(Math.sin(t * Math.PI) * 6);
           });
           break;
         }
@@ -355,7 +366,7 @@ export class BattleScene {
         case 'hit': {
           const p = this.poses[e.who];
           this.displayHp[e.who] = Math.max(0, this.displayHp[e.who] - e.amount);
-          this.effect(e.guarded ? 'guard' : 'impact', e.who);
+          this.effect(e.guarded ? this.b.fighters[e.who].id === 'gaara' ? 'sand-guard' : 'guard' : 'impact', e.who);
           audio.sfx(e.guarded ? 'guard' : 'impact');
           this.shake = e.guarded ? 1 : e.crit ? 7 : 4;
           const feedback = e.guarded ? `Bloqueio −${e.amount}` : e.crit ? `Crítico −${e.amount}` : `−${e.amount}`;
@@ -445,17 +456,25 @@ export class BattleScene {
           break;
         case 'defend':
           this.guards[e.who] = true;
-          this.effect('guard', e.who);
+          if (this.b.fighters[e.who].id !== 'gaara') this.effect('guard', e.who);
           audio.sfx('guard');
-          this.float(e.who, 'Em guarda', '#f0c27a');
+          this.float(e.who, this.b.fighters[e.who].id === 'gaara' ? 'Escudo de areia' : 'Em guarda', '#f0c27a');
           this.renderPanels();
           await wait(300);
           break;
-        case 'technique':
+        case 'technique': {
           this.poses[e.who].motion = 'throw';
-          this.effect(JUTSUS[e.jutsu]?.visual ?? 'fire', e.who, 0.55); audio.sfx('strike');
+          const kind = JUTSUS[e.jutsu]?.visual ?? 'fire';
+          this.effect(kind, kind === 'illusion' ? 1 - e.who : e.who, 0.55); audio.sfx('strike');
           await wait(440);
           this.poses[e.who].motion = undefined;
+          break;
+        }
+        case 'disrupt':
+          this.float(e.who, 'Iniciativa −2', '#ead0e5');
+          this.say(`${name(e.who)} perdeu iniciativa para a próxima rodada.`);
+          this.renderPanels();
+          await wait(280);
           break;
         case 'chill':
           this.effect('frost', e.who, 0.55);

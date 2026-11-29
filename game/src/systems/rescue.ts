@@ -1,5 +1,6 @@
 import { FOREST_ROUTES, type ForestRoute } from '../data/chunin';
 import { CHAPTERS } from '../data/classic';
+import { SOUND_FOUR, type SoundId } from '../data/classic-encounters';
 import type { Spot } from '../render/maps/types';
 import { addLog, type Campaign } from '../state/campaign';
 import { geninStage, teamMembers } from './genin';
@@ -60,24 +61,38 @@ export function confirmRescueTrail(c: Campaign, route: ForestRoute) {
 export function prepareRescueApproach(c: Campaign, id: string) {
   const route = rescueRoute(c);
   if (!atRescue(c) || !route || RESCUE_PATHS[route].aid.id !== id ||
-      !c.flags['resgate-rastro'] || c.flags['resgate-preparo'] || c.flags['resgate-sentinela']) return false;
+      !c.flags['resgate-rastro'] || c.flags['resgate-preparo'] || rescueWins(c) > 0) return false;
   c.flags['resgate-preparo'] = true;
   addLog(c, route === 'norte' ? 'A equipe deixou um selo ilusório no fio e obrigou a sentinela a verificar o alarme à distância.'
     : 'A equipe ajudou Maki a alcançar a margem. Ela desviou a atenção do sentinela para a outra trilha.');
   return true;
 }
 
-export function clearRescueSentinel(c: Campaign) {
-  if (!atRescue(c) || !rescueRoute(c) || !c.flags['resgate-rastro'] || c.flags['resgate-sentinela']) return false;
-  c.flags['resgate-sentinela'] = true;
+/** Saves da campanha anterior podem já ter liberado a saída. */
+export function rescueWins(c: Campaign) {
+  if (c.flags['resgate-sentinela'] === true) return SOUND_FOUR.length;
+  const firstPending = SOUND_FOUR.findIndex(member => c.flags[`resgate-quarteto:${member.id}`] !== true);
+  return firstPending < 0 ? SOUND_FOUR.length : firstPending;
+}
+
+export function nextSoundMember(c: Campaign) { return SOUND_FOUR[rescueWins(c)]; }
+
+export function defeatSoundMember(c: Campaign, id: SoundId) {
+  const member = nextSoundMember(c);
+  if (!atRescue(c) || !rescueRoute(c) || !c.flags['resgate-rastro'] || member?.id !== id) return false;
+  c.flags[`resgate-quarteto:${id}`] = true;
+  addLog(c, `Equipe de resgate · Superou ${member.name} (${rescueWins(c)}/${SOUND_FOUR.length}).`);
   return true;
 }
 
-export function rescueSpots(c: Campaign, sentinel: Spot): Spot[] {
+export function rescueSpots(c: Campaign): Spot[] {
   if (!c.flags['resgate-equipe']) return [RESCUE_BRIEFING];
   const route = rescueRoute(c);
   if (!route) return [RESCUE_PATHS.norte.fork, RESCUE_PATHS.sul.fork];
   if (!c.flags['resgate-rastro']) return [RESCUE_PATHS[route].trail, RESCUE_PATHS[route === 'norte' ? 'sul' : 'norte'].fork];
-  if (c.flags['resgate-sentinela']) return [RESCUE_EXIT];
-  return c.flags['resgate-preparo'] ? [sentinel] : [sentinel, RESCUE_PATHS[route].aid];
+  const member = nextSoundMember(c);
+  if (!member) return [RESCUE_EXIT];
+  const position = member.id === 'jirobo' && route === 'sul' ? { x: 472, y: 236 } : member;
+  const landmark = { id: `resgate-${member.id}`, label: member.name, r: 22, x: position.x, y: position.y };
+  return c.flags['resgate-preparo'] || rescueWins(c) > 0 ? [landmark] : [landmark, RESCUE_PATHS[route].aid];
 }

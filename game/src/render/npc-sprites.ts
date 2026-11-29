@@ -7,8 +7,13 @@ export type Dir = 'up' | 'down' | 'left' | 'right';
 export type CombatPose = 'ready' | 'windup' | 'strike' | 'throw' | 'guard' | 'seals' | 'hurt' | 'dodge';
 
 const files = import.meta.glob('../assets/npc/*.png', { eager: true, import: 'default' }) as Record<string, string>;
-const sheets = new Map(Object.entries(files).map(([path, src]) => [path.split('/').pop()!.slice(0, -4), loadImage(src)]));
-export const npcSpritesReady = Promise.all([...sheets.values()].map((sheet) => sheet.decode().catch(() => undefined)));
+const animationFiles = import.meta.glob('../assets/npc/animated/*.png', { eager: true, import: 'default' }) as Record<string, string>;
+const loadSheets = (sources: Record<string, string>) =>
+  new Map(Object.entries(sources).map(([path, src]) => [path.split('/').pop()!.slice(0, -4), loadImage(src)]));
+const sheets = loadSheets(files);
+const animated = loadSheets(animationFiles);
+const authoredPoses: CombatPose[] = ['ready', 'windup', 'strike', 'throw', 'guard', 'seals', 'hurt', 'dodge'];
+export const npcSpritesReady = Promise.all([...sheets.values(), ...animated.values()].map((sheet) => sheet.decode().catch(() => undefined)));
 
 type Ctx = CanvasRenderingContext2D;
 type Rgb = [number, number, number];
@@ -125,7 +130,7 @@ function getRig(id: string, dir: Facing, band: string | undefined): Rig | undefi
   const column = dir === 'down' ? 0 : dir === 'right' ? 1 : 2;
   g.drawImage(sheet, column * CELL_W, 0, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H);
   const pixels = g.getImageData(0, 0, CELL_W, CELL_H);
-  finishInk(pixels);
+  if (!animated.has(id)) finishInk(pixels);
   g.putImageData(pixels, 0, 0);
   let top = 0;
   while (top < SOLE && rowBounds(pixels, top).left === CELL_W) top++;
@@ -235,19 +240,30 @@ function fight(g: Ctx, rig: Rig, id: string, pose: CombatPose) {
 
 export function npcFrame(id: string, dir: Dir, frame: number, band?: string, pose?: CombatPose): HTMLCanvasElement | undefined {
   const face = dir === 'left' ? 'right' : dir;
-  const rig = getRig(id, face, band);
-  if (!rig) return;
-  if (frame < 0 && !pose && dir !== 'left' && frame !== -2) return rig.cell;
   const action = face === 'right' ? pose : undefined;
   const step = action ? -1 : frame < 0 ? frame : frame % 4;
   const key = `${id}:${dir}:${step}:${foreheadRows.has(id) ? band ?? '' : ''}:${action ?? ''}`;
   const cached = frames.get(key);
   if (cached) return cached;
+  const atlas = animated.get(id);
+  const authored = atlas?.naturalWidth === CELL_W * authoredPoses.length;
+  const row = face === 'down' ? 0 : face === 'right' ? 1 : 2;
+  if (authored && (action ? atlas.naturalHeight === CELL_H * 4 : step >= 0 && atlas.naturalHeight >= CELL_H * 3)) {
+    const canvas = offscreen(CELL_W, CELL_H), g = pen(canvas);
+    if (dir === 'left') { g.translate(CELL_W, 0); g.scale(-1, 1); }
+    const column = action ? authoredPoses.indexOf(action) : step;
+    g.drawImage(atlas, column * CELL_W, (action ? 3 : row) * CELL_H, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H);
+    frames.set(key, canvas);
+    return canvas;
+  }
+  const rig = getRig(id, face, band);
+  if (!rig) return;
+  if (frame < 0 && !action && dir !== 'left' && (frame !== -2 || authored)) return rig.cell;
   const canvas = offscreen(CELL_W, CELL_H), g = pen(canvas);
   if (dir === 'left') { g.translate(CELL_W, 0); g.scale(-1, 1); }
   if (action) fight(g, rig, id, action);
   else if (step >= 0) walk(g, rig, face, step);
-  else if (step === -2) {
+  else if (step === -2 && !authored) {
     leg(g, rig, 0, CELL_W, 0, 0);
     torso(g, rig, 0, 1);
   } else g.drawImage(rig.cell, 0, 0);

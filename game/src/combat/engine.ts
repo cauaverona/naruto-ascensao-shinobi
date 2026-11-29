@@ -75,7 +75,7 @@ export type Ev =
   | { t: 'seals'; who: number }
   | { t: 'technique'; who: number; jutsu: string }
   | { t: 'fail'; who: number; jutsu: string }
-  | { t: 'chill'; who: number }
+  | { t: 'chill' | 'disrupt'; who: number }
   | { t: 'focus'; who: number; amount: number }
   | { t: 'defend'; who: number }
   | { t: 'counter'; who: number; amount: number }
@@ -308,7 +308,7 @@ function learnTech(f: Fighter, tech: string) {
   if (!f.knowledge.includes(tech)) f.knowledge.push(tech);
 }
 
-function attack(b: Battle, side: 0 | 1, kind: 'taijutsu' | 'kunai' | 'shuriken' | 'jutsu', raw: number, baseHit: number, rng: Rng, ev: Ev[], onHit?: 'chill' | 'drain') {
+function attack(b: Battle, side: 0 | 1, kind: 'taijutsu' | 'kunai' | 'shuriken' | 'jutsu', raw: number, baseHit: number, rng: Rng, ev: Ev[], onHit?: 'chill' | 'drain' | 'slow') {
   const me = b.fighters[side];
   const foe = b.fighters[side === 0 ? 1 : 0];
   let crit = false;
@@ -360,14 +360,14 @@ function attack(b: Battle, side: 0 | 1, kind: 'taijutsu' | 'kunai' | 'shuriken' 
     ev.push({ t: 'end', winner: side, reason: 'ko' });
     return;
   }
-  if (onHit === 'chill' && !foe.status.defending) {
+  if ((onHit === 'chill' || onHit === 'slow') && !foe.status.defending) {
     foe.status.chilled = true;
-    ev.push({ t: 'chill', who: foe.side });
+    ev.push({ t: onHit === 'slow' ? 'disrupt' : 'chill', who: foe.side });
   }
   if (onHit === 'drain' && !foe.status.defending && foe.chakra > 0) {
     const drained = Math.min(5, foe.chakra);
     foe.chakra -= drained;
-    ev.push({ t: 'text', text: `${foe.name} perdeu ${drained} CH com a palma do Jūken.` });
+    ev.push({ t: 'text', text: `${foe.name} perdeu ${drained} CH com o golpe.` });
   }
   maybeCounter(b, foe, me, kind, rng, ev);
 }
