@@ -2,6 +2,8 @@
 import { ctx, makeRandom, offscreen, ovalpx, poly, px, tiles, treeArt, loadImage } from '../gfx';
 import { MapBuilder, type GameMap } from './types';
 import { fenceArt } from './street';
+import { MEMORIAL_BASE, MEMORIAL_STONE, MEMORIAL_WALL } from '../../data/memorial';
+import memorialSrc from '../../assets/shinobi-memorial.png';
 import treeASrc from '../../assets/tree-a.png';
 import treeBSrc from '../../assets/tree-b.png';
 
@@ -87,6 +89,32 @@ function courseStakeArt() {
   return c;
 }
 
+function memorialCourt(g: ReturnType<typeof ctx>, stone: HTMLCanvasElement[]) {
+  const { x, y } = MEMORIAL_BASE;
+  const rows = [[-40, -40, 80], [-48, -24, 96], [-48, -8, 96], [-40, 8, 96], [-32, 24, 80]];
+  for (const [i, [dx, dy, w]] of rows.entries()) {
+    const left = x + dx, row = y + dy;
+    px(g, left - 1, row, w + 2, 17, '#77745f');
+    for (let offset = 0; offset < w; offset += 16) {
+      g.drawImage(stone[(i * 3 + offset / 16) % stone.length], left + offset, row);
+    }
+    px(g, left, row, w, 16, 'rgba(100,112,106,.35)');
+    px(g, left, row, w, 1, '#beb28e');
+  }
+  for (const [dx, dy, w, h] of [[1, 41, 27, 11], [13, 55, 24, 10], [25, 68, 22, 9]]) {
+    px(g, x + dx - 1, y + dy + 1, w + 2, h, '#80815d');
+    px(g, x + dx, y + dy, w, h - 2, '#b8ae8d');
+    px(g, x + dx + 2, y + dy + 1, w - 4, 1, '#d6c6a4');
+  }
+  for (const [dx, dy] of [[-51, -20], [-40, 29], [43, 27], [46, -14], [-22, 38], [24, 42]]) {
+    px(g, x + dx - 3, y + dy + 3, 6, 2, '#728450');
+    px(g, x + dx, y + dy, 1, 4, '#5c6f47');
+    px(g, x + dx - 1, y + dy - 1, 3, 2, '#eee1af');
+    px(g, x + dx, y + dy - 1, 1, 1, '#ce9d61');
+  }
+  ovalpx(g, x + 3, y, 41, 7, '#77745d');
+}
+
 export function buildField(): GameMap {
   const ground = offscreen(W, H), gd = ctx(ground), mb = new MapBuilder(), T = tiles();
   const r = makeRandom(4412);
@@ -111,6 +139,11 @@ export function buildField(): GameMap {
   // Círculo de duelo riscado na terra.
   for (let a = 0; a < Math.PI * 2; a += 0.04) px(gd, 320 + Math.cos(a) * 44, 300 + Math.sin(a) * 18, 2, 1, '#bf9f6c');
 
+  memorialCourt(gd, T.stone);
+  mb.wall(MEMORIAL_WALL.x, MEMORIAL_WALL.y, MEMORIAL_WALL.w, MEMORIAL_WALL.h);
+  const memorial = loadImage(memorialSrc);
+  const extra = [{ img: memorial, x: MEMORIAL_BASE.x - 41, y: MEMORIAL_BASE.y - 72, depth: MEMORIAL_BASE.y }];
+
   for (let x = 0; x < W; x += 34) addTree(x + 10, 70 + Math.floor(r() * 18), Math.floor(r() * 3));
   for (let x = 0; x < W; x += 40) addTree(x + 20, 398 + Math.floor(r() * 6), Math.floor(r() * 3));
   for (let y = 120; y < 390; y += 38) addTree(14 + Math.floor(r() * 8), y, Math.floor(r() * 3));
@@ -131,8 +164,9 @@ export function buildField(): GameMap {
 
   return {
     id: 'campo', name: 'Campo de Treino', region: 'Konohagakure · Arredores da Academia', w: W, h: H, ground,
-    things: mb.things, walls: mb.walls, bounds: { x: 30, y: 104, w: W - 44, h: H - 120 }, lights: [{ x: 311, y: 165, r: 38 }, { x: 430, y: 257, r: 27 }],
+    things: mb.things, walls: mb.walls, extra, bounds: { x: 30, y: 104, w: W - 44, h: H - 120 }, lights: [{ x: 79, y: 135, r: 19 }, { x: 137, y: 135, r: 19 }, { x: 311, y: 165, r: 38 }, { x: 430, y: 257, r: 27 }],
     spots: [
+      MEMORIAL_STONE,
       { id: 'troncos', x: 212, y: 244, r: 26, label: 'Troncos de treino' },
       { id: 'alvos', x: 440, y: 196, r: 26, label: 'Alvos de arremesso' },
       { id: 'meditacao', x: 132, y: 330, r: 22, label: 'Pedra de meditação' },

@@ -4,7 +4,7 @@ import { baseStats, type StatBlock, type Stat, type Element, type Rank } from '.
 import type { BandPosition } from './appearance';
 
 export type SpriteRole = 'player' | 'iruka' | 'emi' | 'gen' | 'naruto' | 'sasuke' | 'sakura';
-export type MapId = 'rua' | 'campo' | 'sala' | 'estrada' | 'ondas' | 'floresta' | 'arena' | 'suna' | 'vale';
+export type MapId = 'rua' | 'campo' | 'sala' | 'estrada' | 'ondas' | 'floresta' | 'arena' | 'suna' | 'vale' | 'torre' | 'hospital';
 export type Period = 0 | 1 | 2; // manhã, tarde, noite
 
 export interface Look {
@@ -93,12 +93,13 @@ function teacher(id: string, name: string, clan: string, look: Look, goal: strin
 export const GUY_TEAM = ['rock-lee', 'neji', 'tenten'] as const;
 
 function visitingGenin(id: (typeof GUY_TEAM)[number], name: string, clan: string, look: Look, x: number, y: number,
-  abilities: Partial<StatBlock>, jutsus: Record<string, number>, values: [number, number, number], goal: string): CharacterDef {
+  abilities: Partial<StatBlock>, jutsus: Record<string, number>, values: [number, number, number], goal: string,
+  habits: CharacterDef['habits']): CharacterDef {
   const [aggression, cunning, caution] = values;
   return {
     id, name, clan, look: { scarf: 'Sem cachecol', ...look }, role: 'player', age: 13, rank: 'Genin', affinities: [],
     stats: stats({ Vitalidade: 3, Chakra: 3, Resistência: 3, ...abilities }), jutsus,
-    personality: { aggression, cunning, caution, traits: [goal] }, goals: [goal], habits: {},
+    personality: { aggression, cunning, caution, traits: [goal] }, goals: [goal], habits,
     classmate: false, schedule: { 1: { map: 'campo', x, y, dir: 'down', route: trainingPath(id, x, y) } },
   };
 }
@@ -202,15 +203,15 @@ export const CHARACTERS: Record<string, CharacterDef> = {
   'rock-lee': visitingGenin('rock-lee', 'Rock Lee', 'Sem clã',
     { skin: 'Clara', hair: 'Preto', cut: 'Corte tigela', coat: 'Folha', outfit: 'Traje leve', trim: 'Laranja', band: 'Vermelho', bandAtWaist: true, mark: 'Sobrancelhas fortes' },
     259, 263, { Força: 4, Velocidade: 5, Taijutsu: 6, Resistência: 4 }, {}, [0.87, 0.32, 0.37],
-    'Dominar o taijutsu por meio do treino'),
+    'Dominar o taijutsu por meio do treino', { Taijutsu: 0.22, Resistência: 0.08 }),
   neji: visitingGenin('neji', 'Neji', 'Hyūga',
     { skin: 'Pálida', hair: 'Castanho', cut: 'Longo', coat: 'Branco', outfit: 'Túnica cruzada', band: 'Azul' },
     361, 236, { Percepção: 5, Taijutsu: 5, Velocidade: 4, 'Controle de chakra': 5 },
-    { kawarimi: 60 }, [0.43, 0.72, 0.67], 'Aprimorar a precisão em combate'),
+    { kawarimi: 60 }, [0.43, 0.72, 0.67], 'Aprimorar a precisão em combate', { Percepção: 0.16, Taijutsu: 0.11 }),
   tenten: visitingGenin('tenten', 'Tenten', 'Sem clã',
     { skin: 'Dourada', hair: 'Chocolate', cut: 'Coques duplos', coat: 'Rosa', outfit: 'Túnica cruzada', trim: 'Vermelho' },
     527, 187, { Bukijutsu: 6, Percepção: 5, Velocidade: 4 }, { kawarimi: 45 }, [0.5, 0.65, 0.54],
-    'Acertar cada alvo de primeira'),
+    'Acertar cada alvo de primeira', { Bukijutsu: 0.23, Percepção: 0.08 }),
   guy: {
     ...teacher('guy', 'Might Guy', 'Sem clã', { skin: 'Bronzeada', hair: 'Preto', cut: 'Franja', coat: 'Musgo',
       trim: 'Laranja', band: 'Vermelho' }, 'Preparar Genin com disciplina e trabalho de equipe', 26),

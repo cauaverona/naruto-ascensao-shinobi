@@ -1,7 +1,7 @@
 import { px } from './gfx';
 
 export type EffectKind = 'impact' | 'smoke' | 'log' | 'chakra' | 'guard' | 'fizzle' | 'slash' | 'fire' | 'ice' | 'frost'
-  | 'sand' | 'sand-guard' | 'water-shark' | 'heavy-slash' | 'serpent' | 'rasengan' | 'scalpel' | 'illusion' | 'stone' | 'web' | 'twin';
+  | 'sand' | 'sand-guard' | 'water-shark' | 'heavy-slash' | 'serpent' | 'rasengan' | 'scalpel' | 'illusion' | 'stone' | 'web' | 'twin' | 'recovery';
 export const PROJECTILE_EFFECTS: ReadonlySet<EffectKind> = new Set(['fire', 'ice', 'sand', 'water-shark', 'serpent', 'rasengan', 'stone', 'web', 'twin']);
 export interface CombatEffect {
   kind: EffectKind;
@@ -24,7 +24,20 @@ export function drawCombatEffect(g: CanvasRenderingContext2D, effect: CombatEffe
 
   g.save();
   g.globalAlpha = (reduced ? 0.65 : 1) * Math.min(1, (1 - t) * 2.4);
-  if (kind === 'log') {
+  if (kind === 'recovery') {
+    const radius = 10 + ramp * (reduced ? 3 : 8);
+    for (let i = 0; i < 16; i++) {
+      const angle = i * Math.PI / 8;
+      pixel(Math.cos(angle) * radius, -12 + Math.sin(angle) * radius * 0.36, 3, 1, '#8acf9c');
+    }
+    for (let i = 0; i < 8; i++) {
+      const height = (i % 4) * 4 + ramp * (reduced ? 10 : 29);
+      const dx = (i % 2 ? 1 : -1) * (7 + (i % 3) * 3);
+      pixel(dx, -8 - height, 2, 2, i % 3 ? '#a5e2ac' : '#eef6c9');
+    }
+    pixel(-1, -27, 3, 7, '#eef6c9');
+    pixel(-3, -25, 7, 3, '#daf1b7');
+  } else if (kind === 'log') {
     const lift = Math.sin(t * Math.PI) * (reduced ? 2 : 8);
     pixel(-8, -12 - lift, 16, 9, '#563a2d');
     pixel(-7, -11 - lift, 13, 6, '#9e613d');

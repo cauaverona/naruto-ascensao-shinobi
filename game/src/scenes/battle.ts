@@ -448,6 +448,16 @@ export class BattleScene {
           this.disguises[e.who] = false;
           this.float(e.who, 'Disfarce desfeito', '#e9dcc0'); this.renderPanels(); await wait(300); break;
         case 'fail': this.effect('fizzle', e.who); this.float(e.who, 'A técnica falhou', '#ff8a6e', true); this.say(`${name(e.who)} errou os selos de ${JUTSUS[e.jutsu]?.name ?? 'uma técnica'}.`); await wait(520); break;
+        case 'recover':
+          this.displayHp[e.who] = Math.min(this.b.fighters[e.who].hpMax, this.displayHp[e.who] + e.amount);
+          this.poses[e.who].motion = 'seals';
+          this.effect('recovery', e.who, 0.74);
+          this.float(e.who, `+${e.amount} PV`, '#a5e2ac');
+          this.say(`${name(e.who)} recuperou ${e.amount} PV com a Palma de Cura.`);
+          this.renderPanels();
+          await wait(590);
+          this.poses[e.who].motion = undefined;
+          break;
         case 'focus':
           this.poses[e.who].motion = 'seals';
           this.effect('chakra', e.who, 0.48); this.float(e.who, `+${e.amount} CH`, '#8fd3e8'); this.renderPanels();

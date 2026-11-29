@@ -7,11 +7,11 @@ import { addLog } from '../state/campaign';
 import { CHARACTERS, CLASSMATES, GUY_TEAM, type Period } from '../data/characters';
 import { AFTERNOON_ACTIONS, EXAM_DAY, LESSONS } from '../data/academy';
 import { castChance } from '../data/jutsus';
-import type { Stat } from '../data/stats';
 import { Rng } from '../core/rng';
 import { formGuyTeam } from './team-guy';
 import { bond } from './relations';
 import { restoreAll } from './progression';
+import { advanceNpcDay } from './npc-progression';
 
 export type Phase = 'dawn' | 'night';
 
@@ -23,6 +23,8 @@ export interface WorldEvent {
   phase: Phase;
   window: [number, number];
   involves: string[];
+  after?: readonly string[];
+  excludes?: readonly string[];
   requires(c: Campaign): boolean;
   /** Cena com escolha do jogador antes da resolução. */
   prompt?(c: Campaign): Prompt | null;
@@ -39,10 +41,32 @@ export function npcExamChance(c: Campaign, id: string): number {
   return Math.max(0.02, castChance(n.jutsus.bunshin ?? 0, n.stats['Controle de chakra']) - 0.22);
 }
 
+export const CLASS_RETAKE_DAY = EXAM_DAY + 3;
+const RETAKE_APPROVED = 'aprovado-repescagem';
+
+function setNpcExamResult(c: Campaign, id: string, result: string) {
+  const npc = c.npcs[id];
+  if (!npc?.alive) return;
+  c.flags[`exame:${id}`] = result;
+  if (npc.rank === 'Estudante da Academia' && result.startsWith('aprovado')) npc.rank = 'Genin';
+}
+
+export function eligibleClassRetakes(c: Campaign) {
+  return CLASSMATES.filter(id => c.npcs[id]?.alive && c.npcs[id].rank === 'Estudante da Academia'
+    && c.flags[`exame:${id}`] === 'reprovado');
+}
+
+export function npcGraduationLabel(c: Campaign, id: string) {
+  const result = c.flags[`exame:${id}`];
+  if (result === RETAKE_APPROVED || result === 'aprovado na repescagem') return 'Aprovado na repescagem';
+  if (typeof result === 'string' && result.startsWith('aprovado')) return 'Graduação concluída';
+  if (result === 'reprovado') return c.day < CLASS_RETAKE_DAY ? 'Aguardando a repescagem' : 'Continua na Academia';
+}
+
 export const WORLD_EVENTS: WorldEvent[] = [
   {
     id: 'convite-pegadinha', title: 'Um convite à noite', phase: 'night', window: [5, 7], involves: ['naruto'],
-    requires: (c) => c.npcs.naruto.bond.amizade >= 15 && !f(c, 'pegadinha'),
+    requires: (c) => c.npcs.naruto.alive && c.npcs.naruto.bond.amizade >= 15 && !f(c, 'pegadinha'),
     prompt: (c) => ({
       speaker: 'Naruto', role: 'naruto',
       lines: [
@@ -65,7 +89,7 @@ export const WORLD_EVENTS: WorldEvent[] = [
   },
   {
     id: 'pegadinha-monumento', title: 'O monumento dos Hokage', phase: 'dawn', window: [7, 7], involves: ['naruto', 'iruka'],
-    requires: () => true,
+    requires: c => c.npcs.naruto.alive && c.npcs.iruka.alive,
     resolve: (c) => (f(c, 'pegadinha') === 'avisar' ? 'evitada' : f(c, 'pegadinha') === 'aceitar' ? 'com-jogador' : 'canon'),
     outcomes: {
       canon: {
@@ -95,11 +119,11 @@ export const WORLD_EVENTS: WorldEvent[] = [
     requires: () => true,
     resolve: (c, rng) => {
       for (const id of CLASSMATES) {
+        if (!c.npcs[id]?.alive || c.npcs[id].rank !== 'Estudante da Academia') continue;
         let pass = rng.chance(npcExamChance(c, id));
         // Na fidelidade máxima, Naruto só passa se o jogador mudou o rumo dele de verdade.
         if (id === 'naruto' && c.settings.fidelity === 'fiel' && !((c.flags['treino-naruto'] as number) >= 3)) pass = false;
-        c.flags[`exame:${id}`] = pass ? 'aprovado' : 'reprovado';
-        if (pass) c.npcs[id].rank = 'Genin';
+        setNpcExamResult(c, id, pass ? 'aprovado' : 'reprovado');
       }
       return c.flags['exame:naruto'] === 'aprovado' ? 'naruto-aprovado' : 'canon';
     },
@@ -110,7 +134,8 @@ export const WORLD_EVENTS: WorldEvent[] = [
   },
   {
     id: 'noite-do-pergaminho', title: 'O pergaminho proibido', phase: 'night', window: [EXAM_DAY, EXAM_DAY], involves: ['naruto', 'iruka'],
-    requires: (c) => c.flags['exame:naruto'] === 'reprovado',
+    excludes: ['mizuki-sem-alvo'],
+    requires: (c) => c.npcs.naruto?.alive && c.npcs.iruka?.alive && c.flags['exame:naruto'] === 'reprovado',
     prompt: (c) => {
       const choices = [
         { id: 'procurar', label: 'Sair para ajudar nas buscas' },
@@ -128,12 +153,12 @@ export const WORLD_EVENTS: WorldEvent[] = [
     resolve: (_c, _r, choice) => choice ?? 'ficar',
     outcomes: {
       ficar: {
-        apply: (c) => { c.flags['exame:naruto'] = 'aprovado-iruka'; c.flags['naruto-kage-bunshin'] = true; c.flags['mizuki-preso'] = true; },
+        apply: (c) => { setNpcExamResult(c, 'naruto', 'aprovado-iruka'); c.flags['naruto-kage-bunshin'] = true; c.flags['mizuki-preso'] = true; },
         news: () => 'De manhã, a vila só fala disso: Naruto recuperou o pergaminho proibido, derrotou o traidor Mizuki com centenas de clones e recebeu a bandana das mãos de Iruka.',
       },
       procurar: {
         apply: (c) => {
-          c.flags['exame:naruto'] = 'aprovado-iruka'; c.flags['naruto-kage-bunshin'] = true; c.flags['mizuki-preso'] = true;
+          setNpcExamResult(c, 'naruto', 'aprovado-iruka'); c.flags['naruto-kage-bunshin'] = true; c.flags['mizuki-preso'] = true;
           c.reputation += 5;
           bond(c, 'naruto', { amizade: 12, respeito: 10 }, 'Viu meus clones na floresta naquela noite.');
           bond(c, 'iruka', { confianca: 8 }, 'Ajudou nas buscas pelo pergaminho.');
@@ -153,15 +178,40 @@ export const WORLD_EVENTS: WorldEvent[] = [
   {
     id: 'mizuki-sem-alvo', title: 'Uma noite tranquila', phase: 'night', window: [EXAM_DAY, EXAM_DAY], involves: [],
     // Contexto invalidado: Naruto passou, então o plano de Mizuki não acontece agora. Fica oculto ao jogador.
+    excludes: ['noite-do-pergaminho'],
     requires: (c) => c.flags['exame:naruto'] === 'aprovado',
     resolve: () => 'oculto',
     outcomes: { oculto: { apply: (c) => { c.flags['mizuki-oculto'] = true; c.flags['naruto-kage-bunshin'] = false; } } },
   },
   {
+    id: 'repescagem-colegas', title: 'Repescagem da turma', phase: 'dawn',
+    window: [CLASS_RETAKE_DAY, CLASS_RETAKE_DAY], involves: CLASSMATES,
+    after: ['exame-colegas'],
+    requires: c => eligibleClassRetakes(c).length > 0,
+    resolve: (c, rng) => {
+      const candidates = eligibleClassRetakes(c);
+      let passed = false;
+      for (const id of candidates) {
+        if (!rng.chance(npcExamChance(c, id))) continue;
+        setNpcExamResult(c, id, RETAKE_APPROVED);
+        passed = true;
+      }
+      return passed ? 'aprovados' : 'sem-aprovacao';
+    },
+    outcomes: {
+      aprovados: { news: c => {
+        const names = CLASSMATES.filter(id => c.flags[`exame:${id}`] === RETAKE_APPROVED)
+          .map(id => CHARACTERS[id].name);
+        return `Iruka encerrou a repescagem. Novos genin da turma: ${names.join(', ')}.`;
+      } },
+      'sem-aprovacao': { news: () => 'Iruka encerrou a repescagem. Nenhum colega mudou de patente hoje.' },
+    },
+  },
+  {
     id: 'formacao-equipes', title: 'Formação das equipes Genin', phase: 'dawn', window: [EXAM_DAY + 1, Infinity], involves: [...CLASSMATES, ...GUY_TEAM, 'guy'],
     requires: (c) => c.rank === 'Genin' && !f(c, 'equipe'),
     resolve: (c, rng) => {
-      const passed = (id: string) => String(c.flags[`exame:${id}`] ?? '').startsWith('aprovado');
+      const passed = (id: string) => !!c.npcs[id]?.alive && String(c.flags[`exame:${id}`] ?? '').startsWith('aprovado');
       const canonical = ['naruto', 'sasuke', 'sakura'];
       const intact = canonical.every(passed);
       const shuffleTeams = c.settings.fidelity === 'alternativo';
@@ -178,21 +228,21 @@ export const WORLD_EVENTS: WorldEvent[] = [
         c.flags.sensei = 'kakashi';
         outcome = 'jogador-time7';
       } else {
-        const eligible = CLASSMATES.filter((id) => !intact || shuffleTeams || !canonical.includes(id));
+        const eligible = CLASSMATES.filter((id) => c.npcs[id]?.alive && (!intact || shuffleTeams || !canonical.includes(id)));
         const pool = eligible.filter(passed);
         const reserves = eligible.filter((id) => !passed(id));
         members = [];
-        while (members.length < 2) {
+        while (members.length < 2 && (pool.length || reserves.length)) {
           const from = pool.length ? pool : reserves;
           const id = from.splice(rng.int(0, from.length - 1), 1)[0];
           members.push(id);
-          if (!passed(id)) c.flags[`exame:${id}`] = 'aprovado na repescagem';
+          if (!passed(id)) setNpcExamResult(c, id, 'aprovado na repescagem');
         }
         const mentors = intact && !shuffleTeams ? ['asuma', 'kurenai', 'naomi'] : ['kakashi', 'asuma', 'kurenai', 'naomi'];
         c.flags.sensei = rng.pick(mentors);
         outcome = intact && !shuffleTeams ? 'canon' : 'alternativa';
       }
-      for (const id of CLASSMATES) if (passed(id)) c.npcs[id].rank = 'Genin';
+      for (const id of CLASSMATES) if (passed(id)) setNpcExamResult(c, id, String(c.flags[`exame:${id}`]));
       c.flags.equipe = ['player', ...members].join(',');
       c.flags['academia-concluida'] = true;
       return outcome;
@@ -218,13 +268,33 @@ function teamText(c: Campaign): string {
   return names.length > 1 ? names.slice(0, -1).join(', ') + ' e ' + names[names.length - 1] : names[0] ?? c.profile.name;
 }
 
+function eventIsReady(c: Campaign, event: WorldEvent) {
+  return !c.events[event.id] && c.day >= event.window[0] && c.day <= event.window[1]
+    && (event.after?.every(id => !!c.events[id]) ?? true)
+    && !(event.excludes?.some(id => !!c.events[id]) ?? false)
+    && event.requires(c);
+}
+
 /** Acontecimentos prontos para a fase atual. */
 export function dueEvents(c: Campaign, phase: Phase): WorldEvent[] {
-  return WORLD_EVENTS.filter((e) => e.phase === phase && !c.events[e.id] && c.day >= e.window[0] && c.day <= e.window[1] && e.requires(c));
+  return WORLD_EVENTS.filter(event => event.phase === phase && eventIsReady(c, event));
+}
+
+/** Reconsulta as condições após cada cena, inclusive quando uma escolha muda o próximo evento. */
+export function* eventsForPhase(c: Campaign, phase: Phase): IterableIterator<WorldEvent> {
+  const offered = new Set<string>();
+  for (;;) {
+    const next = dueEvents(c, phase).find(event => !offered.has(event.id));
+    if (!next) return;
+    offered.add(next.id);
+    yield next;
+  }
 }
 
 /** Resolve um acontecimento e devolve a notícia para o jogador (ou null se for oculto). */
 export function resolveEvent(c: Campaign, e: WorldEvent, choice?: string): string | null {
+  if (!eventIsReady(c, e)) return null;
+  if (choice !== undefined && !e.prompt?.(c)?.choices.some(option => option.id === choice)) return null;
   const rng = new Rng(c.rng);
   const outcome = e.resolve(c, rng, choice);
   c.rng = rng.state;
@@ -234,16 +304,6 @@ export function resolveEvent(c: Campaign, e: WorldEvent, choice?: string): strin
   const news = o?.news?.(c) ?? null;
   if (news) addLog(c, news);
   return news;
-}
-
-/** Treino independente dos NPCs (seção 6): eles evoluem mesmo sem o jogador. */
-export function npcTick(c: Campaign) {
-  for (const def of Object.values(CHARACTERS)) {
-    const n = c.npcs[def.id];
-    if (!n?.alive) continue;
-    for (const [stat, v] of Object.entries(def.habits) as [Stat, number][]) n.stats[stat] = Math.round((n.stats[stat] + v) * 100) / 100;
-    for (const [j, v] of Object.entries(def.practice ?? {})) n.jutsus[j] = Math.min(100, (n.jutsus[j] ?? 0) + v);
-  }
 }
 
 export function periodSchedule(id: string, period: Period) {
@@ -298,10 +358,10 @@ export function spendAction(c: Campaign): boolean {
 }
 
 export function sleep(c: Campaign) {
+  advanceNpcDay(c);
   c.day += 1;
   c.period = 0;
   c.actions = AFTERNOON_ACTIONS;
   delete c.flags['treinos-extras'];
   restoreAll(c);
-  npcTick(c);
 }

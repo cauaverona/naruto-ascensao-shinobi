@@ -1,6 +1,7 @@
 // Slots, salvamento e migração de formatos antigos (v0.2.0 usava schema 1 e 2 nas mesmas chaves).
 import {
-  SCHEMA, GAME_VERSION, HOME_SPOT, LOOK_DEFAULTS, emptyStatXp, npcInitial, type Campaign, type LogEntry,
+  SCHEMA, GAME_VERSION, HOME_SPOT, LOOK_DEFAULTS, NPC_ACTIVITY_KINDS, NPC_HISTORY_LIMIT, SPAR_FOCI, SPAR_RESULTS, emptyStatXp,
+  npcInitial, type Campaign, type LogEntry,
 } from './campaign';
 import { baseStats, maxVitals, RANKS, STATS, type StatBlock } from '../data/stats';
 import { bandPositionOf } from '../data/appearance';
@@ -33,7 +34,11 @@ export function decode(raw: string): Campaign {
   c.version = GAME_VERSION;
   // NPCs acrescentados ao mesmo formato estrutural preservam a progressão dos já existentes.
   for (const [id, initial] of Object.entries(npcInitial())) {
-    if (c.npcs[id]) continue;
+    const npc = c.npcs[id];
+    if (npc) {
+      if (npc.alive && npc.rank === 'Estudante da Academia' && String(c.flags[`exame:${id}`] ?? '').startsWith('aprovado')) npc.rank = 'Genin';
+      continue;
+    }
     c.npcs[id] = initial;
     if (initial.rank === 'Estudante da Academia' && c.events['exame-colegas'] && !c.flags[`exame:${id}`]) {
       c.flags[`exame:${id}`] = 'aprovado';
@@ -121,11 +126,36 @@ function numberRecord(value: unknown): boolean {
   return isRecord(value) && Object.values(value).every((n) => typeof n === 'number' && Number.isFinite(n) && n >= 0);
 }
 
+function validNpcHistory(value: unknown, day: number): boolean {
+  if (value === undefined) return true;
+  if (!Array.isArray(value) || value.length > NPC_HISTORY_LIMIT) return false;
+  let previous = day + 1;
+  for (const item of value) {
+    if (!isRecord(item) || typeof item.day !== 'number' || !Number.isSafeInteger(item.day)
+      || item.day < 1 || item.day >= previous || !NPC_ACTIVITY_KINDS.some(kind => kind === item.kind)) return false;
+    const focus = item.focus;
+    if (focus !== undefined && (!isRecord(focus) || !STATS.some(stat => stat === focus.stat)
+      || typeof focus.gain !== 'number' || !Number.isFinite(focus.gain) || focus.gain <= 0)) return false;
+    previous = item.day;
+  }
+  return true;
+}
+
+function validSparring(value: unknown, day: number): boolean {
+  if (value === undefined) return true;
+  if (!isRecord(value) || ![value.wins, value.losses, value.submissions]
+    .every(total => typeof total === 'number' && Number.isSafeInteger(total) && total >= 0)) return false;
+  const last = value.last;
+  return isRecord(last) && typeof last.day === 'number' && Number.isSafeInteger(last.day) && last.day >= 1 && last.day <= day
+    && SPAR_RESULTS.some(result => result === last.result) && SPAR_FOCI.some(stat => stat === last.focus)
+    && typeof last.reviewed === 'boolean';
+}
+
 function validCampaign(c: Campaign): boolean {
   return Number.isSafeInteger(c.day) && c.day >= 1
     && Number.isFinite(c.x) && Number.isFinite(c.y) && [0, 1, 2].includes(c.period)
     && isRecord(c.stats) && STATS.every(stat => Number.isFinite(c.stats[stat]) && c.stats[stat] >= 0)
-    && ['rua', 'campo', 'sala', 'estrada', 'ondas', 'floresta', 'arena', 'suna', 'vale'].includes(c.map) && ['up', 'down', 'left', 'right'].includes(c.dir)
+    && ['rua', 'campo', 'sala', 'estrada', 'ondas', 'floresta', 'arena', 'suna', 'vale', 'torre', 'hospital'].includes(c.map) && ['up', 'down', 'left', 'right'].includes(c.dir)
     && RANKS.includes(c.rank) && typeof c.quest === 'string' && typeof c.era === 'string'
     && ['facil', 'normal', 'dificil'].includes(c.settings?.difficulty)
     && ['fiel', 'equilibrado', 'alternativo'].includes(c.settings?.fidelity)
@@ -144,7 +174,8 @@ function validCampaign(c: Campaign): boolean {
       && isRecord(npc.stats) && STATS.every(stat => typeof npc.stats[stat] === 'number' && Number.isFinite(npc.stats[stat]) && npc.stats[stat] >= 0)
       && numberRecord(npc.jutsus) && isRecord(npc.bond)
       && [npc.bond.amizade, npc.bond.rivalidade, npc.bond.respeito, npc.bond.confianca].every(Number.isFinite)
-      && Array.isArray(npc.memory) && npc.memory.every(line => typeof line === 'string'));
+      && Array.isArray(npc.memory) && npc.memory.every(line => typeof line === 'string')
+      && validNpcHistory(npc.activityHistory, c.day) && validSparring(npc.sparring, c.day));
 }
 
 /** Importa nos mesmos slots e sem substituir uma jornada existente. */

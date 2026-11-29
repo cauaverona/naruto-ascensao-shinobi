@@ -4,7 +4,7 @@ import { chooseAction, duelIntent } from '../src/combat/ai';
 import { CHARACTERS } from '../src/data/characters';
 import { STORY_OPPONENTS } from '../src/data/classic';
 import { baseStats } from '../src/data/stats';
-import { ENCOUNTER_JUTSUS, HYOTON, SAND_SURGE, WATER_SHARK } from '../src/data/jutsus';
+import { ENCOUNTER_JUTSUS, HYOTON, MEDICAL_PALM, SAND_SURGE, WATER_SHARK } from '../src/data/jutsus';
 import { Rng } from '../src/core/rng';
 
 function duel(seed = 1): Battle {
@@ -15,6 +15,33 @@ function duel(seed = 1): Battle {
 }
 
 describe('combate', () => {
+  it('cura o próprio usuário em qualquer zona, conserva a iniciativa e cobra chakra uma vez por duelo', () => {
+    const battle = duel();
+    const [me, opponent] = battle.fighters;
+    const technique = { type: 'jutsu', id: MEDICAL_PALM } as const;
+    const option = () => available(battle, 0).find(({ action }) => action.type === 'jutsu' && action.id === MEDICAL_PALM);
+    const chakra = me.chakra;
+    me.jutsus[MEDICAL_PALM] = 35;
+    expect(option()).toMatchObject({ ok: false, why: 'PV cheios' });
+    me.hp = me.hpMax - 5;
+    me.chakra = 8;
+    expect(option()).toMatchObject({ ok: false, why: 'Chakra insuficiente' });
+    expect(resolveRound(battle, [technique, { type: 'defend' }]).some(event => event.t === 'recover')).toBe(false);
+    me.chakra = chakra;
+    battle.distance = 2;
+    expect(option()?.ok).toBe(true);
+    const events = resolveRound(battle, [technique, { type: 'defend' }]);
+    expect(events).toContainEqual({ t: 'recover', who: 0, amount: 5 });
+    expect(me.hp).toBe(me.hpMax);
+    expect(me.chakra).toBe(chakra - 9);
+    expect(opponent.hp).toBe(opponent.hpMax);
+    expect(battle.distance).toBe(2);
+    me.hp -= 4;
+    expect(option()).toMatchObject({ ok: false, why: 'Já usada neste duelo' });
+    expect(resolveRound(battle, [technique, { type: 'defend' }]).some(event => event.t === 'recover')).toBe(false);
+    expect(me.chakra).toBe(chakra - 9);
+  });
+
   function storyDuel(id: 'haku' | 'zabuza' | 'floresta' | 'gaara' | 'invasao' | 'akatsuki' | keyof typeof ENCOUNTER_JUTSUS, seed: number) {
     const stats = { ...baseStats(3), Velocidade: 4, 'Controle de chakra': 4, ...(id === 'gaara' ? { Chakra: 2, Taijutsu: 6 } : {}) };
     if (id === 'akatsuki') Object.assign(stats, { Vitalidade: 4, Taijutsu: 5 });

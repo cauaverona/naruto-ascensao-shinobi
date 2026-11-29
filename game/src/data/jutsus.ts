@@ -4,7 +4,7 @@ import type { Element, Stat } from './stats';
 
 export type JutsuCategory = 'Ninjutsu' | 'Taijutsu' | 'Genjutsu' | 'Bukijutsu' | 'Fūinjutsu';
 export type JutsuRank = 'E' | 'D' | 'C' | 'B' | 'A' | 'S';
-export type CombatEffect = 'clones' | 'substitution' | 'disguise' | 'damage';
+export type CombatEffect = 'clones' | 'substitution' | 'disguise' | 'damage' | 'recovery';
 
 export interface Jutsu {
   id: string;
@@ -25,7 +25,7 @@ export interface Jutsu {
   range: [number, number];
   effect: CombatEffect;
   power?: number;
-  visual?: 'ice' | 'slash' | 'chakra' | 'sand' | 'water-shark' | 'serpent' | 'rasengan' | 'scalpel' | 'illusion' | 'stone' | 'web' | 'twin';
+  visual?: 'ice' | 'slash' | 'chakra' | 'sand' | 'water-shark' | 'serpent' | 'rasengan' | 'scalpel' | 'illusion' | 'stone' | 'web' | 'twin' | 'recovery';
   onHit?: 'chill' | 'drain' | 'slow';
   attackStat?: Stat;
   /** Atributo que treina com o uso. */
@@ -34,6 +34,7 @@ export interface Jutsu {
   description: string;
 }
 
+export const MEDICAL_PALM = 'palma-de-cura';
 export const HYOTON = 'hyoton';
 export const SAND_SURGE = 'onda-de-areia';
 export const WATER_SHARK = 'suiton-suikodan';
@@ -83,6 +84,13 @@ export const JUTSUS: Record<string, Jutsu> = {
     description: 'Cria cópias ilusórias sem corpo. Os clones não causam dano, mas podem atrair os golpes do adversário. Exige controle fino de chakra.',
   },
   // ——— Vida Genin ———
+  [MEDICAL_PALM]: {
+    id: MEDICAL_PALM, name: 'Palma de Cura', meaning: 'Ninjutsu médico de recuperação pessoal',
+    category: 'Ninjutsu', rank: 'D', era: 'classico', acquisition: 'Formação supervisionada de Kaede no Hospital de Konoha',
+    requirements: { 'Controle de chakra': 5, Ninjutsu: 4 }, chakraCost: 9, staminaCost: 0, range: [0, 2],
+    effect: 'recovery', visual: 'recovery', trains: ['Ninjutsu médico', 'Controle de chakra'],
+    description: 'Recupera PV do usuário uma vez por duelo, em qualquer distância. O domínio e o Ninjutsu médico aumentam a recuperação. Usa um turno.',
+  },
   'kage-bunshin': {
     id: 'kage-bunshin', name: 'Kage Bunshin no Jutsu', meaning: 'Técnica do Clone das Sombras', category: 'Ninjutsu', rank: 'B', era: 'classico',
     acquisition: 'Pergaminho proibido de Konoha', requirements: { Chakra: 12 }, chakraCost: 18, staminaCost: 0, range: [0, 2], effect: 'clones',

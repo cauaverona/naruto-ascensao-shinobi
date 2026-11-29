@@ -23,7 +23,7 @@
   "retratos": {
     "file": "../npc-portraits.png",
     "size": [
-      1880,
+      2080,
       40
     ],
     "cell": [
@@ -1680,8 +1680,229 @@
       ],
       "height": 37.0,
       "palette": 845
+    },
+    {
+      "id": "hiruzen",
+      "name": "Hiruzen Sarutobi",
+      "height": 38,
+      "palette": 159,
+      "shapes": [
+        {
+          "w": 20,
+          "y": 6,
+          "h": 38,
+          "x": 10
+        },
+        {
+          "w": 18,
+          "y": 6,
+          "h": 38,
+          "x": 11
+        },
+        {
+          "w": 20,
+          "y": 6,
+          "h": 38,
+          "x": 10
+        }
+      ],
+      "group": "torre",
+      "poses": [
+        "Frente",
+        "Perfil",
+        "Costas"
+      ],
+      "file": "hiruzen.png",
+      "status": "arte integrada",
+      "source": "ImageGen a partir da referência de estilo fornecida, recorte e redução para a grade nativa com alfa binário. Retrato desenhado separadamente."
+    },
+    {
+      "id": "aki",
+      "name": "Aki",
+      "height": 35,
+      "palette": 162,
+      "shapes": [
+        {
+          "w": 14,
+          "y": 9,
+          "h": 35,
+          "x": 13
+        },
+        {
+          "w": 16,
+          "y": 9,
+          "h": 35,
+          "x": 12
+        },
+        {
+          "w": 15,
+          "y": 9,
+          "h": 35,
+          "x": 13
+        }
+      ],
+      "group": "torre",
+      "poses": [
+        "Frente",
+        "Perfil",
+        "Costas"
+      ],
+      "file": "aki.png",
+      "status": "arte integrada",
+      "source": "ImageGen a partir da referência de estilo fornecida, recorte e redução para a grade nativa com alfa binário. Retrato desenhado separadamente."
+    },
+    {
+      "id": "daizen",
+      "name": "Daizen",
+      "height": 36,
+      "palette": 161,
+      "shapes": [
+        {
+          "w": 18,
+          "y": 8,
+          "h": 36,
+          "x": 11
+        },
+        {
+          "w": 13,
+          "y": 8,
+          "h": 36,
+          "x": 14
+        },
+        {
+          "w": 17,
+          "y": 8,
+          "h": 36,
+          "x": 12
+        }
+      ],
+      "group": "torre",
+      "poses": [
+        "Frente",
+        "Perfil",
+        "Costas"
+      ],
+      "file": "daizen.png",
+      "status": "arte integrada",
+      "source": "ImageGen a partir da referência de estilo fornecida, recorte e redução para a grade nativa com alfa binário. Retrato desenhado separadamente."
+    },
+    {
+      "id": "itsuki",
+      "name": "Itsuki",
+      "height": 37,
+      "palette": 159,
+      "shapes": [
+        {
+          "w": 18,
+          "y": 7,
+          "h": 37,
+          "x": 11
+        },
+        {
+          "w": 12,
+          "y": 7,
+          "h": 37,
+          "x": 14
+        },
+        {
+          "w": 17,
+          "y": 7,
+          "h": 37,
+          "x": 12
+        }
+      ],
+      "group": "torre",
+      "poses": [
+        "Frente",
+        "Perfil",
+        "Costas"
+      ],
+      "file": "itsuki.png",
+      "status": "arte integrada",
+      "source": "ImageGen a partir da referência de estilo fornecida, recorte e redução para a grade nativa com alfa binário. Retrato desenhado separadamente."
+    },
+    {
+      "id": "kaede",
+      "name": "Kaede",
+      "height": 36,
+      "palette": 160,
+      "shapes": [
+        {
+          "w": 15,
+          "y": 8,
+          "h": 36,
+          "x": 13
+        },
+        {
+          "w": 12,
+          "y": 8,
+          "h": 36,
+          "x": 14
+        },
+        {
+          "w": 15,
+          "y": 8,
+          "h": 36,
+          "x": 13
+        }
+      ],
+      "group": "hospital",
+      "poses": [
+        "Frente",
+        "Perfil",
+        "Costas"
+      ],
+      "file": "kaede.png",
+      "status": "arte integrada",
+      "source": "ImageGen a partir da referência de estilo fornecida, recorte e redução para a grade nativa com alfa binário. Retrato desenhado separadamente."
     }
   ],
   "renderizador": "src/render/npc-sprites.ts",
-  "animacao": "Caminhada nas quatro direções e oito poses laterais de combate geradas na grade de 40 × 46. A arte base tem três poses paradas. Os NPCs da etapa 4 têm quadros desenhados em animated/ com quatro colunas de caminhada (frente, direita, costas). Os lutadores também têm oito poses laterais na quarta linha."
+  "animacao": "Caminhada nas quatro direções e oito poses laterais de combate geradas na grade de 40 × 46. A arte base tem três poses paradas. Os NPCs da etapa 4 têm quadros desenhados em animated/ com quatro colunas de caminhada (frente, direita, costas). Os lutadores também têm oito poses laterais na quarta linha.",
+  "torre": {
+    "fachada": "../hokage-tower.png",
+    "size": [
+      238,
+      167
+    ],
+    "alpha": "binário",
+    "feet": [
+      119,
+      167
+    ],
+    "source": "ImageGen. Fachada circular do período clássico reinterpretada para a câmera do jogo, com telhado de barro e escadaria central. Reduzida à grade nativa e testada na Rua da Academia."
+  },
+  "hospital": {
+    "fachada": "../konoha-hospital.png",
+    "size": [
+      180,
+      109
+    ],
+    "alpha": "binário",
+    "feet": [
+      90,
+      109
+    ],
+    "source": "ImageGen. Pavilhão médico com telhas verdes e entrada central, adaptado à Rua da Academia."
+  },
+  "casaDoProtagonista": {
+    "fachada": "../protagonist-home.png",
+    "size": [
+      120,
+      89
+    ],
+    "alpha": "binário",
+    "feet": [
+      60,
+      89
+    ],
+    "source": "ImageGen. Casa residencial com telha de terracota, madeira, lanterna e floreiras, adaptada à grade da Rua da Academia."
+  },
+  "memorial": {
+    "monumento": "../shinobi-memorial.png",
+    "size": [82, 72],
+    "alpha": "binário",
+    "feet": [41, 72],
+    "source": "ImageGen. Estela em pixel art com oferendas e lanternas de pedra, adaptada à grade do Campo de Treino."
+  }
 }

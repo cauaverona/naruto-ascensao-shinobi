@@ -7,20 +7,29 @@ import { ACADEMY_STATS, baseStats, combatPower, maxVitals, type Stat } from './d
 import { LESSONS, PERIODS, WEEKDAYS, EXAM_DAY, EXAM_MINIMUM, graduationGrade, ITEMS, QUESTIONS } from './data/academy';
 import { MAKI_SPOT, SEAL_CLUES, SEAL_DESTINATIONS } from './data/genin-assignments';
 import { MENTOR_LESSON, SUPPORT, type Tactic } from './data/squad';
-import { HYOTON, JUTSUS, type Jutsu } from './data/jutsus';
+import { HYOTON, JUTSUS, MEDICAL_PALM, type Jutsu } from './data/jutsus';
 import { TRAINING, trainingFor, type TrainingId } from './data/training';
 import { awakenHyoton, awakenOcular, HYOTON_TRIAL_COST, HYOTON_TRIAL_SCORE, ocularTrial, yukiTrial } from './systems/heritage';
-import { newCampaign, addLog, GAME_VERSION, LOOK_DEFAULTS, type Campaign, type Profile, type Settings } from './state/campaign';
+import { newCampaign, addLog, GAME_VERSION, HOME_SPOT, LOOK_DEFAULTS, type Campaign, type Profile, type Settings } from './state/campaign';
 import { deleteSlot, importSlot, readSlot, writeSlot, LAST_SLOT_KEY, MAX_SAVE_BYTES, SLOT_COUNT } from './state/save';
 import { restoreAll, applyTraining, learn, level, clampVitals, practice, statCost, train } from './systems/progression';
 import { guyPreference, requestGuyTeam } from './systems/team-guy';
+import { completeFieldDrill, fieldDrill, fieldMentoringProgress } from './systems/field-mentoring';
+import { npcActivityLabel, npcTechniques } from './systems/npc-progression';
+import {
+  finishSparringReview, friendlyBattleResult, recordSparring, sparringReview, SPAR_RESULT_LABELS,
+} from './systems/sparring';
 import { bond, bondLabel } from './systems/relations';
 import { supportAffinity } from './systems/genin';
 import { answerConversation, conversation } from './content/conversations';
-import { academyMorning, dueEvents, extraTrainingLeft, resolveEvent, retakeDay, sleep, startAfternoon, spendAction, spendExtraTraining } from './systems/world';
 import {
-  acceptMission, beginGenin, checkPatrolPost, collectSupply, combatStats, deferMission, equippedGear, finishGenin,
-  geninStage, GEAR, missionDeferred, MISSION_OFFERS, nextPatrolPost, pendingMission, recordSealClue, reportPatrol, rescueTora, resolveBells, sealCase, sealClueCount,
+  academyMorning, CLASS_RETAKE_DAY, dueEvents, eligibleClassRetakes, eventsForPhase, extraTrainingLeft, npcGraduationLabel,
+  resolveEvent, retakeDay, sleep, startAfternoon, spendAction, spendExtraTraining,
+} from './systems/world';
+import {
+  acceptMission, activeAssignment, assignmentPaused, beginGenin, checkPatrolPost, collectSupply, combatStats, deferMission, equippedGear, finishGenin,
+  geninStage, GEAR, missionDeferred, MISSION_OFFERS, nextPatrolPost, pauseAssignment, pendingMission, pendingSupplies, recordSealClue,
+  reportPatrol, rescueTora, resolveBells, sealCase, sealClueCount,
   senseiId, setToraPlan, settlePatrolDuel, solveSealCase, SUPPLIES, teamMembers, toraRoute, toraTactic, TORA_TRAILS,
   turnInSupplies, turnInTora, type GearId, type GeninStage, type MissionOffer,
 } from './systems/genin';
@@ -39,17 +48,26 @@ import { renderMapAtlas, type MapGoal } from './render/maps/atlas';
 import { blocked, type GameMap } from './render/maps/types';
 import { buildStreet } from './render/maps/street';
 import { buildWavesRoad } from './render/maps/road';
-import { ROAD_CAMP, ROAD_ENTRY, ROAD_SENSEI, ROAD_TAZUNA, ROAD_TEAM, ROAD_TRACKS, roadRecoveryPoint } from './data/waves-road-map';
-import { VILLAGE_DECK, VILLAGE_ENTRY, VILLAGE_SENSEI, VILLAGE_TEAM, VILLAGE_ZABUZA, villageRecoveryPoint } from './data/waves-village-map';
-import { ARENA_ENTRY, ARENA_RING, ARENA_SENSEI, ARENA_TEAM, arenaRecoveryPoint } from './data/chunin-arena-map';
-import { SUNA_ENTRY, SUNA_SENSEI, SUNA_SERVICE_GATE, SUNA_TEAM, sunaRecoveryPoint } from './data/sand-frontier-map';
+import { ROAD_CAMP, ROAD_ENTRY, ROAD_TAZUNA, ROAD_TRACKS, roadRecoveryPoint } from './data/waves-road-map';
+import { VILLAGE_DECK, VILLAGE_ENTRY, VILLAGE_ZABUZA, villageRecoveryPoint } from './data/waves-village-map';
+import { ARENA_ENTRY, ARENA_RING, arenaRecoveryPoint } from './data/chunin-arena-map';
+import { SUNA_ENTRY, SUNA_SERVICE_GATE, sunaRecoveryPoint } from './data/sand-frontier-map';
 import { departForWaves, followRoadTracks, pendingWaveStops, reachRoadCamp, recordWaveStop, wavesStage } from './systems/waves';
 import { STORY_OPPONENTS, type Chapter } from './data/classic';
 import { FOREST_AMBUSH, ITACHI_ENCOUNTER, SOUND_FOUR, TSUNADE_CONTACTS } from './data/classic-encounters';
 import { SOUND_DIALOGUE } from './content/classic-encounters';
 import { VALLEY_ENTRY, VALLEY_MAP_FLAG } from './data/valley-map';
-import { FOREST_ENTRY, FOREST_SENSEI, FOREST_TEAM, forestRecoveryPoint } from './data/forest-map';
+import { FOREST_ENTRY, forestRecoveryPoint } from './data/forest-map';
 import { canReconcile, classicChapter, recordForestAmbush, resolveChapter } from './systems/classic';
+import { ichirakuService, worldPhase, WORLD_PHASE_LABELS } from './systems/narrative';
+import {
+  dutyDescription, FIRST_MORNING, IRUKA_POST, mentorLocation, npcAgenda, recordTeamDeployment, valleyWitness, type NpcDuty,
+} from './systems/npc-agenda';
+import {
+  advanceLocalMission, bridgeShipment, canAdvanceLocalMission, ICHIRAKU_MISSION, ichirakuCourtesy,
+  localMissionState, localMissionsSuspended, RELIEF_RESUPPLY, useIchirakuCourtesy,
+} from './systems/local-missions';
+import { deliverReliefSupplies, receiveReliefTreatment, RELIEF_POST, reliefPost, reliefPostLabel, reliefTreatment, villageCareUsed } from './systems/relief-post';
 import { buildClassicArea, CLASSIC_ENTRY } from './render/maps/classic';
 import { buildExamForest } from './render/maps/forest';
 import { FOREST_ROUTES, WRITTEN_PASS, WRITTEN_QUESTIONS, type ForestRoute } from './data/chunin';
@@ -65,15 +83,30 @@ import { RESCUE_BRIEFING, RESCUE_EXIT, RESCUE_PATHS, chooseRescueRoute, confirmR
   formRescueTeam, nextSoundMember, prepareRescueApproach, rescueGuide, rescueRoute, rescueSpots, rescueWins } from './systems/rescue';
 import { VALE_ENDINGS, VALE_LOOKOUT, VALE_REPORT, VALE_REST, recordValleyDuel, restAtValley, turnInValleyReport,
   valleyEnding, valleyReportPending, valleySpots, visitValleyLookout } from './systems/valley';
+import { MEMORIAL_GUIDE, MEMORIAL_STONE, MEMORIAL_VISITOR, MEMORIAL_WALL } from './data/memorial';
+import {
+  canCoverWith, COVER_SCORE, COVER_TITLE, finishLegacy, LEGACY_TITLE, legacyLabel, legacyStage, memorialOpen, memorialRecords, readLegacyStone,
+  recordLegacyPractice, startLegacy,
+} from './systems/memorial';
 import { buildField } from './render/maps/field';
 import { buildClassroom } from './render/maps/classroom';
+import { buildHokageTower } from './render/maps/hokage-tower';
+import { buildHospital } from './render/maps/hospital';
+import { HOSPITAL_DESK, HOSPITAL_DOOR, HOSPITAL_ENTRY, HOSPITAL_EXIT, HOSPITAL_PATIENT, HOSPITAL_STREET_ARRIVAL, HOSPITAL_TABLE, HOSPITAL_WALL } from './data/hospital';
+import {
+  canStartFirstCare, enrollMedicalCourse, finishFirstCare, firstCare, FIRST_CARE_TITLE, firstCareLabel, hearHospitalPatient, hospital,
+  hospitalCare, medicalCourse, medicalCourseLabel, MEDICAL_CALIBRATION_SCORE, MEDICAL_COURSE, MEDICAL_EXAM_COST, MEDICAL_EXAM_SCORE,
+  receiveHospitalCare, recordHospitalPractice, recordMedicalCalibration, recordMedicalExam, startFirstCare,
+} from './systems/hospital';
+import { HOKAGE_AUDIENCE, HOKAGE_SEAT, TOWER_DESK, TOWER_DOOR, TOWER_ENTRY, TOWER_EXIT, TOWER_GUARD, TOWER_RECEPTION, TOWER_STREET_ARRIVAL, TOWER_WALL } from './data/hokage-tower';
+import { fileTowerAssignmentReport, towerAdministration, TOWER_ADMINISTRATION_LABELS, towerFieldArchive, towerMissionDesk } from './systems/hokage-tower';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const maps: Record<MapId, GameMap> = {
   rua: buildStreet(), campo: buildField(), sala: buildClassroom(), estrada: buildWavesRoad(),
   ondas: buildClassicArea('ondas'), floresta: buildExamForest(), arena: buildClassicArea('arena'),
-  suna: buildClassicArea('suna'), vale: buildClassicArea('vale'),
+  suna: buildClassicArea('suna'), vale: buildClassicArea('vale'), torre: buildHokageTower(), hospital: buildHospital(),
 };
 
 // ——— Estado de sessão ———
@@ -84,7 +117,7 @@ let camera = { x: 0, y: 0 }, zoomCloser = innerWidth < 640 && innerHeight > inne
 let lessonMode = false;
 const held = new Set<string>();
 
-interface Npc { id: string; actor: Actor; name: string; x: number; y: number; dir: Dir; frame: number; route: [number, number][]; idx: number; rest: number; dist: number }
+interface Npc { id: string; actor: Actor; name: string; x: number; y: number; dir: Dir; frame: number; route: [number, number][]; idx: number; rest: number; dist: number; duty?: NpcDuty }
 let npcs: Npc[] = [];
 let contact: { kind: 'npc'; npc: Npc } | { kind: 'spot'; id: string; label: string } | null = null;
 let escortTrail: { x: number; y: number; dir: Dir }[] = [];
@@ -480,11 +513,19 @@ function startGame(i: number, camp: Campaign, raw: string | null) {
     enterMap('floresta', bank.x, bank.y, 'right', false);
   }
   else if (blocked(maps[c.map], c.x, c.y)) {
-    const entry = c.map === 'rua' ? { x: 117, y: 437 } : c.map === 'campo' ? { x: 596, y: 240 }
+    const newBuilding = c.map === 'rua' ? [
+      { wall: TOWER_WALL, arrival: TOWER_STREET_ARRIVAL },
+      { wall: HOSPITAL_WALL, arrival: HOSPITAL_STREET_ARRIVAL },
+    ].find(({ wall }) => camp.x > wall.x - 3 && camp.x < wall.x + wall.w + 3
+      && camp.y > wall.y - 1 && camp.y < wall.y + wall.h + 1) : undefined;
+    const entry = newBuilding ? newBuilding.arrival
+      : c.map === 'rua' ? HOME_SPOT : c.map === 'campo'
+        ? (c.x > MEMORIAL_WALL.x - 3 && c.x < MEMORIAL_WALL.x + MEMORIAL_WALL.w + 3
+          && c.y > MEMORIAL_WALL.y - 1 && c.y < MEMORIAL_WALL.y + MEMORIAL_WALL.h + 1 ? MEMORIAL_STONE : { x: 596, y: 240 })
       : c.map === 'sala' ? { x: 240, y: 230 } : c.map === 'estrada' ? roadRecoveryPoint(c.x, c.y)
         : c.map === 'vale' ? VALLEY_ENTRY : c.map === 'ondas' ? villageRecoveryPoint(c.x, c.y)
           : c.map === 'arena' ? arenaRecoveryPoint(c.x, c.y)
-          : c.map === 'suna' ? sunaRecoveryPoint(c.x, c.y) : CLASSIC_ENTRY;
+          : c.map === 'suna' ? sunaRecoveryPoint(c.x, c.y) : c.map === 'torre' ? TOWER_ENTRY : c.map === 'hospital' ? HOSPITAL_ENTRY : CLASSIC_ENTRY;
     enterMap(c.map, entry.x, entry.y, c.map === 'arena' ? 'up' : 'right', false);
   }
   else enterMap(c.map, c.x, c.y, c.dir, false);
@@ -501,15 +542,6 @@ function startGame(i: number, camp: Campaign, raw: string | null) {
 }
 
 // ——— NPCs por mapa e período ———
-const DAY1: Record<string, { x: number; y: number; dir: Dir; route?: [number, number][] }> = {
-  iruka: { x: 458, y: 222, dir: 'down' },
-  naruto: { x: 356, y: 230, dir: 'down', route: [[379, 230], [379, 217], [356, 217], [356, 230]] },
-  sasuke: { x: 542, y: 219, dir: 'down', route: [[558, 219], [542, 219]] },
-  sakura: { x: 506, y: 256, dir: 'down', route: [[506, 243], [521, 243], [521, 256], [506, 256]] },
-  emi: { x: 315, y: 258, dir: 'right', route: [[379, 258], [379, 270], [315, 270], [315, 258]] },
-  gen: { x: 190, y: 215, dir: 'down' },
-};
-
 function actorFor(id: string): Actor {
   const d = CHARACTERS[id];
   const grad = String(c?.flags[`exame:${id}`] ?? '').startsWith('aprovado');
@@ -518,61 +550,18 @@ function actorFor(id: string): Actor {
 
 function placeNpcs() {
   if (!c) return;
+  if (recordTeamDeployment(c)) dirty = true;
   npcs = [];
-  const stage = geninStage(c);
-  const rally = stage ? mentorLocation(stage) : null;
-  const team = stage ? teamMembers(c) : [];
-  const chapter = classicChapter(c);
-  const away = chapter?.area === c.map && ['ondas', 'floresta', 'arena', 'suna', 'vale'].includes(c.map);
-  const search = chapter?.id === 'som' && c.map === 'floresta';
-  const guide = search ? rescueGuide(c) : '';
-  const deferred = missionDeferred(c);
-  for (const d of Object.values(CHARACTERS)) {
-    if (c.npcs[d.id]?.alive === false) continue;
-    if (search && (d.id === senseiId(c) || d.id === guide)) continue;
-    if (c.map === 'vale' && chapter?.id === 'vale' && d.id === valleyWitness(c)) continue;
-    if (d.id === 'iruka' && c.map === 'rua' && valleyReportPending(c)) continue;
-    if (d.id === 'naruto' && chapter?.id === 'akatsuki' && (c.map === 'rua' || narutoSafety(c) !== 'aguardando')) continue;
-    if (d.id === 'sasuke' && c.flags['classico-final'] === 'partiu') continue;
-    let spot: { x: number; y: number; dir?: Dir; route?: [number, number][]; map?: MapId } | undefined;
-    if (c.day === 1 && c.period === 0 && DAY1[d.id]) spot = { ...DAY1[d.id], map: 'rua' };
-    else spot = d.schedule[c.period as Period];
-    if (stage && d.id === senseiId(c)) spot = rally ?? { map: 'campo', x: 318, y: 266, dir: 'down' };
-    const member = team.indexOf(d.id);
-    if (member >= 0) {
-      if (rally && !deferred) spot = { ...rally, x: rally.x + (member === 0 ? -30 : 30), y: rally.y + 12 };
-      if (stage === 'suprimentos' && !c.flags[SUPPLIES[member].id]) {
-        const supply = SUPPLIES[member];
-        spot = { map: 'campo', x: supply.x + 23, y: supply.y - 3, dir: 'left' };
-      }
-      if (stage === 'busca') spot = { map: 'campo', x: 352 + member * 30, y: 287, dir: 'down' };
-    }
-    if (stage === 'patrulha-rota' && !nextPatrolPost(c) && d.id === 'maki') {
-      spot = { map: 'campo', ...MAKI_SPOT, dir: 'down' };
-    }
-    if (stage && d.id === 'iruka') spot = { map: 'rua', x: 458, y: 222, dir: 'down' };
-    if (c.map === 'estrada' && wavesStage(c) && (member >= 0 || d.id === senseiId(c))) {
-      spot = { map: 'estrada', ...(ROAD_TEAM[member] ?? ROAD_SENSEI), dir: 'down' };
-    }
-    if (away && (member >= 0 || d.id === senseiId(c))) {
-      if (d.id === 'sasuke' && (chapter?.id === 'som' || chapter?.id === 'vale')) continue;
-      const position = c.map === 'floresta'
-        ? FOREST_TEAM[member] ?? FOREST_SENSEI
-        : c.map === 'ondas' ? VILLAGE_TEAM[member] ?? VILLAGE_SENSEI
-        : c.map === 'arena' ? ARENA_TEAM[member] ?? ARENA_SENSEI
-        : c.map === 'suna' ? SUNA_TEAM[member] ?? SUNA_SENSEI
-          : { x: member >= 0 ? 80 + member * 23 : 70, y: member >= 0 ? 202 : 127 };
-      spot = { map: c.map, ...position, dir: 'down' };
-    }
-    if (!spot || (spot.map ?? 'rua') !== c.map) continue;
-    if (c.map === 'sala' && !lessonMode) continue;
-    // Naruto só aparece no Ichiraku à noite depois da pegadinha se não estiver limpando o monumento.
-    npcs.push({ id: d.id, actor: actorFor(d.id), name: d.name, x: spot.x, y: spot.y, dir: spot.dir ?? 'down', frame: -1, route: spot.route ?? [], idx: 0, rest: 1.5, dist: 0 });
+  for (const { id, map, x, y, dir, route, duty } of npcAgenda(c, lessonMode)) {
+    if (map !== c.map) continue;
+    npcs.push({ id, actor: actorFor(id), name: CHARACTERS[id].name, x, y, dir: dir ?? 'down',
+      frame: -1, route: route ?? [], idx: 0, rest: 1.5, dist: 0, duty });
   }
-  if ((stage === 'ondas' || wavesStage(c)) && c.map === 'rua') {
+  const trip = wavesStage(c);
+  if ((geninStage(c) === 'ondas' || trip) && c.map === 'rua') {
     npcs.push({ id: 'tazuna', name: 'Tazuna', actor: TAZUNA, ...TAZUNA_SPOT, dir: 'down', frame: -1, route: [], idx: 0, rest: 0, dist: 0 });
   }
-  if (c.map === 'estrada' && wavesStage(c)) {
+  if (c.map === 'estrada' && trip) {
     npcs.push({ id: 'tazuna', name: 'Tazuna', actor: TAZUNA, ...ROAD_TAZUNA, dir: 'left', frame: -1, route: [], idx: 0, rest: 0, dist: 0 });
   }
 }
@@ -582,15 +571,15 @@ const GENIN_OBJECTIVES: Record<GeninStage, string> = {
   sinos: 'Fale com seu sensei para começar o teste dos sinos',
   'suprimentos-ordem': 'Missão disponível · Suprimentos do campo',
   suprimentos: 'Missão D · Confira os suprimentos com a equipe no Campo de Treino',
-  entrega: 'Missão D · Entregue os suprimentos ao sensei na Rua da Academia',
+  entrega: 'Missão D · Entregue os suprimentos ao sensei ou na Torre do Hokage',
   'tora-ordem': 'Missão disponível · Captura de Tora',
   busca: 'Missão D · Examine os rastros de Tora no Campo de Treino',
-  retorno: 'Missão D · Leve Tora de volta ao sensei',
+  retorno: 'Missão D · Entregue Tora ao sensei ou na Torre do Hokage',
   'selo-ordem': 'Missão disponível · O lacre trocado',
   'selo-pistas': 'Missão D · Examine as pistas na Rua da Academia',
   'patrulha-ordem': 'Missão disponível · A ronda das lanternas',
   'patrulha-rota': 'Missão D · Confira os pontos de ronda no Campo de Treino',
-  'patrulha-relato': 'Missão D · Relate a ronda ao sensei na Rua da Academia',
+  'patrulha-relato': 'Missão D · Relate a ronda ao sensei ou na Torre do Hokage',
   ondas: 'Fale com Tazuna na Rua da Academia',
   concluida: 'Vida Genin concluída · Continue treinando e explorando Konoha',
 };
@@ -605,13 +594,6 @@ function toraSpot(campaign: Campaign) {
   const { x, y } = toraRoute(campaign).shelter;
   return { id: 'tora', x, y, r: 22, label: 'Tora' };
 }
-function mentorLocation(stage: GeninStage): (Pick<Npc, 'x' | 'y' | 'dir'> & { map: MapId }) | null {
-  if (stage === 'encontro' || stage === 'sinos' || stage === 'suprimentos-ordem') return { map: 'campo', x: 318, y: 266, dir: 'down' };
-  if (stage === 'entrega' || stage === 'tora-ordem' || stage === 'retorno' || stage === 'ondas'
-    || stage === 'selo-ordem' || stage === 'selo-pistas' || stage === 'patrulha-ordem' || stage === 'patrulha-relato') return { map: 'rua', x: 630, y: 224, dir: 'down' };
-  return null;
-}
-
 function chapterSpots(camp: Campaign, chapter: Chapter) {
   const chapterSpot = { id: `classico-${chapter.id}`, label: chapter.title, x: chapter.x, y: chapter.y, r: 24 };
   if (chapter.id === 'invasao') return invasionSpots(camp, chapterSpot);
@@ -636,7 +618,7 @@ function chapterSpots(camp: Campaign, chapter: Chapter) {
 }
 
 function missionSpots(area = c?.map) {
-  if (!c) return [];
+  if (!c || assignmentPaused(c)) return [];
   if (area === 'rua' && valleyReportPending(c)) return [VALE_REPORT];
   const chapter = classicChapter(c);
   if (chapter && chapter.area === area) return chapterSpots(c, chapter);
@@ -652,23 +634,22 @@ function missionSpots(area = c?.map) {
     return post ? [post] : [];
   }
   switch (stage) {
-    case 'suprimentos': return SUPPLIES.filter(({ id }) => !c!.flags[id]).map((spot) => ({ ...spot, r: 18 }));
+    case 'suprimentos': return pendingSupplies(c).map((spot) => ({ ...spot, r: 18 }));
     case 'busca': return c.flags['tora-rastro'] ? [toraSpot(c)] : TORA_TRAILS.map(({ id, x, y, r, label }) => ({ id, x, y, r, label }));
     default: return [];
   }
 }
-function worldSpots() { return [...map().spots, ...missionSpots()]; }
+function serviceSpots(area = c?.map) {
+  if (!c || area !== 'rua') return [];
+  const clinic = reliefPost(c);
+  return clinic && clinic.state !== 'reservado' ? [RELIEF_POST] : [];
+}
 
-const MISSION_BRIEFINGS: Record<MissionOffer, string[]> = {
-  'suprimentos-ordem': ['Tem três caixas no Campo. Confirme o material com cada colega e recolha a que sobrar.', 'Depois, tragam o material de volta para a Rua da Academia.'],
-  'tora-ordem': ['A cliente perdeu o gato Tora. Há rastros pelo Campo de Treino.', 'Examine as pistas e escolha quem vai ajudar na captura.'],
-  'selo-ordem': ['A chuva apagou a etiqueta de uma encomenda. Ache o livro de entregas, o fragmento de cera e o canhoto na rua.', 'Volte quando descobrir o destino.'],
-  'patrulha-ordem': ['Siga do lado leste do Campo de Treino até a marca da ronda ao sul.', 'Confira os dois postos. Maki, da guarda de Konoha, espera no fim do percurso.'],
-};
+function worldSpots() { return [...map().spots, ...missionSpots(), ...serviceSpots()]; }
 
 async function offerMission(camp: Campaign, offer: MissionOffer, who: { name: string; actor: Actor }) {
-  const { name } = MISSION_OFFERS[offer];
-  const decision = await say(who, [`Missão Rank D · ${name}`, ...MISSION_BRIEFINGS[offer]], [
+  const { name, briefing } = MISSION_OFFERS[offer];
+  const decision = await say(who, [`Missão Rank D · ${name}`, ...briefing], [
     { id: 'aceitar', label: 'Aceitar agora' },
     { id: 'depois', label: 'Treinar primeiro' },
   ]);
@@ -681,6 +662,36 @@ async function offerMission(camp: Campaign, offer: MissionOffer, who: { name: st
   acceptMission(camp, offer, ally);
 }
 
+async function offerBridgeShipment(camp: Campaign, who: { name: string; actor: Actor }) {
+  const shipment = bridgeShipment(camp);
+  const current = localMissionState(camp, shipment);
+  if (canAdvanceLocalMission(camp, shipment, undefined)) {
+    const choice = await say(who, [
+      'A ponte já está em uso, e quero garantir que a próxima carga chegue inteira.',
+      shipment.briefing,
+    ], [{ id: 'ajudar', label: 'Ajudar com a remessa da ponte' }, { id: 'depois', label: 'Deixar para outra hora' }]);
+    if (choice === 'ajudar' && advanceLocalMission(camp, shipment, undefined)) save();
+    return true;
+  }
+  if (canAdvanceLocalMission(camp, shipment, 'entrega')) {
+    const choice = await say(who, ['Está com o recibo? Com ele posso marcar a partida da carroça.'], [
+      { id: 'entregar', label: 'Entregar o recibo da remessa' }, { id: 'depois', label: 'Voltar depois' },
+    ]);
+    if (choice === 'entregar' && advanceLocalMission(camp, shipment, 'entrega')) {
+      save();
+      const items = Object.entries(shipment.reward.items).map(([id, quantity]) => `${quantity} × ${ITEMS[id].name}`).join(' e ');
+      await say(who, [`Obrigado. Receba ${shipment.reward.ryo} ryō e ${items}. Vou avisar os trabalhadores antes de partir.`]);
+    }
+    return true;
+  }
+  if (current && current !== 'concluida' && shipment.eligible(camp) && !localMissionsSuspended(camp)) {
+    const step = shipment.steps.find(step => step.id === current);
+    if (step) await say(who, [step.label]);
+    return true;
+  }
+  return false;
+}
+
 async function talkToTazuna(who: { name: string; actor: Actor }) {
   const camp = c;
   if (!camp) return;
@@ -688,6 +699,7 @@ async function talkToTazuna(who: { name: string; actor: Actor }) {
   if (trip) {
     const chapter = classicChapter(camp);
     if (trip === 'pausa' && chapter?.id !== 'barco') {
+      if (camp.map === 'rua' && await offerBridgeShipment(camp, who)) return;
       await say(who, [chapter?.area === 'ondas'
         ? 'A travessia já ficou para trás. Se quiserem voltar à ponte, falem com Iruka. Ele sabe onde a equipe parou.'
         : 'A ponte ficou em pé. Os trabalhadores já voltaram à obra e mandaram agradecer por terem chegado juntos à margem.']);
@@ -731,6 +743,10 @@ async function talkToTazuna(who: { name: string; actor: Actor }) {
 async function talkToSensei(who: { name: string; actor: Actor }) {
   const active = c;
   if (!active) return;
+  if (assignmentPaused(active)) {
+    await say(who, ['Guardei o progresso da equipe. Use Retomar missão no Diário quando quiser voltar ao trabalho.']);
+    return;
+  }
   const offer = pendingMission(active);
   if (offer) {
     await offerMission(active, offer, who);
@@ -771,12 +787,18 @@ async function talkToSensei(who: { name: string; actor: Actor }) {
       break;
     }
     case 'entrega':
-      if (turnInSupplies(active)) await say(who, ['Suprimentos conferidos. Aqui estão os 80 ryō da missão.',
-        'Há outro trabalho reservado. Voltem quando quiserem receber a próxima missão.']);
+      if (turnInSupplies(active)) {
+        save();
+        await say(who, [`Suprimentos conferidos. Aqui estão os ${MISSION_OFFERS['suprimentos-ordem'].reward} ryō da missão.`,
+          'Há outro trabalho reservado. Voltem quando quiserem receber a próxima missão.']);
+      }
       break;
     case 'retorno':
-      if (turnInTora(active)) await say(who, ['Tora voltou para casa. A cliente deixou 110 ryō pela missão.',
-        'Uma encomenda ficou sem destino. Fale comigo de novo quando quiser examinar o caso.']);
+      if (turnInTora(active)) {
+        save();
+        await say(who, [`Tora voltou para casa. A cliente deixou ${MISSION_OFFERS['tora-ordem'].reward} ryō pela missão.`,
+          'Uma encomenda ficou sem destino. Fale comigo de novo quando quiser examinar o caso.']);
+      }
       break;
     case 'selo-pistas': {
       const count = sealClueCount(active);
@@ -791,8 +813,9 @@ async function talkToSensei(who: { name: string; actor: Actor }) {
         return;
       }
       if (solveSealCase(active, destination)) {
+        save();
         const name = SEAL_DESTINATIONS.find(({ id }) => id === destination)?.label;
-        await say(who, [`A encomenda chegou a ${name}. Vocês ganharam 120 ryō. Um dos postos do campo também pediu nossa ajuda.`]);
+        await say(who, [`A encomenda chegou a ${name}. Vocês ganharam ${MISSION_OFFERS['selo-ordem'].reward} ryō. Um dos postos do campo também pediu nossa ajuda.`]);
       } else {
         await say(who, ['Esse destino não combina com o recibo. Confira a descrição da carga e a marca na cera.']);
         const ally = String(active.flags['selo-apoio'] ?? '');
@@ -807,9 +830,12 @@ async function talkToSensei(who: { name: string; actor: Actor }) {
       break;
     }
     case 'patrulha-relato':
-      if (reportPatrol(active)) await say(who, ['Os postos estão confirmados e Maki assinou o relatório. A ronda rendeu 150 ryō.',
-        active.flags['ondas-postura'] ? 'Seu relatório foi anexado ao registro da escolta de Tazuna.' :
-          'Chegou um pedido de escolta. Quando quiser, fale com Tazuna aqui na rua.']);
+      if (reportPatrol(active)) {
+        save();
+        await say(who, [`Os postos estão confirmados e Maki assinou o relatório. A ronda rendeu ${MISSION_OFFERS['patrulha-ordem'].reward} ryō.`,
+          active.flags['ondas-postura'] ? 'Seu relatório foi anexado ao registro da escolta de Tazuna.' :
+            'Chegou um pedido de escolta. Quando quiser, fale com Tazuna aqui na rua.']);
+      }
       break;
     case 'ondas':
       await say(who, ['Tazuna está ao meu lado. Fale com ele quando quiser saber sobre a escolta.']);
@@ -835,7 +861,7 @@ async function chooseSupport(campaign: Campaign, prompt: string, solo = 'Fazer a
 }
 
 async function examineTrail(id: string) {
-  if (!c || geninStage(c) !== 'busca' || c.flags['tora-rastro']) return;
+  if (!c || assignmentPaused(c) || geninStage(c) !== 'busca' || c.flags['tora-rastro']) return;
   const route = toraRoute(c);
   if (route.id !== id) { await say(null, ['A marca foi deixada há tempo. Tora deve ter passado por outro caminho.']); return; }
   const ally = await chooseSupport(c, `Este rastro é fresco. Ele segue para ${route.shelter.name}. Quem vai ajudar na aproximação?`);
@@ -858,7 +884,7 @@ async function catchTora() {
 }
 
 async function patrolDuel(who: { name: string; actor: Actor }) {
-  if (!c || geninStage(c) !== 'patrulha-rota' || nextPatrolPost(c)) return;
+  if (!c || assignmentPaused(c) || geninStage(c) !== 'patrulha-rota' || nextPatrolPost(c)) return;
   const decision = await say(who, ['Sou Maki, da guarda. Poste aceso, marca conferida. Agora mostrem como a equipe reage quando alguém fecha a passagem.',
     'Nesta missão, as kunai e os shuriken que você usar saem do estoque.'],
     [{ id: 'pronto', label: 'Começar o duelo da ronda' }, { id: 'depois', label: 'Preparar a equipe' }]);
@@ -870,7 +896,7 @@ async function patrolDuel(who: { name: string; actor: Actor }) {
       tactic === 'bloqueio' ? 'Eu fecho a lateral. Você começa perto dela.' :
         'Deixa comigo. Quando você entrar, ela já vai ter gasto fôlego seguindo a distração.',
   ]);
-  const won = await runBattle('maki', 'Ronda das lanternas', { tactic, affinity: supportAffinity(c, ally) });
+  const won = await runBattle('maki', 'Ronda das lanternas', { kind: 'missao', tactic, affinity: supportAffinity(c, ally) });
   if (settlePatrolDuel(c, won === true)) {
     if (ally) bond(c, ally, { confianca: 4 }, 'Preparou comigo a entrada no duelo da ronda.');
     placeNpcs();
@@ -892,8 +918,8 @@ function drawMissionSpot(spot: ReturnType<typeof missionSpots>[number]) {
     px(g, x - 1, y - 17, 3, 17, '#594333');
     px(g, x - 7, y - 17, 15, 7, '#78563b');
     px(g, x - 5, y - 16, 10, 3, id.endsWith('norte') ? '#d6bc82' : '#8ec5cb');
-  } else if (id === 'invasao-abrigo' || id === 'invasao-baliza' || id === 'invasao-preparar') {
-    const banner = id === 'invasao-abrigo' ? '#73a490' : id === 'invasao-baliza' ? '#e1c083' : '#b8755f';
+  } else if (id === RELIEF_POST.id || id === 'invasao-abrigo' || id === 'invasao-baliza' || id === 'invasao-preparar') {
+    const banner = id === RELIEF_POST.id || id === 'invasao-abrigo' ? '#73a490' : id === 'invasao-baliza' ? '#e1c083' : '#b8755f';
     px(g, x - 1, y - 22, 3, 22, '#594333');
     px(g, x + 2, y - 21, 11, 9, '#5f4b39');
     px(g, x + 2, y - 20, 10, 6, banner);
@@ -1074,6 +1100,7 @@ function objective(cc: Campaign): string {
     if (trip === 'acampamento') return 'Escolta · Cruze a ponte e monte o acampamento';
     return 'Escolta · Acampamento montado antes da travessia';
   }
+  if (assignmentPaused(cc)) return 'Treino livre · Retome a missão no Diário quando quiser';
   if (missionDeferred(cc)) return `Treino livre · Fale com ${CHARACTERS[senseiId(cc)].name} quando quiser aceitar a missão`;
   if (stage === 'busca' && cc.flags['tora-rastro']) return 'Missão D · Aproxime-se de Tora no esconderijo';
   if (stage === 'selo-pistas') {
@@ -1081,7 +1108,7 @@ function objective(cc: Campaign): string {
     return count === SEAL_CLUES.length ? 'Missão D · Informe o destino ao sensei' : `${GENIN_OBJECTIVES[stage]} · ${count}/${SEAL_CLUES.length}`;
   }
   if (stage === 'patrulha-rota' && !nextPatrolPost(cc)) return 'Missão D · Encontre Maki no Campo de Treino';
-  if (stage === 'suprimentos') return `${GENIN_OBJECTIVES.suprimentos} · ${SUPPLIES.filter((item) => cc.flags[item.id]).length}/3`;
+  if (stage === 'suprimentos') return `${GENIN_OBJECTIVES.suprimentos} · ${SUPPLIES.length - pendingSupplies(cc).length}/${SUPPLIES.length}`;
   if (stage) return GENIN_OBJECTIVES[stage];
   if (cc.rank === 'Genin') return 'Você é genin! Amanhã saem as equipes';
   const retake = retakeDay(cc);
@@ -1163,7 +1190,6 @@ function closeDialog(choice: string) {
   refresh();
   r?.(choice);
 }
-$('next').onclick = advanceDialog;
 
 // ——— Interação ———
 function nearestContact() {
@@ -1219,6 +1245,171 @@ async function talkAboutRelationship(campaign: Campaign, id: string, who: { name
   await say(who, [response]);
 }
 
+async function offerFieldDrill(who: { name: string; actor: Actor }, coach: string) {
+  const camp = c;
+  const drill = camp && fieldDrill(camp, coach);
+  if (!camp || !drill) return false;
+  const choice = await say(who, [drill.opener], [
+    { id: 'praticar', label: `${drill.title} (1 ação · ${drill.cost} RES)` },
+    { id: 'conversar', label: 'Continuar a conversa' },
+  ]);
+  if (choice !== 'praticar') return false;
+  if (camp.stamina < drill.cost) {
+    await say(who, ['Descanse um pouco antes da série. Vamos tentar quando tiver recuperado o fôlego.']);
+    return true;
+  }
+  const score = await runMini(new StrikeGame(camp.stats.Força, drill.title,
+    'Faça seis passagens. Aperte quando o marcador cruzar a faixa dourada.', 'track',
+    coach === 'rock-lee' ? 'bloqueio' : undefined), true);
+  if (score === null || c !== camp) return true;
+  const result = completeFieldDrill(camp, drill.coach, score);
+  if (!result) return true;
+  if (result.nightfall) showNightfall();
+  const progress = drill.stats.map(stat => {
+    const gain = result.gains.find(item => item.stat === stat);
+    return gain ? `${stat} +${gain.points}` : `${stat} ${progressPercent(camp, stat)}%`;
+  }).join(' · ');
+  save();
+  refresh();
+  const response = result.passed
+    ? coach === 'rock-lee' ? 'Sua base ficou firme até o fim. Fale com Guy aqui no Campo à tarde, ele vai montar a próxima série para você.'
+      : 'Você manteve a guarda até o fim. Descanse e volte outro dia para repetir a série.'
+    : 'O ritmo quebrou em algumas passagens. Você já praticou a base. Quando quiser tentar de novo, encurte o passo.';
+  await say(who, [response, progress]);
+  return true;
+}
+
+async function talkAboutSparring(camp: Campaign, id: string, who: { name: string; actor: Actor }) {
+  const review = sparringReview(camp, id);
+  if (!review) return;
+  const choice = await say(who, review.lines, [
+    { id: 'tecnica', label: `Rever a técnica · ${review.last.focus}` },
+    { id: 'parceria', label: 'Agradecer pela parceria' },
+    { id: 'depois', label: 'Deixar para outro momento' },
+  ]);
+  if (choice !== 'tecnica' && choice !== 'parceria') return;
+  const result = finishSparringReview(camp, id, choice);
+  if (!result) return;
+  save();
+  const progress = result.focus
+    ? result.points ? `${result.focus} +${result.points}` : `${result.focus} ${progressPercent(camp, result.focus)}%`
+    : '';
+  if (progress) toast(progress);
+  await say(who, [choice === 'tecnica' ? 'No próximo treino, tente perceber a abertura assim que ela aparecer.'
+    : 'Também gosto de treinar com quem conversa depois. Na próxima, a gente alterna quem faz a entrada.']);
+}
+
+async function readMemorial(camp: Campaign) {
+  const inscription = 'Em memória dos shinobi que protegeram a vila e de quem voltou para buscar um companheiro.';
+  const records = memorialRecords(camp);
+  const choices = records.map(({ id, title }) => ({ id, label: title }));
+  const choice = await say(null, [inscription], [
+    ...(legacyStage(camp) === 'leitura' && memorialOpen(camp) ? [{ id: 'estudar', label: 'Ler a inscrição para Maki' }] : []),
+    ...choices,
+    { id: 'sair', label: 'Voltar ao Campo' },
+  ]);
+  if (choice === 'estudar' && readLegacyStone(camp)) {
+    save();
+    await say(null, ['Na base da pedra, há uma segunda linha gravada. “Na retirada, o último passo é do último companheiro.”']);
+  } else {
+    const record = records.find(({ id }) => id === choice);
+    if (record) await say(null, [record.day ? `${record.title} · Dia ${record.day}` : record.title, record.detail]);
+  }
+}
+
+async function trainMemorialCover(camp: Campaign, who: { name: string; actor: Actor }, repeat: boolean) {
+  const staminaCost = 4;
+  if (repeat) {
+    if (camp.stamina < staminaCost) {
+      await say(who, ['A retirada exige fôlego. Descanse um pouco e volte quando estiver pronto.']);
+      return;
+    }
+    if (!await prepareSoloTraining(camp)) return;
+  }
+  const nearby = teamMembers(camp).filter(id => canCoverWith(camp, id) && npcs.some(npc => npc.id === id));
+  const ally = nearby.length ? await say(who, ['Quem vai ler o sinal de retirada com você?'], [
+    ...nearby.map(id => {
+      const affinity = supportAffinity(camp, id);
+      return { id, label: affinity ? `${CHARACTERS[id].name} · Laço de equipe amplia a faixa` : CHARACTERS[id].name };
+    }),
+    { id: 'sozinho', label: 'Praticar com Maki' },
+    { id: 'depois', label: 'Deixar para depois' },
+  ]) : '';
+  if (ally === 'depois') return;
+  const support = nearby.includes(ally) ? ally : '';
+  const score = await runMini(new StrikeGame(camp.stats.Percepção, COVER_TITLE,
+    'Aperte quando o marcador cruzar a faixa dourada para sinalizar a retirada.', 'track',
+    SUPPORT[support]?.tactic, supportAffinity(camp, support), { player: playerActor(), partner: support ? actorFor(support) : who.actor }), true);
+  if (score === null || c !== camp) return;
+  if (!repeat) {
+    if (recordLegacyPractice(camp, score, support)) {
+      save();
+      await say(who, ['Os dois atravessaram dentro da janela. Fale comigo para registrar o exercício.']);
+    } else await say(who, [`Alguns sinais vieram tarde. Acerte pelo menos ${Math.round(COVER_SCORE * 100)} pontos e tente de novo quando quiser.`]);
+    return;
+  }
+  camp.stamina -= staminaCost;
+  const stats: Stat[] = ['Percepção', 'Controle de chakra'];
+  const result = applyTraining(camp, stats, score, 0.22);
+  const progress = stats.map(stat => {
+    const points = result.gains.find(gain => gain.stat === stat)?.points;
+    return points ? `${stat} +${points}` : `${stat} ${progressPercent(camp, stat)}%`;
+  }).join(' · ');
+  addLog(camp, `${COVER_TITLE} (${Math.round(score * 100)} pontos). ${progress}.`);
+  afterAction(true);
+  save();
+  await say(who, [progress]);
+}
+
+async function talkAtMemorial(camp: Campaign, who: { name: string; actor: Actor }) {
+  switch (legacyStage(camp)) {
+    case undefined: {
+      const choice = await say(who, ['Na ronda, você protegeu os postos. Aqui eu ensino o que fazer quando um companheiro não consegue voltar sozinho. Quer tentar?'], [
+        { id: 'aceitar', label: `Aceitar · ${LEGACY_TITLE}` },
+        { id: 'depois', label: 'Hoje não' },
+      ]);
+      if (choice === 'aceitar' && startLegacy(camp)) {
+        save();
+        await say(who, ['Leia até a última linha da inscrição. Depois volte, vou preparar a retirada.']);
+      }
+      return;
+    }
+    case 'leitura':
+      await say(who, ['A última linha fica junto à base da pedra. Leia com calma e me diga o que achou.']);
+      return;
+    case 'cobertura': {
+      const choice = await say(who, ['Imagine que seu parceiro torceu o tornozelo na volta. O vigia rival se afastou por um instante. Qual é seu primeiro passo?'], [
+        { id: 'cobrir', label: 'Esperar a brecha e cobrir a retirada do parceiro' },
+        { id: 'perseguir', label: 'Correr atrás do vigia' },
+        { id: 'depois', label: 'Pensar mais um pouco' },
+      ]);
+      if (choice === 'perseguir') await say(who, ['Se você sair atrás dele, seu parceiro fica sozinho. A brecha é para fazer os dois passarem.']);
+      if (choice === 'cobrir') await trainMemorialCover(camp, who, false);
+      return;
+    }
+    case 'relato': {
+      const choice = await say(who, ['A retirada acaba quando todo mundo sai da área. Posso anotar que você passou no exercício?'], [
+        { id: 'entregar', label: 'Registrar o exercício' },
+        { id: 'depois', label: 'Voltar mais tarde' },
+      ]);
+      if (choice === 'entregar' && finishLegacy(camp)) {
+        save();
+        refresh();
+        await say(who, ['Quando quiser praticar de novo, me procure aqui.', '+50 XP · +2 reputação']);
+      }
+      return;
+    }
+    case 'concluida': {
+      const choice = await say(who, ['Quer refazer a cobertura? Tente dar o sinal sem perder o controle da respiração.'], [
+        { id: 'treinar', label: `${COVER_TITLE} (1 ação · 4 RES)` },
+        { id: 'depois', label: 'Agora não' },
+      ]);
+      if (choice === 'treinar') await trainMemorialCover(camp, who, true);
+      return;
+    }
+  }
+}
+
 async function talkTo(n: Npc) {
   if (!c) return;
   n.dir = face(c.x - n.x, c.y - n.y, n.dir);
@@ -1234,6 +1425,30 @@ async function talkTo(n: Npc) {
     return;
   }
   if (n.id === 'gen') { await shop(who); return; }
+  if (c.map === 'campo' && n.id === 'maki' && n.x === MEMORIAL_GUIDE.x && n.y === MEMORIAL_GUIDE.y) {
+    await talkAtMemorial(c, who);
+    return;
+  }
+  if (c.map === 'campo' && n.id === 'kakashi' && n.x === MEMORIAL_VISITOR.x && n.y === MEMORIAL_VISITOR.y) {
+    const choice = await say(who, ['Costumo vir cedo. É mais fácil lembrar das vozes quando o Campo ainda está quieto.'], [
+      ...(senseiId(c) === n.id ? [{ id: 'equipe', label: 'Falar sobre a equipe' }] : []),
+      { id: 'sair', label: 'Deixá-lo em silêncio' },
+    ]);
+    if (choice === 'equipe') await talkToSensei(who);
+    return;
+  }
+  if (n.id === 'iruka' && canAdvanceLocalMission(c, ICHIRAKU_MISSION, 'entrega')) {
+    const choice = await say(who, ['Senti o cheiro do caldo da escadaria. Foi o Teuchi que mandou?'], [
+      { id: 'refeicao', label: 'Entregar a refeição do Ichiraku' },
+      { id: 'academia', label: 'Falar sobre a Academia ou a equipe' },
+    ]);
+    if (choice === 'refeicao' && advanceLocalMission(c, ICHIRAKU_MISSION, 'entrega')) {
+      bond(c, 'iruka', { amizade: 2 }, 'Trouxe uma refeição do Ichiraku num dia longo.');
+      save();
+      await say(who, ['Diga a ele que acertou no caldo com a cebolinha. Vou guardar a tigela para depois da chamada.']);
+      return;
+    }
+  }
   if (n.id === 'tazuna') { await talkToTazuna(who); return; }
   const chapter = classicChapter(c);
   if (n.id === 'iruka' && chapter && chapter.area !== 'rua') {
@@ -1253,11 +1468,12 @@ async function talkTo(n: Npc) {
     return;
   }
   const stage = geninStage(c);
+  if (n.id === 'guy' && await offerFieldDrill(who, n.id)) return;
   if (stage && n.id === senseiId(c)) { await talkToSensei(who); return; }
   if (n.id === 'maki') { await patrolDuel(who); return; }
   if (n.id === 'guy' && !c.flags.equipe) { await talkToGuy(who); return; }
   const member = teamMembers(c).indexOf(n.id);
-  if (stage === 'suprimentos' && member >= 0 && !c.flags[SUPPLIES[member].id]) {
+  if (stage === 'suprimentos' && !assignmentPaused(c) && member >= 0 && !c.flags[SUPPLIES[member].id]) {
     const supply = SUPPLIES[member];
     await say(who, [SUPPORT[n.id].supply, `${supply.label} conferida. Eu levo esta.`]);
     if (collectSupply(c, supply.id)) {
@@ -1267,11 +1483,11 @@ async function talkTo(n: Npc) {
     }
     return;
   }
-  if (stage === 'busca' && member >= 0) {
+  if (stage === 'busca' && !assignmentPaused(c) && member >= 0) {
     await say(who, [SUPPORT[n.id].trail, SUPPORT[n.id].plan]);
     return;
   }
-  if (n.id === 'iruka' && (c.period === 1 || geninStage(c))) {
+  if (n.id === 'iruka' && chapter?.id !== 'invasao' && (c.period === 1 || geninStage(c))) {
     const missed = LESSONS.find((l) => l.teaches && l.day < c!.day && !(l.teaches in c!.jutsus));
     if (missed?.teaches) {
       const ch = await say(who, [`Posso revisar ${JUTSUS[missed.teaches].name} agora. Também podemos fazer a aula inteira.`],
@@ -1295,7 +1511,8 @@ async function talkTo(n: Npc) {
       return;
     }
   }
-  const lines = talk(c, n.id);
+  if (n.id === 'rock-lee' && await offerFieldDrill(who, n.id)) return;
+  const lines = talk(c, n.id, n.duty);
   const npcState = c.npcs[n.id];
   const trainingPartner = CHARACTERS[n.id].classmate || GUY_TEAM.some((id) => id === n.id);
   if (npcState && npcState.talkedDay !== c.day && (trainingPartner || n.id === 'iruka')) {
@@ -1303,10 +1520,14 @@ async function talkTo(n: Npc) {
     bond(c, n.id, { amizade: 3 });
   }
   const topic = conversation(c, n.id);
-  const relationship = topic ? [{ id: 'conversar', label: topic.label }] : [];
+  const relationship = [
+    ...(topic ? [{ id: 'conversar', label: topic.label }] : []),
+    ...(!n.duty && sparringReview(c, n.id) ? [{ id: 'rever-duelo', label: 'Rever nosso último treino' }] : []),
+  ];
   if (n.id === 'naruto' && c.period === 1 && c.map === 'campo' && npcState.bond.amizade >= 20 && 'bunshin' in c.jutsus) {
     const ch = await say(who, lines, [{ id: 'treinar', label: 'Treinar Bunshin com Naruto (1 ação)' }, ...relationship, { id: 'nao', label: 'Agora não' }]);
     if (ch === 'conversar') await talkAboutRelationship(c, n.id, who);
+    if (ch === 'rever-duelo') await talkAboutSparring(c, n.id, who);
     if (ch === 'treinar' && c.actions > 0) {
       c.flags['treino-naruto'] = ((c.flags['treino-naruto'] as number) ?? 0) + 1;
       c.npcs.naruto.jutsus.bunshin = Math.min(100, (c.npcs.naruto.jutsus.bunshin ?? 0) + 9);
@@ -1318,7 +1539,7 @@ async function talkTo(n: Npc) {
     }
     return;
   }
-  if (trainingPartner && c.period === 1) {
+  if (trainingPartner && c.period === 1 && !n.duty) {
     const classic = c.era === 'classico' && n.id === 'sasuke' && !('gokakyu' in c.jutsus);
     const ch = await say(who, lines, [
       { id: 'luta', label: 'Desafiar para um treino de luta (1 ação)' },
@@ -1327,6 +1548,7 @@ async function talkTo(n: Npc) {
       { id: 'nao', label: 'Até mais' },
     ]);
     if (ch === 'conversar') await talkAboutRelationship(c, n.id, who);
+    if (ch === 'rever-duelo') await talkAboutSparring(c, n.id, who);
     if (ch === 'luta') await spar(n);
     if (ch === 'katon') {
       const ready = Object.entries(JUTSUS.gokakyu.requirements)
@@ -1342,20 +1564,53 @@ async function talkTo(n: Npc) {
     }
     return;
   }
-  if (!topic) { await say(who, lines); return; }
+  if (!relationship.length) { await say(who, lines); return; }
   const choice = await say(who, lines, [...relationship, { id: 'nao', label: 'Até mais' }]);
   if (choice === 'conversar') await talkAboutRelationship(c, n.id, who);
+  if (choice === 'rever-duelo') await talkAboutSparring(c, n.id, who);
 }
 
 async function shop(who: { name: string; actor: Actor }) {
   if (!c) return;
   for (;;) {
+    const shipment = bridgeShipment(c);
     const ch = await say(who, [`${talk(c, 'gen')[0]} Você tem ${c.ryo} ryō.`], [
       ...Object.values(ITEMS).map((i) => ({ id: i.id, label: `${i.name} · ${i.price} ryō (tem ${c!.inventory[i.id] ?? 0})` })),
       ...(geninStage(c) ? Object.entries(GEAR).filter(([id]) => !c!.inventory[id])
         .map(([id, gear]) => ({ id, label: `${gear.name} · ${gear.price} ryō` })) : []),
+      ...(canAdvanceLocalMission(c, ICHIRAKU_MISSION, 'ingredientes')
+        ? [{ id: 'ichiraku', label: 'Buscar a encomenda do Ichiraku' }] : []),
+      ...(canAdvanceLocalMission(c, shipment, 'mercearia') ? [{ id: 'remessa-ponte', label: 'Conferir a encomenda da ponte' }] : []),
+      ...(canAdvanceLocalMission(c, RELIEF_RESUPPLY, 'guia')
+        ? [{ id: 'caixa-posto', label: 'Mostrar a guia de reposição do posto' }] : []),
       { id: 'sair', label: 'Só olhando, obrigado' },
     ]);
+    if (ch === 'ichiraku' && advanceLocalMission(c, ICHIRAKU_MISSION, 'ingredientes')) {
+      save();
+      await say(who, ['Aqui está a cebolinha que o Teuchi separou. Leve o maço assim, com as raízes úmidas.']);
+      return;
+    }
+    if (ch === 'remessa-ponte' && advanceLocalMission(c, shipment, 'mercearia')) {
+      save();
+      await say(who, ['Separei arroz, sal e óleo para os trabalhadores. Aqui está o recibo com o total. Entregue a Tazuna para ele indicar a carroça.']);
+      return;
+    }
+    if (ch === 'caixa-posto' && canAdvanceLocalMission(c, RELIEF_RESUPPLY, 'guia')) {
+      const box = await say(who, ['Separei duas caixas da Torre nesta bancada. Qual delas está na sua guia?'], [
+        { id: 'branca', label: 'Caixa com lacre branco' },
+        { id: 'vermelha', label: 'Caixa com lacre vermelho' },
+        { id: 'sair', label: 'Conferir a guia primeiro' },
+      ]);
+      if (box === 'vermelha') {
+        await say(who, ['Essa leva as ferramentas da obra. O lacre branco marca os curativos que a equipe do posto pediu.']);
+        return;
+      }
+      if (box === 'branca' && advanceLocalMission(c, RELIEF_RESUPPLY, 'guia')) {
+        save();
+        await say(who, ['É essa. Pode levar ao posto. Peça à equipe para assinar a guia quando receber a caixa.']);
+      }
+      return;
+    }
     const gear = GEAR[ch as GearId];
     if (gear && Object.hasOwn(GEAR, ch) && geninStage(c)) {
       if (c.inventory[ch]) continue;
@@ -1390,7 +1645,7 @@ function enterChapter(chapter: Chapter) {
 
 async function chapterDuel(camp: Campaign, id: string, title: string, support?: { ally: string; extraFatigue: number }) {
   const ally = support?.ally ?? (camp.map === 'arena' ? '' : await chooseSupport(camp, 'Quem vai dar cobertura enquanto você segura a passagem?', 'Assumir a frente sem apoio', 'ronda', id));
-  const won = await runBattle(id, title, { tactic: SUPPORT[ally]?.tactic, affinity: supportAffinity(camp, ally), extraFatigue: support?.extraFatigue });
+  const won = await runBattle(id, title, { kind: 'missao', tactic: SUPPORT[ally]?.tactic, affinity: supportAffinity(camp, ally), extraFatigue: support?.extraFatigue });
   if (!won) {
     restoreAll(camp);
     save();
@@ -1681,10 +1936,6 @@ async function playChapter(camp: Campaign, chapter: Chapter) {
     else enterMap('rua', 470, 238, 'down', false);
   } else refresh();
   save();
-}
-
-function valleyWitness(camp: Campaign) {
-  return rescueGuide(camp) || teamMembers(camp).find(id => id !== 'sasuke' && camp.npcs[id]?.alive) || senseiId(camp);
 }
 
 async function visitValley(camp: Campaign, id: string) {
@@ -2138,8 +2389,395 @@ async function evacuateInvasion(camp: Campaign, id: string) {
   }
 }
 
+const TOWER_RECEPTIONIST = { name: 'Aki', actor: { role: 'player', spriteId: 'aki' } satisfies Actor };
+const TOWER_CLERK = { name: 'Daizen', actor: { role: 'player', spriteId: 'daizen' } satisfies Actor };
+const TOWER_SENTRY = { name: 'Itsuki', actor: { role: 'player', spriteId: 'itsuki' } satisfies Actor };
+
+function hokageSpeaker(camp: Campaign) {
+  const administration = towerAdministration(camp);
+  if (administration === 'hiruzen') return { name: 'Hiruzen Sarutobi', actor: { role: 'iruka', spriteId: 'hiruzen' } satisfies Actor };
+  if (administration === 'tsunade') return { name: 'Tsunade', actor: illustratedActor('tsunade') };
+}
+
+async function enterTower(camp: Campaign) {
+  if (towerAdministration(camp) === 'emergencia' || narutoSafety(camp) === 'escolta') {
+    await say(TOWER_SENTRY, ['O acesso à Torre está suspenso. A guarda está na rua dando cobertura à retirada.']);
+    return;
+  }
+  enterMap('torre', TOWER_ENTRY.x, TOWER_ENTRY.y, TOWER_ENTRY.dir);
+}
+
+async function readTowerArchive(camp: Campaign) {
+  const reports = towerFieldArchive(camp);
+  const selected = await say(TOWER_RECEPTIONIST, [reports.length
+    ? 'Estas são as cópias entregues até hoje. Qual registro você quer consultar?'
+    : 'Ainda não recebi nenhum relato da sua equipe. Quando concluírem uma missão, volte para consultar o registro.'],
+  reports.length ? [...reports.map(report => ({ id: report.id, label: report.title })), { id: 'sair', label: 'Fechar o arquivo' }] : []);
+  const report = reports.find(item => item.id === selected);
+  if (report) await say(TOWER_RECEPTIONIST, [
+    report.title + (report.day ? ' · Dia ' + report.day : ''),
+    report.detail,
+    ...(report.id === 'evacuacao' && !localMissionState(camp, RELIEF_RESUPPLY)
+      ? ['O posto pediu a reposição dos curativos usados na retirada. Daizen tem a ordem no balcão.'] : []),
+  ]);
+}
+
+async function visitReliefOrder(camp: Campaign) {
+  const mission = RELIEF_RESUPPLY;
+  if (canAdvanceLocalMission(camp, mission, undefined)) {
+    const briefing = camp.flags['classico-invasao'] === 'defender'
+      ? 'Quem segurou o corredor central gastou boa parte dos curativos do posto.'
+      : 'Os moradores chegaram pelos becos. A equipe do posto usou o que tinha para atender os dois grupos.';
+    const decision = await say(TOWER_CLERK, [briefing, 'Leve esta guia ao Sr. Gen. O lacre branco marca a caixa de curativos. Entregue a caixa no posto e me traga o recibo.'], [
+      { id: 'aceitar', label: 'Aceitar a reposição do posto' },
+      { id: 'sair', label: 'Deixar para outra hora' },
+    ]);
+    if (decision === 'aceitar' && advanceLocalMission(camp, mission, undefined)) save();
+    return true;
+  }
+  if (canAdvanceLocalMission(camp, mission, 'recibo')) {
+    const decision = await say(TOWER_CLERK, ['O posto já confirmou o novo estoque. Com o recibo eu fecho a ordem e libero o pagamento.'], [
+      { id: 'entregar', label: 'Entregar recibo do posto' },
+      { id: 'sair', label: 'Voltar mais tarde' },
+    ]);
+    if (decision === 'entregar' && advanceLocalMission(camp, mission, 'recibo')) {
+      save();
+      await say(TOWER_CLERK, ['Tudo certo. A Torre pagou ' + mission.reward.ryo + ' ryō pela entrega. O posto fica com as reservas para os próximos atendimentos.']);
+    }
+    return true;
+  }
+  const state = localMissionState(camp, mission);
+  if (state === 'guia' || state === 'posto') {
+    const step = mission.steps.find(step => step.id === state);
+    if (!step) return false;
+    const status = localMissionsSuspended(camp, mission)
+      ? 'A guarda precisa manter a passagem livre até a escolta chegar ao abrigo. A ordem de reposição continua registrada.'
+      : step.label;
+    await say(TOWER_CLERK, [status]);
+    return true;
+  }
+  return false;
+}
+
+async function visitTower(camp: Campaign, id: string) {
+  const administration = towerAdministration(camp);
+  if (administration === 'emergencia') {
+    await say(TOWER_SENTRY, ['A rua entrou em alerta. Saia pela porta sul e procure a guarda perto da Academia.']);
+    return;
+  }
+  if (id === TOWER_RECEPTION.id) {
+    const news = administration === 'hiruzen' ? 'O Terceiro está no gabinete, no fundo da sala.'
+      : administration === 'interino' ? 'A guarda está cuidando dos relatórios da vila. O gabinete está vazio.'
+        : 'A Quinta está no gabinete. A equipe dela está registrando os pedidos de reparo e atendimento.';
+    const topic = await say(TOWER_RECEPTIONIST, ['Bem-vindo à Torre. Eu organizo as visitas e os registros da vila.'], [
+      { id: 'gabinete', label: 'Perguntar pelo Hokage' },
+      { id: 'ordens', label: 'Consultar o balcão de missões' },
+      { id: 'arquivo', label: 'Consultar o arquivo de relatórios' },
+      { id: 'sair', label: 'Voltar ao salão' },
+    ]);
+    if (topic === 'gabinete') await say(TOWER_RECEPTIONIST, [news]);
+    if (topic === 'arquivo') await readTowerArchive(camp);
+    if (topic === 'ordens') {
+      const desk = towerMissionDesk(camp);
+      const guide = desk.kind === 'oferta'
+        ? 'Daizen tem a ordem de ' + desk.mission.name + ' separada para sua equipe.'
+        : desk.kind === 'ativa'
+          ? 'A ordem de ' + desk.assignment.mission.name + ' está no arquivo de Daizen. Ele pode consultar o que vocês já fizeram.'
+          : 'Daizen é quem confere o registro da equipe. Encontre-o no balcão à direita da entrada.';
+      await say(TOWER_RECEPTIONIST, [guide]);
+    }
+    return;
+  }
+  if (id === TOWER_GUARD.id) {
+    const passage = await say(TOWER_SENTRY, ['Sou Itsuki. Eu cuido da passagem para o gabinete.'], [
+      { id: 'gabinete', label: 'Perguntar sobre o acesso ao gabinete' },
+      { id: 'rua', label: 'Perguntar pela saída' },
+      { id: 'sair', label: 'Encerrar a conversa' },
+    ]);
+    if (passage === 'gabinete') await say(TOWER_SENTRY, [administration === 'interino'
+      ? 'Aki tem as cópias dos relatórios na recepção. A guarda segue em serviço enquanto o gabinete está fechado.'
+      : 'Pode seguir pelo tapete vermelho. Para falar com o Hokage, pare em frente à mesa.']);
+    if (passage === 'rua') await say(TOWER_SENTRY, ['A porta ao sul do salão dá no caminho de pedra da Rua da Academia.']);
+    return;
+  }
+  if (id === HOKAGE_AUDIENCE.id) {
+    const who = hokageSpeaker(camp);
+    if (!who) {
+      await say(null, ['O gabinete está vazio. Há relatórios de reparos e uma lista de turnos da guarda sobre a mesa.']);
+      return;
+    }
+    const phase = worldPhase(camp);
+    if (administration === 'tsunade') {
+      await say(who, [phase === 'retorno'
+        ? 'A vila está voltando ao trabalho. Se ouvir algo estranho na praça, confirme com a guarda antes de tirar conclusões.'
+        : 'Sua equipe já esteve em campo. Quando voltar de uma missão, diga primeiro quem precisa de cuidados. O resto do relatório pode esperar.']);
+      return;
+    }
+    const advice = phase === 'academia'
+      ? 'Aprender a fazer um Bunshin leva tempo. Fale com Iruka se tiver dificuldade e continue praticando no Campo de Treino.'
+      : phase === 'graduacao'
+        ? 'Agora você responde por mais gente além de si mesmo. No teste dos sinos, preste atenção em quem ficou para trás.'
+        : phase === 'exame'
+          ? 'Uma promoção muda a responsabilidade que você carrega. No exame, mostre que sabe quando avançar e quando trazer sua equipe de volta.'
+          : 'Leia a ordem até o fim antes de sair. Quem pediu a missão pode conhecer o lugar melhor do que você. Ouça antes de decidir por onde entrar.';
+    const choice = await say(who, ['Entre, ' + camp.profile.name + '. O que trouxe você à Torre?'], [
+      { id: 'orientacao', label: 'Pedir orientação' },
+      { id: 'missao', label: 'Perguntar sobre missões' },
+      { id: 'sair', label: 'Voltar ao salão' },
+    ]);
+    if (choice === 'orientacao') await say(who, [advice]);
+    if (choice === 'missao') await say(who, ['O balcão registra o trabalho da sua equipe. Se precisar de tempo para treinar, pode pedir que guardem a ordem para você.']);
+    return;
+  }
+
+  const board = towerMissionDesk(camp);
+  const who = TOWER_CLERK;
+  if (board.kind === 'sem-ordem' && await visitReliefOrder(camp)) return;
+  if (board.kind === 'oferta') {
+    await offerMission(camp, board.offer, who);
+    return;
+  }
+  if (board.kind === 'ativa') {
+    const { offer, mission, objectives, ready } = board.assignment;
+    const progress = objectives.filter(({ done }) => done).length;
+    const instruction = board.paused ? 'A ordem está pausada. Posso tirá-la do arquivo se vocês quiserem voltar ao trabalho.'
+      : board.reportReady ? 'Os objetivos foram conferidos. Posso registrar a entrega e pagar a recompensa aqui.'
+        : ready && !mission.report ? 'As pistas estão reunidas. Leve-as ao sensei para deduzir o destino da encomenda.'
+          : 'A equipe conferiu ' + progress + ' de ' + objectives.length + ' objetivos.';
+    const choice = await say(who, [mission.name + '. ' + instruction], [
+      ...(board.reportReady ? [{ id: 'relatar', label: 'Entregar relatório' }] : []),
+      { id: 'alterar', label: board.paused ? 'Retomar missão' : 'Pausar missão' },
+      { id: 'sair', label: 'Voltar ao salão' },
+    ]);
+    if (choice === 'relatar' && fileTowerAssignmentReport(camp, offer)) {
+      placeNpcs();
+      save();
+      refresh();
+      await say(who, ['Entrega registrada. A equipe recebeu ' + mission.reward + ' ryō. Aki já pode consultar a cópia na recepção.']);
+      return;
+    }
+    if (choice === 'alterar' && pauseAssignment(camp, !board.paused)) {
+      save();
+      refresh();
+      await say(who, [board.paused ? 'A ordem voltou a valer. Confiram os próximos passos no Diário.' : 'Feito. Guardei a ordem no nome da sua equipe com o progresso registrado.']);
+    }
+    return;
+  }
+
+  const message = {
+    academia: 'As ordens são registradas por equipe. A Academia cuida da sua formação até o exame.',
+    equipe: 'Sua primeira ordem será liberada depois do teste com o sensei no Campo de Treino.',
+    escolta: 'Tazuna está na Rua da Academia. Procure por ele a leste da escadaria quando quiser ouvir a proposta de escolta.',
+    'sem-ordem': 'Sua equipe não tem uma nova ordem de rank D. Confira no Diário o objetivo em andamento.',
+  };
+  if (board.kind !== 'emergencia') await say(who, [message[board.kind]]);
+}
+
+
+async function enterHospital(camp: Campaign) {
+  const ward = hospital(camp);
+  if (ward.state !== 'aberto') {
+    await say(null, [ward.state === 'reservado'
+      ? 'A ala de atendimento foi reservada para a emergência na rua. Procure a guarda para saber por onde seguir.'
+      : 'O atendimento do hospital terminou por hoje. A recepção abre pela manhã.']);
+    return;
+  }
+  enterMap('hospital', HOSPITAL_ENTRY.x, HOSPITAL_ENTRY.y, HOSPITAL_ENTRY.dir);
+}
+
+const KAEDE = { name: 'Kaede', actor: { role: 'player', spriteId: 'kaede' } satisfies Actor };
+
+async function practiceMedicalCourse(camp: Campaign) {
+  const stage = medicalCourse(camp);
+  if (stage === 'calibracao') {
+    const choice = await say(KAEDE, [
+      'Vamos conferir se o chakra aguenta um ritmo estável. Alcance ' + Math.round(MEDICAL_CALIBRATION_SCORE * 100) + ' pontos na faixa móvel.',
+    ], [{ id: 'comecar', label: 'Começar a calibração médica' }, { id: 'sair', label: 'Voltar depois' }]);
+    if (choice !== 'comecar') return;
+    const exercise = new ChakraGame(camp.stats['Controle de chakra']);
+    exercise.title = 'Calibração médica';
+    const score = await runMini(exercise, true);
+    if (score === null) return;
+    const passed = recordMedicalCalibration(camp, score);
+    if (passed) save();
+    await say(KAEDE, [passed
+      ? 'A calibração está aprovada. Quando quiser, volte a esta mesa para fazer a avaliação da Palma de Cura.'
+      : 'O fluxo perdeu estabilidade. Você pode repetir a calibração quando estiver pronto.']);
+    return;
+  }
+  if (stage === 'avaliacao') {
+    const enough = camp.chakra >= MEDICAL_EXAM_COST;
+    const choice = await say(KAEDE, [
+      enough ? 'Faça os selos no ritmo da prova. A avaliação exige ' + Math.round(MEDICAL_EXAM_SCORE * 100)
+        + ' pontos e usa ' + MEDICAL_EXAM_COST + ' CH se você chegar ao fim.'
+        : 'A avaliação usa ' + MEDICAL_EXAM_COST + ' CH. Recupere chakra e volte para tentar.',
+    ], [
+      ...(enough ? [{ id: 'comecar', label: 'Começar avaliação da Palma de Cura' }] : []),
+      { id: 'sair', label: 'Voltar depois' },
+    ]);
+    if (choice !== 'comecar') return;
+    const score = await runMini(new JutsuPracticeGame(JUTSUS[MEDICAL_PALM], playerActor(), seededRand(), MEDICAL_EXAM_SCORE), true);
+    if (score === null) return;
+    const result = recordMedicalExam(camp, score);
+    if (!result) return;
+    save();
+    refresh();
+    await say(KAEDE, result.passed
+      ? ['Você aprendeu a Palma de Cura. Use a técnica para recuperar seus PV uma vez por combate. Ela custa 9 CH e ocupa um turno.']
+      : ['Quase. Sua calibração continua válida. Você pode refazer a avaliação quando tiver chakra.']);
+    return;
+  }
+  const instruction = medicalCourseLabel(camp);
+  await say(KAEDE, [stage === 'formado' ? 'A Palma de Cura já está na sua ficha. Pratique no posto de jutsus ou use em combate.'
+    : instruction ?? 'Aqui fazemos exercícios de controle de chakra sob supervisão.']);
+}
+
+async function visitHospital(camp: Campaign, id: string) {
+  if (hospital(camp).state !== 'aberto') {
+    await say(null, ['A ala está sem atendimento agora. A porta ao sul leva de volta à Rua da Academia.']);
+    return;
+  }
+  const step = firstCare(camp);
+  if (id === HOSPITAL_PATIENT.id) {
+    if (step !== 'observacao') {
+      await say(null, [step ? 'A equipe está deixando o morador descansar.' : 'Os leitos de observação ficam nesta ala.']);
+      return;
+    }
+    const who = { name: 'Morador', actor: illustratedActor('morador-academia') };
+    const answer = await say(who, [
+      'Depois de correr até o abrigo, até o jutsu mais simples saía aos trancos. A Kaede disse pra eu descansar.',
+      'Se for praticar na mesa, me diga depois como é manter o chakra firme quando a faixa se mexe.',
+    ], [{ id: 'ouvir', label: 'Registrar o relato para Kaede' }, { id: 'sair', label: 'Deixar o morador descansar' }]);
+    if (answer === 'ouvir' && hearHospitalPatient(camp)) save();
+    return;
+  }
+  if (id === HOSPITAL_TABLE.id) {
+    if (step === 'observacao') {
+      await say(KAEDE, ['Antes do exercício, escute o morador da ala de observação.']);
+      return;
+    }
+    if (step !== 'pratica') { await practiceMedicalCourse(camp); return; }
+    const choice = await say(KAEDE, ['Mantenha seu chakra dentro da faixa móvel. O exercício é só controle, sem aplicar técnica no paciente.'], [
+      { id: 'comecar', label: 'Começar o exercício' },
+      { id: 'sair', label: 'Voltar depois' },
+    ]);
+    if (choice !== 'comecar') return;
+    const exercise = new ChakraGame(camp.stats['Controle de chakra']);
+    exercise.title = 'Prática de Primeiros Cuidados';
+    const score = await runMini(exercise, true);
+    if (score === null) return;
+    const passed = recordHospitalPractice(camp, score);
+    if (passed) save();
+    await say(KAEDE, [passed
+      ? 'O fluxo se manteve estável. Volte à recepção para eu registrar o exercício.'
+      : 'O chakra escapou da faixa vezes demais. Pode repetir o exercício quando estiver pronto.']);
+    return;
+  }
+
+  const treatment = hospitalCare(camp);
+  const effects = treatment
+    ? [treatment.hp ? '+' + treatment.hp + ' PV' : '', treatment.chakra ? '+' + treatment.chakra + ' CH' : ''].filter(Boolean).join(' · ')
+    : '';
+  const course = medicalCourse(camp);
+  const options = [
+    ...(effects ? [{ id: 'atender', label: 'Receber atendimento gratuito (' + effects + ')' }] : []),
+    ...(canStartFirstCare(camp) ? [{ id: 'aceitar', label: 'Ajudar em Primeiros Cuidados' }] : []),
+    ...(step === 'retorno' ? [{ id: 'entregar', label: 'Entregar o relato do exercício' }] : []),
+    ...(course !== 'indisponivel' && course !== 'formado' ? [{ id: 'formacao', label: 'Conversar sobre a formação médica' }] : []),
+    ...(step === 'observacao' || step === 'pratica' ? [{ id: 'orientar', label: 'Relembrar a próxima tarefa' }] : []),
+    { id: 'sair', label: 'Voltar ao corredor' },
+  ];
+  const line = villageCareUsed(camp) ? 'Seu atendimento gratuito de hoje já foi registrado na vila.'
+    : effects ? 'Eu sou Kaede, do plantão. Posso cuidar do seu ferimento e conferir seu chakra.'
+      : 'Eu sou Kaede, do plantão. Se precisar de atendimento, estou na recepção.';
+  const answer = await say(KAEDE, [line], options);
+  if (answer === 'atender' && receiveHospitalCare(camp)) {
+    save();
+    refresh();
+    await say(KAEDE, ['Pronto. Se precisar de outro atendimento, volte amanhã.']);
+  }
+  if (answer === 'aceitar' && startFirstCare(camp)) {
+    save();
+    await say(KAEDE, ['Vamos começar escutando. Fale com o morador na ala oeste. Depois eu te espero na mesa de controle, do outro lado do corredor.']);
+  }
+  if (answer === 'orientar' && step) await say(KAEDE, [firstCareLabel(step)]);
+  if (answer === 'formacao') {
+    if (course === 'inscricao') {
+      const decision = await say(KAEDE, ['Podemos ensinar a Palma de Cura. Primeiro você faz a calibração, depois os selos da técnica. As duas provas são na mesa de controle.'], [
+        { id: 'inscrever', label: 'Iniciar formação médica' },
+        { id: 'sair', label: 'Decidir mais tarde' },
+      ]);
+      if (decision === 'inscrever' && enrollMedicalCourse(camp)) {
+        save();
+        await say(KAEDE, ['Inscrição registrada. Comece pela calibração na mesa da ala leste.']);
+      }
+    } else {
+      const instruction = medicalCourseLabel(camp);
+      if (instruction) await say(KAEDE, [instruction]);
+    }
+  }
+  if (answer === 'entregar') {
+    const reward = finishFirstCare(camp);
+    if (!reward) return;
+    save();
+    refresh();
+    await say(KAEDE, [
+      'Registrei o que você observou e como controlou o chakra. Pode voltar a treinar com essa mesma atenção.',
+      '+' + reward.xp + ' XP · ' + (reward.controlPoints ? 'Controle de chakra +' + reward.controlPoints : 'Progresso em Controle de chakra'),
+    ]);
+  }
+}
+
+async function visitReliefPost(camp: Campaign) {
+  const post = reliefPost(camp);
+  if (!post || post.state === 'reservado') return;
+  if (post.state === 'fechado') {
+    await say(null, ['O posto de socorro fechou por hoje. A equipe abre os estoques pela manhã.']);
+    return;
+  }
+  const who = post.shizune ? { name: 'Shizune', actor: illustratedActor('shizune') }
+    : { name: 'Equipe de socorro', actor: illustratedActor('moradora-academia') };
+  if (canAdvanceLocalMission(camp, RELIEF_RESUPPLY, 'posto')) {
+    const decision = await say(who, ['É a caixa do Sr. Gen? Estávamos esperando essa reposição.'], [
+      { id: 'entregar', label: 'Entregar caixa de curativos' },
+      { id: 'atendimento', label: 'Pedir atendimento' },
+      { id: 'sair', label: 'Voltar depois' },
+    ]);
+    if (decision === 'entregar' && deliverReliefSupplies(camp)) {
+      save();
+      refresh();
+      await say(who, ['Já coloquei os curativos na reserva. Agora o atendimento recupera mais PV. Aqui está o recibo para Daizen.']);
+      return;
+    }
+    if (decision !== 'atendimento') return;
+  }
+  if (post.state === 'atendido') {
+    await say(who, ['Você já recebeu cuidados hoje. O atendimento gratuito vale para toda a vila. Volte amanhã se precisar.']);
+    return;
+  }
+  const treatment = reliefTreatment(camp);
+  if (!treatment || treatment.hp + treatment.chakra === 0) {
+    await say(who, [post.shizune ? 'Você está em condições de seguir. Se precisar de novos cuidados, procure o posto.'
+      : 'Você veio inteiro. Por enquanto o posto faz curativos e cuida de quem se machucou.']);
+    return;
+  }
+  const effects = [treatment.hp ? `+${treatment.hp} PV` : '', treatment.chakra ? `+${treatment.chakra} CH` : ''].filter(Boolean).join(' · ');
+  const decision = await say(who, [post.shizune
+    ? 'Voltei com Tsunade. Estou atendendo até mais tarde para quem chega quando a rua já escureceu.'
+    : 'Mantivemos este posto aberto depois da evacuação. Sente um pouco e eu faço um curativo.'], [
+    { id: 'aceitar', label: `Receber atendimento gratuito (${effects})` },
+    { id: 'depois', label: 'Voltar depois' },
+  ]);
+  if (decision !== 'aceitar' || !receiveReliefTreatment(camp)) return;
+  save();
+  refresh();
+  await say(who, ['Pronto. Se precisar de outro atendimento, pode voltar amanhã.']);
+}
+
 async function useSpot(id: string) {
   if (!c) return;
+  if (id === MEMORIAL_STONE.id && c.map === 'campo') { await readMemorial(c); return; }
+  if (id === RELIEF_POST.id && c.map === 'rua') { await visitReliefPost(c); return; }
   if (id === VALE_REPORT.id && c.map === 'rua' && valleyReportPending(c)) {
     await reportValley(c);
     return;
@@ -2205,32 +2843,52 @@ async function useSpot(id: string) {
     await say(null, ['A equipe escolhe um ponto alto para o acampamento. Daqui dá para vigiar a ponte sem expor a fogueira.', 'O barco de Tazuna está amarrado perto daqui. Examine o ponto de partida quando estiver pronto.']);
     return;
   }
-  if (geninStage(c) === 'suprimentos') {
+  if (geninStage(c) === 'suprimentos' && !assignmentPaused(c)) {
     const index = SUPPLIES.findIndex((supply) => supply.id === id);
     if (index >= 0) {
       const member = teamMembers(c)[index];
-      if (member) { await say(null, [`${CHARACTERS[member].name} está logo ao lado. Confirme com o colega que este é o material certo.`]); return; }
+      if (member && c.npcs[member]?.alive) { await say(null, [`${CHARACTERS[member].name} está logo ao lado. Confirme com o colega que este é o material certo.`]); return; }
       if (collectSupply(c, id)) { toast(`${SUPPLIES[index].label} recolhida.`); placeNpcs(); return; }
     }
   }
-  if (geninStage(c) === 'selo-pistas') {
+  if (geninStage(c) === 'selo-pistas' && !assignmentPaused(c)) {
     const index = SEAL_CLUES.findIndex((clue) => clue.id === id);
     if (index >= 0) {
-      recordSealClue(c, id);
+      if (recordSealClue(c, id)) save();
       await say({ name: SEAL_CLUES[index].label }, [sealCase(c).clues[index]]);
       return;
     }
   }
   if (checkPatrolPost(c, id)) {
+    save();
     await say(null, [id === 'patrulha-luz' ? 'A lanterna está acesa. A chama ilumina a entrada da trilha.' :
       'Você conferiu a fita da guarda e marcou a passagem. Maki espera adiante.']);
     placeNpcs();
     return;
   }
   if (id.startsWith('rastro-')) { await examineTrail(id); return; }
-  if (id === 'tora' && geninStage(c) === 'busca') { await catchTora(); return; }
+  if (id === 'tora' && geninStage(c) === 'busca' && !assignmentPaused(c)) { await catchTora(); return; }
   switch (id) {
-    case 'quadro':
+    case 'quadro': {
+      const shipment = bridgeShipment(c);
+      if (canAdvanceLocalMission(c, shipment, 'conferencia')) {
+        const choice = await say(null, [
+          'Um manifesto tem a marca da Academia e lista giz e tinta. O outro tem o selo de um cais e lista arroz, sal e óleo.',
+        ], [
+          { id: 'cais', label: 'Levar o manifesto do cais' },
+          { id: 'academia', label: 'Levar o manifesto da Academia' },
+          { id: 'avisos', label: 'Ler os outros avisos' },
+        ]);
+        if (choice === 'cais' && advanceLocalMission(c, shipment, 'conferencia')) {
+          save();
+          await say(null, ['O selo do cais coincide com o pedido de Tazuna. Mostre o documento ao Sr. Gen.']);
+          return;
+        }
+        if (choice === 'academia') {
+          await say(null, ['O manifesto da Academia é de material para as aulas. O pedido de Tazuna segue para os trabalhadores do cais.']);
+          return;
+        }
+      }
       if (c.quest === 'matricula-ficha') {
         c.quest = 'matricula-entrega';
         addLog(c, 'Você pegou a ficha de matrícula no quadro de avisos.');
@@ -2238,6 +2896,15 @@ async function useSpot(id: string) {
       } else {
         await say(null, [`Aviso da Academia: exame de graduação no dia ${EXAM_DAY}. Prova prática: Bunshin no Jutsu.`, 'Embaixo, alguém desenhou um sapo com uma bandana. A tinta ainda está fresca.']);
       }
+      return;
+    }
+    case HOSPITAL_DOOR.id: return enterHospital(c);
+    case HOSPITAL_DESK.id: case HOSPITAL_PATIENT.id: case HOSPITAL_TABLE.id:
+      if (c.map === 'hospital') await visitHospital(c, id);
+      return;
+    case TOWER_DOOR.id: return enterTower(c);
+    case TOWER_RECEPTION.id: case TOWER_GUARD.id: case TOWER_DESK.id: case HOKAGE_AUDIENCE.id:
+      if (c.map === 'torre') await visitTower(c, id);
       return;
     case 'academia': return academyDoor();
     case 'casa': return home();
@@ -2254,10 +2921,12 @@ async function useSpot(id: string) {
 function afterAction(solo = false) {
   if (!c) return;
   if (solo && c.period === 2) { spendExtraTraining(c); return; }
-  if (spendAction(c)) {
-    placeNpcs();
-    toast('Anoiteceu. O Campo ainda tem dois treinos extras opcionais.');
-  }
+  if (spendAction(c)) showNightfall();
+}
+
+function showNightfall() {
+  placeNpcs();
+  toast('Anoiteceu. O Campo ainda tem dois treinos extras opcionais.');
 }
 
 // ——— Minijogos ———
@@ -2529,15 +3198,16 @@ function npcFighter(id: string) {
   if (opponent) return makeFighter({ id, name: opponent.name, role: 'player', look: opponent.look,
     stats: { ...baseStats(3), ...opponent.stats }, jutsus: opponent.techniques ?? {}, power: POWER[c!.settings.difficulty] }, 1);
   const d = CHARACTERS[id], n = c!.npcs[id];
-  const techniques = { ...n.jutsus };
-  if (c!.era === 'classico' && id === 'sasuke') techniques.gokakyu = 70;
-  if (c!.era === 'classico' && id === 'naruto' && c!.flags['naruto-kage-bunshin']) techniques['kage-bunshin'] = 85;
+  const techniques = npcTechniques(c!, id);
   return makeFighter({ id, name: d.name, role: d.role, look: d.look, stats: n.stats, jutsus: techniques,
     items: id === 'rock-lee' ? { kunai: 0, shuriken: 0 } : undefined, personality: d.personality, power: POWER[c!.settings.difficulty] }, 1);
 }
 
-async function runBattle(id: string, title: string, patrol?: { tactic?: Tactic; affinity?: number; extraFatigue?: number }) {
+type BattleContext = { kind: 'duelo' } | { kind: 'missao'; tactic?: Tactic; affinity?: number; extraFatigue?: number };
+
+async function runBattle(id: string, title: string, context?: BattleContext) {
   if (!c) return null;
+  const patrol = context?.kind === 'missao' ? context : undefined;
   busy = true; held.clear();
   const seed = (c.rng ^ (c.day * 7919) ^ c.wins * 31) >>> 0;
   const opponent = npcFighter(id);
@@ -2585,6 +3255,9 @@ async function runBattle(id: string, title: string, patrol?: { tactic?: Tactic; 
   }
   // Aprendizado pelo que foi usado na luta.
   const used = me.used;
+  const friendly = context?.kind === 'duelo' && result.over
+    ? friendlyBattleResult(won, result.over.reason) : undefined;
+  if (friendly) recordSparring(c, id, friendly, used);
   const gains: string[] = [];
   const t = (s: Stat, n: number) => { if (n > 0) { const p = train(c!, s, Math.min(1.2, n * 0.18)); if (p) gains.push(`${s} +${p}`); } };
   t('Taijutsu', used.taijutsu ?? 0); t('Força', (used.taijutsu ?? 0) * 0.6); t('Bukijutsu', (used.kunai ?? 0) + (used.shuriken ?? 0));
@@ -2592,8 +3265,12 @@ async function runBattle(id: string, title: string, patrol?: { tactic?: Tactic; 
   for (const j of Object.keys(c.jutsus)) if (used[j]) practice(c, j, used[j] * 3);
   c.xp += won ? 40 : 20;
   if (won) { c.wins++; bond(c, id, { rivalidade: 6, respeito: 5 }, `Perdeu para ${c.profile.name} num treino.`); c.reputation += 1; }
-  else { c.losses++; bond(c, id, { respeito: 2 }, `Venceu ${c.profile.name} num treino.`); }
-  addLog(c, `Treino de luta contra ${opponent.name}: ${won ? 'vitória' : 'derrota'}.${gains.length ? ' ' + gains.join(', ') + '.' : ''}`);
+  else {
+    c.losses++;
+    if (friendly !== 'rendicao') bond(c, id, { respeito: 2 }, `Venceu ${c.profile.name} num treino.`);
+  }
+  if (friendly === 'rendicao') addLog(c, `Você encerrou o treino de luta contra ${opponent.name}.`);
+  else addLog(c, `Treino de luta contra ${opponent.name}: ${won ? 'vitória' : 'derrota'}.${gains.length ? ' ' + gains.join(', ') + '.' : ''}`);
   refresh();
   if (gains.length) toast(`Evolução: ${gains.join(', ')}`);
   return won;
@@ -2622,11 +3299,14 @@ async function spar(n: Npc) {
   if (c.npcs[n.id].sparredDay === c.day) { await say(who, ['Hoje já chega de luta. Amanhã de novo.']); return; }
   if (c.stamina < 8) { await say(who, ['Você está acabado. Descansa primeiro, depois a gente luta.']); return; }
   await say(who, [SPAR_LINES[n.id]?.[0] ?? 'Vamos lá.']);
-  const won = await runBattle(n.id, 'Treino de luta');
-  c.npcs[n.id].sparredDay = c.day;
+  const won = await runBattle(n.id, 'Treino de luta', { kind: 'duelo' });
+  if (won === null) return;
+  const last = c.npcs[n.id].sparring?.last;
   if (c.period === 1) afterAction();
   save();
-  await say(who, [won ? SPAR_LINES[n.id]?.[1] ?? 'Bom treino.' : SPAR_LINES[n.id]?.[2] ?? 'Bom treino.']);
+  const response = last?.result === 'rendicao' ? 'Tudo bem, vamos parar por aqui. A gente tenta de novo outro dia.'
+    : won ? SPAR_LINES[n.id]?.[1] : SPAR_LINES[n.id]?.[2];
+  await say(who, [response ?? 'Bom treino.']);
 }
 
 // ——— Aulas ———
@@ -2756,16 +3436,52 @@ async function runExam() {
 async function ramen() {
   if (!c) return;
   const teuchi = { name: 'Teuchi' };
-  if (c.period === 0) { await say(teuchi, ['Ainda estamos preparando o caldo. Volte mais tarde!']); return; }
-  const ch = await say(teuchi, [`Bem-vindo ao Ichiraku! Uma tigela de lámen por 30 ryō. Você tem ${c.ryo}.`], [{ id: 'sim', label: 'Pedir lámen (recupera resistência e vida)' }, { id: 'nao', label: 'Só de passagem' }]);
-  if (ch !== 'sim') return;
-  if (c.ryo < 30) { await say(teuchi, ['Hmm, faltou um pouco. Fica para a próxima.']); return; }
-  c.ryo -= 30;
+  const service = ichirakuService(c);
+  if (service === 'preparo') { await say(teuchi, ['Ainda estamos preparando o caldo. Volte mais tarde!']); return; }
+  const greeting = service === 'evacuacao'
+    ? 'Deixei a panela no fogo para o pessoal da evacuação. Se precisar recuperar o fôlego, sirvo agora.'
+    : 'Bem-vindo ao Ichiraku!';
+  const mission = ICHIRAKU_MISSION;
+  const step = localMissionState(c, mission);
+  const missionChoice = canAdvanceLocalMission(c, mission, undefined) ? 'Ver o pedido de Teuchi'
+    : canAdvanceLocalMission(c, mission, 'cozinha') ? 'Entregar a encomenda de ingredientes'
+      : canAdvanceLocalMission(c, mission, 'relato') ? 'Contar como foi a entrega' : '';
+  const choice = await say(teuchi, [`${greeting} Uma tigela de lámen por 30 ryō. Você tem ${c.ryo}.`], [
+    { id: 'sim', label: 'Pedir lámen (recupera resistência e vida)' },
+    ...(ichirakuCourtesy(c) ? [{ id: 'cortesia', label: 'Usar refeição de cortesia' }] : []),
+    ...(missionChoice ? [{ id: 'missao', label: missionChoice }] : []),
+    { id: 'nao', label: 'Só de passagem' },
+  ]);
+  if (choice === 'missao') {
+    if (!step) {
+      const accept = await say(teuchi, [
+        'A chaleira já está no fogo. O Sr. Gen separou um maço de cebolinha, mas eu não posso deixar o balcão.',
+        'Se puder buscá-lo, eu preparo uma tigela para Iruka. Ele costuma esquecer de jantar quando fica corrigindo as provas.',
+      ], [{ id: 'sim', label: 'Ajudar o Ichiraku' }, { id: 'nao', label: 'Deixar para outra hora' }]);
+      if (accept === 'sim' && advanceLocalMission(c, mission, undefined)) save();
+    } else if (step === 'cozinha' && advanceLocalMission(c, mission, step)) {
+      save();
+      await say(teuchi, ['Cebolinha fresca. Ótimo! Deixei a tigela bem amarrada. Leve para Iruka na Rua da Academia.']);
+    } else if (step === 'relato' && advanceLocalMission(c, mission, step)) {
+      save();
+      await say(teuchi, ['Ainda bem que ele parou para comer. Na próxima vez, a sua tigela fica por minha conta. Use a cortesia aqui no balcão.']);
+    }
+    return;
+  }
+  if (choice === 'cortesia') {
+    if (!useIchirakuCourtesy(c)) return;
+  } else if (choice === 'sim') {
+    if (c.ryo < 30) { await say(teuchi, ['Hmm, faltou um pouco. Fica para a próxima.']); return; }
+    c.ryo -= 30;
+  } else return;
   const v = maxVitals(c.stats);
-  c.stamina = v.stamina; c.hp = Math.min(v.hp, c.hp + 15);
+  c.stamina = v.stamina;
+  c.hp = Math.min(v.hp, c.hp + 15);
   const naruto = npcs.find((n) => n.id === 'naruto');
-  if (naruto) { bond(c, 'naruto', { amizade: 5 }, 'Jantou comigo no Ichiraku.'); await say({ name: 'Naruto', actor: naruto.actor }, ['Você também gosta do Ichiraku?! Sabia que a gente ia se dar bem!']); }
-  else await say(teuchi, ['Aqui está! Caldo quente para quem treinou o dia todo.']);
+  if (naruto) bond(c, 'naruto', { amizade: 5 }, 'Jantou comigo no Ichiraku.');
+  save();
+  if (naruto) await say({ name: 'Naruto', actor: naruto.actor }, ['Você também gosta do Ichiraku?! Sabia que a gente ia se dar bem!']);
+  else await say(teuchi, [service === 'evacuacao' ? 'Tome devagar. Vou manter o caldo quente até o pessoal voltar.' : 'Aqui está! Caldo quente para quem treinou o dia todo.']);
 }
 
 function advanceToAfternoon() {
@@ -2806,7 +3522,7 @@ async function home() {
 
 async function endDay() {
   if (!c) return;
-  for (const e of dueEvents(c, 'night')) {
+  for (const e of eventsForPhase(c, 'night')) {
     const p = e.prompt?.(c);
     const choice = p ? await say({ name: p.speaker, actor: p.role ? actorFor(p.role) : undefined }, p.lines, p.choices) : undefined;
     const news = resolveEvent(c, e, choice);
@@ -2819,11 +3535,11 @@ async function endDay() {
   sleep(c);
   c.ryo += c.day % 7 === 1 ? 50 : 0;
   addLog(c, `Dia ${c.day} começou.`);
-  enterMap('rua', 117, 437, 'up', false);
+  enterMap('rua', HOME_SPOT.x, HOME_SPOT.y, 'up', false);
   $('fade').classList.remove('on');
   busy = false;
   const news: string[] = [];
-  for (const e of dueEvents(c, 'dawn')) { const n = resolveEvent(c, e); if (n) news.push(n); }
+  for (const e of eventsForPhase(c, 'dawn')) { const n = resolveEvent(c, e); if (n) news.push(n); }
   placeNpcs();
   save();
   refresh();
@@ -2962,6 +3678,27 @@ function paint() {
     actors.push({ y, draw: () => drawActor(g, x + offset, y, actor, dir, frame) });
   };
   for (const spot of spots) actors.push({ y: spot.y, draw: () => drawMissionSpot(spot) });
+  for (const spot of serviceSpots()) {
+    actors.push({ y: spot.y, draw: () => drawMissionSpot(spot) });
+    const post = reliefPost(c);
+    if (post?.restocked) actors.push({ y: spot.y + 2, draw: () => drawSupply(g, spot.x + 16, spot.y + 2, 'fardo-2') });
+    if (post && post.state !== 'fechado') drawAt(
+      illustratedActor(post.shizune ? 'shizune' : 'moradora-academia'), spot.x - 12, spot.y - 4,
+    );
+  }
+  if (c.map === 'hospital' && hospital(c).state === 'aberto') {
+    drawAt(KAEDE.actor, HOSPITAL_DESK.x, 151);
+    if (firstCare(c) === 'observacao' || firstCare(c) === 'pratica') {
+      drawAt(illustratedActor('morador-academia'), HOSPITAL_PATIENT.x, HOSPITAL_PATIENT.y);
+    }
+  }
+  if (c.map === 'torre') {
+    drawAt(TOWER_RECEPTIONIST.actor, TOWER_RECEPTION.x, 163);
+    drawAt(TOWER_CLERK.actor, TOWER_DESK.x, 163);
+    drawAt(TOWER_SENTRY.actor, TOWER_GUARD.x, TOWER_GUARD.y);
+    const hokage = hokageSpeaker(c);
+    if (hokage) drawAt(hokage.actor, HOKAGE_SEAT.x, HOKAGE_SEAT.y);
+  }
   if (c.map === 'ondas') {
     for (const { id, x, y } of spots) {
       const actor = WAVES_ACTORS[id];
@@ -3149,11 +3886,17 @@ function isChapterActor(camp: Campaign, id: string) {
 }
 
 // ——— Seta de objetivo ———
-const EXIT_TO: Partial<Record<MapId, { x: number; y: number }>> = { campo: { x: 622, y: 240 }, sala: { x: 240, y: 262 } };
+const EXIT_TO: Partial<Record<MapId, { x: number; y: number }>> = {
+  campo: { x: 622, y: 240 }, sala: { x: 240, y: 262 }, torre: { x: TOWER_ENTRY.x, y: TOWER_EXIT.y }, hospital: { x: HOSPITAL_ENTRY.x, y: HOSPITAL_EXIT.y },
+};
 
 function questLocation(): MapGoal | null {
-  if (!c || missionDeferred(c)) return null;
+  if (!c || missionDeferred(c) || assignmentPaused(c)) return null;
   if (valleyReportPending(c)) return { map: 'rua', ...VALE_REPORT, lift: 47 };
+  if (c.map === 'torre') {
+    const desk = towerMissionDesk(c);
+    if (desk.kind === 'ativa' && desk.reportReady) return { map: 'torre', ...TOWER_DESK, lift: 25 };
+  }
   const chapter = classicChapter(c);
   if (chapter) {
     if (chapter.area === c.map || chapter.area === 'rua') {
@@ -3169,7 +3912,7 @@ function questLocation(): MapGoal | null {
       const lift = stop?.id.startsWith('invasao-grupo-') ? 44 : stop && isChapterActor(c, stop.id) ? 47 : 17;
       return { map: chapter.area, x: stop?.x ?? chapter.x, y: stop?.y ?? chapter.y, lift };
     }
-    return { map: 'rua', x: 458, y: 222, lift: 50 };
+    return { ...IRUKA_POST, lift: 50 };
   }
   if (c.flags['classico-final']) return null;
   let goal: MapGoal | null = null;
@@ -3183,10 +3926,11 @@ function questLocation(): MapGoal | null {
       if (trip === 'acampamento') goal = { map: 'estrada', ...ROAD_CAMP, lift: 16 };
     } else if (trip !== 'pausa') goal = { map: 'rua', ...TAZUNA_SPOT, lift: 50 };
   } else if (stage === 'suprimentos') {
-    const spot = SUPPLIES.find(({ id }) => !c!.flags[id]);
+    const spot = pendingSupplies(c)[0];
     if (spot) {
       const ally = teamMembers(c)[SUPPLIES.indexOf(spot)];
-      goal = { map: 'campo', x: spot.x + (ally ? 23 : 0), y: spot.y - (ally ? 3 : 0), lift: ally ? 44 : 13 };
+      const withAlly = ally && c.npcs[ally]?.alive;
+      goal = { map: 'campo', x: spot.x + (withAlly ? 23 : 0), y: spot.y - (withAlly ? 3 : 0), lift: withAlly ? 44 : 13 };
     }
   } else if (stage === 'busca') {
     if (c.flags['tora-rastro']) goal = { map: 'campo', ...toraSpot(c), lift: 15 };
@@ -3260,13 +4004,13 @@ function drawQuestArrow() {
 }
 
 // ——— Capa animada (mesmo canvas, atrás das telas de menu) ———
-const coverCast = Object.entries(DAY1).map(([id, s2]) => ({ id, ...s2 }));
+const coverCast = Object.entries(FIRST_MORNING).flatMap(([id, spot]) => spot ? [{ id, ...spot }] : []);
 function paintCover() {
   const m = maps.rua;
   const span = Math.max(0, m.w - cv.width);
   const x = calm.matches ? span * 0.45 : span * (0.5 + Math.sin(clock * 0.06) * 0.42);
   const y = Math.max(0, Math.min(m.h - cv.height, 236 - cv.height * 0.6));
-  const actors = coverCast.map((n) => ({ y: n.y, draw: () => drawActor(g, n.x, n.y, { role: CHARACTERS[n.id].role }, n.dir, idlePose(clock, n.x * 0.017, calm.matches)) }));
+  const actors = coverCast.map((n) => ({ y: n.y, draw: () => drawActor(g, n.x, n.y, { role: CHARACTERS[n.id].role }, n.dir ?? 'down', idlePose(clock, n.x * 0.017, calm.matches)) }));
   paintWorld(g, m, { x, y }, cv.width, cv.height, actors, 0);
   g.setTransform(1, 0, 0, 1, 0, 0);
 }
@@ -3376,7 +4120,9 @@ function renderMenu() {
     if (c.rank !== 'Estudante da Academia') body.append(bandanaPicker(c));
     body.append(el('h3', '', 'Atributos'));
     const g3 = el('div', 'grid2');
-    for (const s of ACADEMY_STATS) {
+    const visibleStats: Stat[] = [...ACADEMY_STATS];
+    if (Object.hasOwn(c.jutsus, MEDICAL_PALM)) visibleStats.push('Ninjutsu médico');
+    for (const s of visibleStats) {
       const d = el('div');
       const drill = trainingFor(s);
       const bonus = effective[s] - c.stats[s];
@@ -3401,10 +4147,31 @@ function renderMenu() {
     }
   } else if (tab === 'relacoes') {
     const members = teamMembers(c);
-    for (const id of ['iruka', ...CLASSMATES, ...GUY_TEAM, ...new Set(['guy', ...(geninStage(c) ? [senseiId(c)] : [])])]) {
+    const mentor = geninStage(c) ? senseiId(c) : '';
+    const appointments = new Map(npcAgenda(c, lessonMode).map((appointment) => [appointment.id, appointment]));
+    for (const id of new Set(['iruka', ...CLASSMATES, ...GUY_TEAM, 'guy', ...(mentor ? [mentor] : [])])) {
       const n = c.npcs[id], d = CHARACTERS[id], card = el('div', 'card');
       card.append(row(d.name + (d.original ? ' (original)' : ''), bondLabel(n.bond)),
         el('p', 'muted', `Amizade ${n.bond.amizade} · Rivalidade ${n.bond.rivalidade} · Respeito ${n.bond.respeito} · Confiança ${n.bond.confianca}`));
+      if (n.alive && (n.talkedDay > 0 || members.includes(id) || id === mentor)) {
+        const appointment = appointments.get(id);
+        const place = appointment && c.seen.includes(appointment.map) ? maps[appointment.map].name : '';
+        const duty = appointment?.duty && place ? ` · ${dutyDescription(appointment.duty)}` : '';
+        card.append(row('Agora', place ? place + duty : 'Fora da rota conhecida'), row('Patente', n.rank));
+        const graduation = npcGraduationLabel(c, id);
+        if (graduation) card.append(row('Academia', graduation));
+        for (const activity of n.activityHistory?.slice(0, 2) ?? []) {
+          card.append(row(`Dia ${activity.day}`, npcActivityLabel(activity)));
+        }
+      }
+      if (n.sparring) {
+        const { wins, losses, submissions, last } = n.sparring;
+        const plural = (count: number, singular: string, other: string) => `${count} ${count === 1 ? singular : other}`;
+        const record = [plural(wins, 'vitória', 'vitórias'), plural(losses, 'derrota', 'derrotas')];
+        if (submissions) record.push(plural(submissions, 'rendição', 'rendições'));
+        card.append(row('Treinos entre vocês', record.join(' · ')),
+          row(`Último treino · Dia ${last.day}`, SPAR_RESULT_LABELS[last.result]));
+      }
       if (members.includes(id) && n.alive) {
         const affinity = supportAffinity(c, id);
         card.append(el('p', '', affinity
@@ -3415,6 +4182,7 @@ function renderMenu() {
       body.append(card);
     }
   } else if (tab === 'diario') {
+    body.append(row('Momento da campanha', WORLD_PHASE_LABELS[worldPhase(c)]));
     const stage = geninStage(c);
     const preferred = guyPreference(c);
     if (preferred && !stage) body.append(row('Preferência de equipe', `Time Guy · ${CHARACTERS[preferred].name}`));
@@ -3425,6 +4193,58 @@ function renderMenu() {
     }
     const offer = pendingMission(c);
     if (offer) body.append(row(MISSION_OFFERS[offer].name, missionDeferred(c) ? 'Adiada' : 'Disponível'));
+    const assignment = activeAssignment(c);
+    if (assignment) {
+      const paused = assignmentPaused(c);
+      const card = el('section', 'card');
+      const status = paused ? 'Pausada' : assignment.ready
+        ? assignment.mission.report ? 'Pronta para entregar ao sensei ou na Torre' : 'Pistas reunidas · Fale com o sensei'
+        : 'Em andamento';
+      card.append(row(assignment.mission.name, status));
+      for (const objective of assignment.objectives) card.append(row(objective.label, objective.done ? 'Conferido' : 'Pendente'));
+      const button = el('button', 'ghost', paused ? 'Retomar missão' : 'Pausar missão');
+      button.onclick = () => {
+        if (!c || !pauseAssignment(c, !paused)) return;
+        placeNpcs();
+        save();
+        refresh();
+        renderMenu();
+        body.querySelector<HTMLButtonElement>('section.card button')?.focus();
+      };
+      card.append(button);
+      body.append(card);
+    }
+    const mentoring = fieldMentoringProgress(c);
+    if (mentoring) body.append(row('Mentoria de taijutsu', mentoring));
+    const relief = reliefPost(c);
+    for (const mission of [ICHIRAKU_MISSION, bridgeShipment(c), RELIEF_RESUPPLY]) {
+      const state = localMissionState<string>(c, mission);
+      if (state === 'concluida') {
+        const courtesy = mission.key === ICHIRAKU_MISSION.key && ichirakuCourtesy(c);
+        body.append(row(mission.title, courtesy ? 'Concluída · Refeição de cortesia disponível' : 'Concluída'));
+      } else if (state) {
+        const step = mission.steps.find(({ id }) => id === state);
+        const waiting = mission.key === RELIEF_RESUPPLY.key && state === 'posto' && relief?.state === 'fechado';
+        if (step) body.append(row(mission.title, localMissionsSuspended(c, mission) ? 'Aguardando a situação em Konoha se estabilizar'
+          : waiting ? 'O posto está fechado. Volte pela manhã com a caixa de curativos.' : step.label));
+      }
+    }
+    if (c.seen.includes('torre') || c.map === 'rua') body.append(row(TOWER_DOOR.label, TOWER_ADMINISTRATION_LABELS[towerAdministration(c)]));
+    if (relief) body.append(row(RELIEF_POST.label, reliefPostLabel(relief)));
+    const ward = hospital(c);
+    if (c.seen.includes('hospital') || c.map === 'rua') {
+      const status = ward.state === 'reservado' ? 'Ala reservada para a emergência'
+        : ward.state === 'fechado' ? 'Fechado · Abre pela manhã'
+          : villageCareUsed(c) ? 'Atendimento gratuito de hoje já registrado'
+            : ward.extended ? 'Aberto · Plantão também à noite' : 'Aberto · Manhã e tarde';
+      body.append(row(HOSPITAL_DOOR.label, status));
+    }
+    const firstCareStep = firstCare(c);
+    if (firstCareStep) body.append(row(FIRST_CARE_TITLE, firstCareLabel(firstCareStep)));
+    const course = medicalCourseLabel(c);
+    if (course) body.append(row(MEDICAL_COURSE, course));
+    const legacy = legacyLabel(c);
+    if (legacy) body.append(row(LEGACY_TITLE, memorialOpen(c) ? legacy : 'Retome no Campo de Treino quando Konoha estiver segura'));
     const evacuation = invasionRoute(c);
     if (evacuation) {
       body.append(row('Evacuação de Konoha', `${evacuationCount(c)}/${GROUP_IDS.length} · ${INVASION_ROUTES[evacuation].label}`));
@@ -3483,7 +4303,8 @@ function renderMenu() {
     for (const l of c.log.slice(0, 60)) ol.append(el('li', '', `Dia ${l.day} · ${l.text}`));
     body.append(ol);
   } else if (tab === 'calendario') {
-    body.append(row('Hoje', `Dia ${c.day} · ${WEEKDAYS[(c.day - 1) % 7]} · ${PERIODS[c.period]}`));
+    body.append(row('Hoje', `Dia ${c.day} · ${WEEKDAYS[(c.day - 1) % 7]} · ${PERIODS[c.period]}`),
+      row('Momento da campanha', WORLD_PHASE_LABELS[worldPhase(c)]));
     if (c.rank !== 'Estudante da Academia' && c.period === 0) {
       const afternoon = el('button', 'ghost', 'Avançar para a tarde') as HTMLButtonElement;
       afternoon.onclick = () => { if (advanceToAfternoon()) $<HTMLDialogElement>('menu').close(); };
@@ -3495,6 +4316,9 @@ function renderMenu() {
     for (const l of LESSONS) body.append(row(`Dia ${l.day} · ${l.title}`, c.lessonsDone.includes(l.day) ? 'feita' : l.day < c.day ? 'perdida' : 'a fazer'));
     const ex = c.flags['exame:player'];
     body.append(row(`Dia ${EXAM_DAY} · Exame de graduação`, ex === 'aprovado' ? 'aprovado' : ex === 'reprovado' ? `repescagem no dia ${retakeDay(c)}` : 'a fazer'));
+    if (c.events['repescagem-colegas'] || (c.day <= CLASS_RETAKE_DAY && c.events['exame-colegas'] && eligibleClassRetakes(c).length)) {
+      body.append(row(`Dia ${CLASS_RETAKE_DAY} · Repescagem da turma`, c.events['repescagem-colegas'] ? 'Encerrada' : 'Agendada'));
+    }
   } else if (tab === 'itens') {
     body.append(row('Ryō', String(c.ryo)));
     if (Object.keys(GEAR).some((id) => c!.inventory[id])) body.append(el('h3', '', 'Equipamento ativo'));
@@ -3521,7 +4345,7 @@ function renderMenu() {
     }
   } else if (tab === 'mapa') {
     renderMapAtlas(body, {
-      maps, player: c, objective: objective(c), goal: questLocation(), missionSpots,
+      maps, player: c, objective: objective(c), goal: questLocation(), missionSpots, serviceSpots,
       paint: (g, area) => paintWorld(g, area, { x: 0, y: 0 }, area.w, area.h, [], 0, false),
     });
   } else if (tab === 'sistema') {

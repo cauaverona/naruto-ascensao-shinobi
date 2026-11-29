@@ -1,10 +1,16 @@
 // Rua da Academia: a cena de referência v0.2.2, agora como mapa jogável da campanha.
 import { ctx, leaf, makeRandom, offscreen, ovalpx, poly, px, tiles, treeArt, loadImage, type G } from '../gfx';
 import { MapBuilder, type GameMap } from './types';
+import { TOWER_DOOR, TOWER_WALL } from '../../data/hokage-tower';
+import towerSrc from '../../assets/hokage-tower.png';
+import hospitalSrc from '../../assets/konoha-hospital.png';
+import { HOSPITAL_DOOR, HOSPITAL_WALL } from '../../data/hospital';
 import academySrc from '../../assets/academy.png';
 import treeASrc from '../../assets/tree-a.png';
 import treeBSrc from '../../assets/tree-b.png';
 import ramenSrc from '../../assets/ramen.png';
+import homeSrc from '../../assets/protagonist-home.png';
+import { HOME_SPOT } from '../../state/campaign';
 
 const WW = 896, HH = 512;
 
@@ -97,14 +103,35 @@ export function buildStreet(): GameMap {
   const market = houseArt(108, 79, slate, true);
   mb.item(145, 203, market); mb.wall(96, 161, 98, 42);
   mb.item(760, 198, houseArt(93, 66, red)); mb.wall(720, 157, 80, 42);
-  for (let x = 0; x < WW; x += 41) addTree(x + 18, 506 + Math.floor(r() * 6), Math.floor(r() * 3));
-  for (const [x, y, k] of [[300, 470, 1], [520, 476, 0], [640, 466, 2], [880, 470, 1], [230, 492, 0]]) addTree(x, y, k);
-  for (const [x, y, k] of [[29, 191, 0], [69, 203, 2], [233, 195, 1], [291, 196, 0], [612, 192, 1], [671, 199, 0], [840, 205, 1], [37, 352, 1], [166, 341, 0], [286, 344, 1], [607, 345, 1], [711, 356, 0], [826, 340, 2], [60, 387, 2], [341, 392, 0], [563, 398, 1]]) addTree(x, y, k);
+  for (let x = 0; x < WW; x += 41) addTree(x === 246 ? 319 : x + 18, 506 + Math.floor(r() * 6), Math.floor(r() * 3));
+  for (const [x, y, k] of [[349, 482, 1], [508, 505, 0], [701, 495, 2], [880, 470, 1], [230, 492, 0]]) addTree(x, y, k);
+  for (const [x, y, k] of [[29, 191, 0], [69, 203, 2], [233, 195, 1], [291, 196, 0], [612, 192, 1], [671, 199, 0], [840, 205, 1], [37, 352, 1], [166, 341, 0], [286, 344, 1], [724, 316, 1], [711, 356, 0], [826, 340, 2], [60, 387, 2], [365, 373, 0], [519, 376, 1]]) addTree(x, y, k);
   for (const [x, y, w] of [[212, 205, 116], [575, 205, 119], [17, 309, 135], [234, 309, 100], [565, 309, 129], [763, 308, 114]]) fence(x, y, w, y === 205 ? 'stone' : 'wood');
   for (const [x, y] of [[326, 211], [572, 211], [187, 207], [700, 215]]) lamp(x, y);
   for (const [x, y] of [[214, 197], [289, 198], [586, 197], [642, 197], [230, 304], [580, 302]]) garden(x, y, 36, 5);
-  mb.item(117, 429, houseArt(120, 89, red)); mb.wall(65, 367, 104, 61);
-  mb.item(763, 434, houseArt(143, 94, slate)); mb.wall(699, 366, 130, 67);
+  mb.wall(HOME_SPOT.x - 52, 367, 104, 61);
+  ovalpx(gd, HOME_SPOT.x, 430, 47, 4, '#838564');
+  for (let x = 112; x < 256; x += 16) {
+    gd.drawImage(T.stone[(x / 16 + 2) % 8], x, 440);
+  }
+  gd.drawImage(T.stone[3], 104, 424);
+  gd.drawImage(T.stone[5], 120, 424);
+  garden(80, 434, 22, 6);
+  garden(144, 433, 18, 6);
+  lights.push({ x: 87, y: 404, r: 35 }, { x: 132, y: 403, r: 32 });
+  mb.item(807, 434, houseArt(143, 94, slate)); mb.wall(742, 366, 130, 67);
+  // O caminho de pedra liga a praça à entrada sul da Torre.
+  for (let x = 480; x < 672; x += 16) {
+    gd.drawImage(T.stone[(x / 16) % 8], x, 439);
+    if (x >= 560) gd.drawImage(T.stone[(x / 16 + 3) % 8], x, 423);
+  }
+  for (const x of [574, 666]) lights.push({ x, y: 398, r: 55 });
+  mb.walls.push(TOWER_WALL, HOSPITAL_WALL);
+  for (let x = 256; x < 416; x += 16) {
+    gd.drawImage(T.stone[(x / 16 + 1) % 8], x, 440);
+    if (x <= 288) gd.drawImage(T.stone[(x / 16 + 5) % 8], x, 424);
+  }
+  for (const x of [240, 296]) lights.push({ x, y: 405, r: 34 });
   // Corpo da Academia é sólido; o patamar diante da porta é caminhável.
   mb.wall(330, 89, 238, 94); mb.wall(331, 181, 87, 14); mb.wall(483, 181, 85, 14);
   px(gd, 330, 191, 238, 6, '#948b6f'); px(gd, 416, 194, 69, 6, '#cab48d'); px(gd, 418, 195, 65, 1, '#e9cfa0');
@@ -127,12 +154,18 @@ export function buildStreet(): GameMap {
   return {
     id: 'rua', name: 'Rua da Academia', region: 'Konohagakure · País do Fogo', w: WW, h: HH, ground,
     things: mb.things, walls: mb.walls, bounds: { x: 18, y: 172, w: WW - 36, h: HH - 181 }, lights,
-    extra: [{ img: loadImage(academySrc), x: 320, y: 54, depth: 193 }],
+    extra: [
+      { img: loadImage(academySrc), x: 320, y: 54, depth: 193 },
+      { img: loadImage(homeSrc), x: HOME_SPOT.x - 60, y: 340, depth: 429 },
+      { img: loadImage(towerSrc), x: TOWER_DOOR.x - 119, y: 267, depth: 430 },
+      { img: loadImage(hospitalSrc), x: HOSPITAL_DOOR.x - 90, y: 325, depth: 431 },
+    ],
     spots: [
       { id: 'academia', x: 450, y: 192, r: 20, label: 'Academia Ninja' },
       { id: 'quadro', x: 308, y: 216, r: 18, label: 'Quadro de avisos' },
       { id: 'ichiraku', x: 145, y: 214, r: 22, label: 'Ichiraku Ramen' },
-      { id: 'casa', x: 117, y: 436, r: 16, label: 'Sua casa' },
+      { id: 'casa', ...HOME_SPOT, r: 16, label: 'Sua casa' },
+      TOWER_DOOR, HOSPITAL_DOOR,
     ],
     exits: [{ rect: { x: 0, y: 208, w: 26, h: 80 }, to: 'campo', arrive: { x: 596, y: 240, dir: 'left' }, label: 'Campo de Treino' }],
     ambient: (g: G, t: number, calm: boolean) => {

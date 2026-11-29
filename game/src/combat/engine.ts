@@ -77,6 +77,7 @@ export type Ev =
   | { t: 'fail'; who: number; jutsu: string }
   | { t: 'chill' | 'disrupt'; who: number }
   | { t: 'focus'; who: number; amount: number }
+  | { t: 'recover'; who: number; amount: number }
   | { t: 'defend'; who: number }
   | { t: 'counter'; who: number; amount: number }
   | { t: 'text'; text: string }
@@ -111,6 +112,11 @@ export function startBattle(a: Fighter, b: Fighter, seed: number, distance: Zone
 export const STAMINA_COST: Record<string, number> = { taijutsu: 4, kunai: 2, shuriken: 2, advance: 2, retreat: 2, defend: 0, focus: 0, jutsu: 0, yield: 0 };
 
 /** Ações válidas no estado atual (usado pela interface e pela IA). */
+function recoveryUnavailable(me: Fighter, id: string) {
+  if (me.used[id]) return 'Já usada neste duelo';
+  if (me.hp >= me.hpMax) return 'PV cheios';
+}
+
 export function available(b: Battle, side: 0 | 1): { action: Action; ok: boolean; why?: string }[] {
   const me = b.fighters[side];
   const out: { action: Action; ok: boolean; why?: string }[] = [];
@@ -126,8 +132,9 @@ export function available(b: Battle, side: 0 | 1): { action: Action; ok: boolean
     if (!j || !['academia', 'classico'].includes(j.era)) continue;
     const active = (j.effect === 'substitution' && me.status.substitution) || (j.effect === 'disguise' && me.status.disguised);
     const inRange = b.distance >= j.range[0] && b.distance <= j.range[1];
-    out.push({ action: { type: 'jutsu', id }, ok: me.chakra >= j.chakraCost && !active && inRange,
-      why: active ? 'Já está ativo' : !inRange ? 'Fora do alcance' : 'Chakra insuficiente' });
+    const recoveryBlocked = j.effect === 'recovery' ? recoveryUnavailable(me, id) : undefined;
+    out.push({ action: { type: 'jutsu', id }, ok: me.chakra >= j.chakraCost && !active && inRange && !recoveryBlocked,
+      why: recoveryBlocked ?? (active ? 'Já está ativo' : !inRange ? 'Fora do alcance' : 'Chakra insuficiente') });
   }
   return out;
 }
@@ -277,10 +284,18 @@ function castJutsu(b: Battle, side: 0 | 1, id: string, rng: Rng, ev: Ev[]) {
     ev.push({ t: 'text', text: `${j.name} está fora de alcance.` });
     return;
   }
+  if (j.effect === 'recovery' && recoveryUnavailable(me, id)) return;
   me.chakra -= j.chakraCost;
   me.used[id] = (me.used[id] ?? 0) + 1;
   ev.push({ t: 'seals', who: side });
   b.lastPublic[side] = 'seals';
+  if (j.effect === 'recovery') {
+    const capacity = 8 + Math.floor(mastery / 15) + Math.floor(me.stats['Ninjutsu médico'] / 2);
+    const amount = Math.min(me.hpMax - me.hp, capacity, 18);
+    me.hp += amount;
+    ev.push({ t: 'recover', who: side, amount });
+    return;
+  }
   if (!rng.chance(castChance(mastery, me.stats['Controle de chakra'], j.rank))) {
     ev.push({ t: 'fail', who: side, jutsu: id });
     return;

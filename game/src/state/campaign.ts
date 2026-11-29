@@ -10,7 +10,7 @@ import { Rng } from '../core/rng';
 export const SCHEMA = 3;
 /** Porta de casa, na casa vermelha do sul da Rua da Academia. */
 export const HOME_SPOT = { x: 117, y: 437 };
-export const GAME_VERSION = '0.5.13';
+export const GAME_VERSION = '0.5.34';
 
 export interface Profile extends Look {
   name: string; sex: string; village: string; clan: string; element: string;
@@ -30,14 +30,38 @@ export interface Settings {
 
 export interface Bond { amizade: number; rivalidade: number; respeito: number; confianca: number }
 
+export const NPC_ACTIVITY_KINDS = ['treino', 'missao', 'evacuacao', 'reparos'] as const;
+export const NPC_HISTORY_LIMIT = 4;
+export type NpcActivityKind = (typeof NPC_ACTIVITY_KINDS)[number];
+
+export interface NpcActivity {
+  day: number;
+  kind: NpcActivityKind;
+  focus?: { stat: Stat; gain: number };
+}
+
+export const SPAR_RESULTS = ['vitoria', 'derrota', 'rendicao'] as const;
+export type SparResult = (typeof SPAR_RESULTS)[number];
+export const SPAR_FOCI = ['Taijutsu', 'Resistência', 'Velocidade', 'Bukijutsu', 'Percepção'] as const;
+export type SparFocus = (typeof SPAR_FOCI)[number];
+
+export interface SparringRecord {
+  wins: number;
+  losses: number;
+  submissions: number;
+  last: { day: number; result: SparResult; focus: SparFocus; reviewed: boolean };
+}
+
 export interface NpcState {
   stats: StatBlock;
   jutsus: Record<string, number>;
   bond: Bond;
   /** Memórias de acontecimentos relevantes com o jogador ou com o mundo. */
   memory: string[];
+  activityHistory?: NpcActivity[];
   talkedDay: number;
   sparredDay: number;
+  sparring?: SparringRecord;
   alive: boolean;
   rank: Rank | 'Civil';
 }

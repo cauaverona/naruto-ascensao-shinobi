@@ -183,6 +183,7 @@ export function chooseAction(b: Battle, side: 0 | 1, rng: Rng): Action {
         if (action.id === 'kawarimi') s = 0.15 + p.cunning * 0.7 * m + (hpRatio < 0.5 ? 0.35 : 0) + (b.lastPublic[foe.side] === 'attack' ? 0.15 : 0);
         else if (action.id === 'bunshin' || action.id === 'kage-bunshin') s = me.status.clones > 0 ? -1 : 0.1 + p.cunning * 0.6 * m + (foe.knowledge.includes('bunshin') ? -0.2 : 0);
         else if (action.id === 'gokakyu') s = 0.6 + p.aggression * 0.45 + m * 0.4;
+        else if (me.id === 'neji' && action.id === 'juken-inicial') s = 1.45 + m * 0.7;
         else if (action.id === 'henge') s = 0.05 + p.cunning * 0.45 * m;
         break;
       }

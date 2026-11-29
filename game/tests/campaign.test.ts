@@ -1,24 +1,48 @@
 import { describe, it, expect } from 'vitest';
 import { newCampaign, type Campaign, type Profile } from '../src/state/campaign';
 import { deleteSlot, decode, importSlot, readSlot, writeSlot, memoryStore, slotKey, LAST_SLOT_KEY } from '../src/state/save';
-import { academyMorning, dueEvents, extraTrainingLeft, resolveEvent, retakeDay, sleep, startAfternoon, spendAction, spendExtraTraining, WORLD_EVENTS } from '../src/systems/world';
+import { academyMorning, CLASS_RETAKE_DAY, dueEvents, eventsForPhase, extraTrainingLeft, npcGraduationLabel, resolveEvent, retakeDay, sleep, startAfternoon, spendAction, spendExtraTraining, WORLD_EVENTS } from '../src/systems/world';
 import { train, statCost, applyTraining, learn } from '../src/systems/progression';
 import { PATROL_POSTS, SEAL_CLUES } from '../src/data/genin-assignments';
 import { EXAM_DAY, graduationGrade } from '../src/data/academy';
 import { ACADEMY_STATS, combatPower, maxVitals } from '../src/data/stats';
-import { HYOTON } from '../src/data/jutsus';
+import { HYOTON, MEDICAL_PALM } from '../src/data/jutsus';
 import { trainingFor } from '../src/data/training';
 import { awakenHyoton, awakenOcular, ocularTrial, yukiTrial } from '../src/systems/heritage';
 import { CHAPTERS } from '../src/data/classic';
+import { GROUP_IDS } from '../src/data/invasion';
 import { FOREST_AMBUSH, ITACHI_ENCOUNTER, SOUND_FOUR, TSUNADE_CONTACTS } from '../src/data/classic-encounters';
 import { onForestFloor } from '../src/data/forest-map';
 import { onSunaFloor } from '../src/data/sand-frontier-map';
 import { onValleyFloor, VALLEY_ENTRY, VALLEY_MAP_FLAG, VALLEY_SASUKE } from '../src/data/valley-map';
 import { canReconcile, classicChapter, recordForestAmbush, resolveChapter } from '../src/systems/classic';
+import { followsRoutine, ichirakuService, worldPhase } from '../src/systems/narrative';
+import { fileTowerAssignmentReport, towerAdministration, towerFieldArchive, towerMissionDesk } from '../src/systems/hokage-tower';
+import { TOWER_ENTRY } from '../src/data/hokage-tower';
+import { MEMORIAL_GUIDE, MEMORIAL_VISITOR } from '../src/data/memorial';
+import { finishLegacy, legacyStage, memorialOpen, memorialRecords, readLegacyStone, recordLegacyPractice, startLegacy } from '../src/systems/memorial';
+import { HOSPITAL_ENTRY } from '../src/data/hospital';
+import {
+  canStartFirstCare, enrollMedicalCourse, finishFirstCare, firstCare, hearHospitalPatient, hospital, hospitalCare, medicalCourse,
+  receiveHospitalCare, recordHospitalPractice, recordMedicalCalibration, recordMedicalExam, startFirstCare,
+} from '../src/systems/hospital';
+import { npcAgenda, recordTeamDeployment } from '../src/systems/npc-agenda';
+import { deliverReliefSupplies, receiveReliefTreatment, reliefPost, reliefTreatment } from '../src/systems/relief-post';
+import { advanceNpcDay, npcTechniques } from '../src/systems/npc-progression';
+import { finishSparringReview, friendlyBattleResult, recordSparring, sparringReview } from '../src/systems/sparring';
+import { chooseAction } from '../src/combat/ai';
+import { makeFighter, startBattle } from '../src/combat/engine';
+import { Rng } from '../src/core/rng';
+import { completeFieldDrill, fieldDrill } from '../src/systems/field-mentoring';
+import { talk } from '../src/content/dialogue';
+import {
+  advanceLocalMission, bridgeShipment, canAdvanceLocalMission, ICHIRAKU_MISSION, ichirakuCourtesy,
+  localMissionState, localMissionsSuspended, RELIEF_RESUPPLY, useIchirakuCourtesy,
+} from '../src/systems/local-missions';
 import { completeForestRoute, findSpareScroll, forestExamSpots, forestRoute, forestScrollStatus, gradeWrittenExam, writtenExam, writtenPassed } from '../src/systems/chunin';
 import { guyPreference, requestGuyTeam } from '../src/systems/team-guy';
 import { ToraGame } from '../src/scenes/tora';
-import { GUY_TEAM, CLASSMATES } from '../src/data/characters';
+import { CHARACTERS, GUY_TEAM, CLASSMATES } from '../src/data/characters';
 import { answerConversation, conversation } from '../src/content/conversations';
 import { supportAffinity } from '../src/systems/genin';
 import { departForWaves, followRoadTracks, pendingWaveStops, reachRoadCamp, recordWaveStop, wavesStage } from '../src/systems/waves';
@@ -32,8 +56,8 @@ import { RESCUE_BRIEFING, RESCUE_EXIT, RESCUE_PATHS, chooseRescueRoute, confirmR
 import { VALE_LOOKOUT, VALE_REST, recordValleyDuel, restAtValley, turnInValleyReport,
   valleyEnding, valleyReportPending, valleySpots, visitValleyLookout } from '../src/systems/valley';
 import {
-  acceptMission, beginGenin, checkPatrolPost, collectSupply, combatStats, deferMission, finishGenin, geninStage,
-  missionDeferred, MISSION_OFFERS, pendingMission, type MissionOffer,
+  acceptMission, activeAssignment, assignmentPaused, beginGenin, checkPatrolPost, collectSupply, combatStats, deferMission, finishGenin, geninStage,
+  missionDeferred, MISSION_OFFERS, pauseAssignment, pendingMission, pendingSupplies, type MissionOffer,
   recordSealClue, reportPatrol, rescueTora, resolveBells, sealCase, senseiId, setToraPlan, settlePatrolDuel,
   solveSealCase, SUPPLIES, teamMembers, toraRoute, toraTactic, turnInSupplies, turnInTora,
 } from '../src/systems/genin';
@@ -84,6 +108,506 @@ describe('Arcos do Clássico', () => {
     Object.assign(c.flags, { 'academia-concluida': true, 'patrulha-concluida': true, 'genin-etapa': 'concluida', 'ondas-acampamento': true });
     return c;
   };
+  it('usa os capítulos da campanha para mudar o gabinete da Torre mesmo em saves antigos', () => {
+    const c = afterCamp();
+    c.version = '0.5.24';
+    const setChapter = (id: string) => { c.flags['classico-capitulo'] = CHAPTERS.findIndex(chapter => chapter.id === id); };
+    setChapter('inscricao');
+    expect(towerAdministration(decode(JSON.stringify(c)))).toBe('hiruzen');
+    setChapter('invasao');
+    expect(towerAdministration(c)).toBe('emergencia');
+    expect(towerMissionDesk(c)).toEqual({ kind: 'emergencia' });
+    setChapter('gaara');
+    expect(towerAdministration(c)).toBe('interino');
+    setChapter('tsunade');
+    expect(towerAdministration(c)).toBe('interino');
+    c.flags['classico-tsunade'] = 'relatorio';
+    setChapter('akatsuki');
+    expect(towerAdministration(decode(JSON.stringify(c)))).toBe('tsunade');
+    c.flags['classico-final'] = 'partiu';
+    expect(towerAdministration(c)).toBe('tsunade');
+  });
+
+  it('mantém a ordem da equipe e sua pausa após salvar dentro da Torre', () => {
+    const c = fresh();
+    expect(towerMissionDesk(c)).toEqual({ kind: 'academia' });
+    c.rank = 'Genin';
+    c.flags['academia-concluida'] = true;
+    c.flags['genin-etapa'] = 'sinos';
+    expect(towerMissionDesk(c)).toEqual({ kind: 'equipe' });
+    expect(resolveBells(c, 0.6, true)).toBe(true);
+    expect(towerMissionDesk(c)).toMatchObject({ kind: 'oferta', offer: 'suprimentos-ordem' });
+    expect(acceptMission(c, 'suprimentos-ordem')).toBe(true);
+    expect(collectSupply(c, SUPPLIES[0].id)).toBe(true);
+    expect(pauseAssignment(c, true)).toBe(true);
+    Object.assign(c, { map: 'torre', ...TOWER_ENTRY });
+    const restored = decode(JSON.stringify(c));
+    expect(restored).toMatchObject({ map: 'torre', ...TOWER_ENTRY });
+    expect(towerMissionDesk(restored)).toMatchObject({ kind: 'ativa', paused: true });
+    expect(pauseAssignment(restored, false)).toBe(true);
+    expect(activeAssignment(restored)?.objectives[0].done).toBe(true);
+    expect(pendingSupplies(restored)).toHaveLength(2);
+    expect(towerMissionDesk(restored)).toMatchObject({ kind: 'ativa', paused: false });
+  });
+
+  it.each([
+    ['entrega', 'suprimentos-ordem', 'tora-ordem', turnInSupplies, 80],
+    ['retorno', 'tora-ordem', 'selo-ordem', turnInTora, 110],
+    ['patrulha-relato', 'patrulha-ordem', 'ondas', reportPatrol, 150],
+  ] as const)('entrega a etapa %s na Torre com os mesmos efeitos do sensei uma só vez', (stage, offer, next, turnIn, reward) => {
+    const c = fresh();
+    c.rank = 'Genin';
+    c.day = 12;
+    c.flags['academia-concluida'] = true;
+    c.flags['genin-etapa'] = stage;
+    c.flags.equipe = 'sasuke,sakura';
+    const sensei = decode(JSON.stringify(c));
+    expect(fileTowerAssignmentReport(c, offer)).toBe(false);
+    expect(turnIn(sensei)).toBe(true);
+    c.map = 'torre';
+    expect(pauseAssignment(c, true)).toBe(true);
+    expect(towerMissionDesk(c)).toMatchObject({ kind: 'ativa', reportReady: false });
+    expect(fileTowerAssignmentReport(c, offer)).toBe(false);
+    expect(pauseAssignment(c, false)).toBe(true);
+    expect(towerMissionDesk(c)).toMatchObject({ kind: 'ativa', reportReady: true });
+    expect(fileTowerAssignmentReport(c, offer)).toBe(true);
+    expect(c.flags).toEqual(sensei.flags);
+    expect(geninStage(c)).toBe(next);
+    expect(c.ryo).toBe(120 + reward);
+    expect([c.xp, c.reputation, c.npcs.sasuke.bond]).toEqual([sensei.xp, sensei.reputation, sensei.npcs.sasuke.bond]);
+    c.log.length = 0;
+    const restored = decode(JSON.stringify(c));
+    expect(towerFieldArchive(restored).map(({ id, day }) => [id, day])).toContainEqual([offer, 12]);
+    expect(fileTowerAssignmentReport(restored, offer)).toBe(false);
+    expect(turnIn(restored)).toBe(false);
+    expect(restored.ryo).toBe(120 + reward);
+  });
+
+  it('mantém a investigação com o sensei e só arquiva eventos confirmados em saves antigos', () => {
+    const c = fresh();
+    c.rank = 'Genin';
+    c.flags['academia-concluida'] = true;
+    c.flags['genin-etapa'] = 'selo-pistas';
+    c.map = 'torre';
+    for (const { id } of SUPPLIES) c.flags[id] = true;
+    for (const { id } of SEAL_CLUES) expect(recordSealClue(c, id)).toBe(true);
+    expect(towerMissionDesk(c)).toMatchObject({ kind: 'ativa', reportReady: false });
+    expect(fileTowerAssignmentReport(c, 'selo-ordem')).toBe(false);
+    expect(towerFieldArchive(c).map(({ id, day }) => [id, day])).toEqual([['suprimentos-ordem', undefined]]);
+    c.flags['classico-invasao'] = 'defender';
+    c.flags['classico-final'] = 'conversou';
+    c.flags['vale-relato-pendente'] = true;
+    expect(towerFieldArchive(c).map(({ id }) => id)).toEqual(['suprimentos-ordem', 'evacuacao']);
+    c.map = 'rua';
+    expect(turnInValleyReport(c)).toBe(true);
+    expect(towerFieldArchive(decode(JSON.stringify(c))).map(({ id }) => id)).toEqual(['suprimentos-ordem', 'evacuacao', 'vale']);
+    expect(c.ryo).toBe(120);
+  });
+
+  it('identifica a fase dos 16 capítulos e conserva o marco ao ler um save da v0.5.13', () => {
+    const phases = [
+      'ondas', 'ondas', 'ondas', 'exame', 'exame', 'exame', 'exame', 'exame',
+      'exame', 'exame', 'invasao', 'transicao', 'tsunade', 'retorno', 'fuga', 'vale',
+    ];
+    const c = afterCamp();
+    c.version = '0.5.13';
+    expect(phases).toHaveLength(CHAPTERS.length);
+    CHAPTERS.forEach((_, index) => {
+      c.flags['classico-capitulo'] = index;
+      const loaded = decode(JSON.stringify(c));
+      expect(worldPhase(loaded)).toBe(phases[index]);
+      expect(loaded.flags).toEqual(c.flags);
+    });
+  });
+
+  it('só muda a fase da Academia à escolta quando o jogador avança na história', () => {
+    const c = fresh();
+    c.day = 40;
+    c.xp = 5000;
+    c.flags['exame:player'] = 'reprovado';
+    expect(worldPhase(c)).toBe('academia');
+    c.rank = 'Genin';
+    c.flags['academia-concluida'] = true;
+    expect(worldPhase(c)).toBe('graduacao');
+    expect(beginGenin(c)).toBe(true);
+    expect(worldPhase(c)).toBe('graduacao');
+    c.flags['genin-etapa'] = 'suprimentos-ordem';
+    expect(deferMission(c, 'suprimentos-ordem')).toBe(true);
+    expect(worldPhase(c)).toBe('missoes');
+    Object.assign(c.flags, { 'patrulha-concluida': true, 'genin-etapa': 'concluida' });
+    expect(worldPhase(c)).toBe('missoes');
+    expect(departForWaves(c)).toBe(true);
+    expect(worldPhase(c)).toBe('ondas');
+  });
+
+  it('abre o Ichiraku pela manhã durante a evacuação e restaura o horário após o relato', () => {
+    const c = afterCamp();
+    c.flags['classico-capitulo'] = CHAPTERS.findIndex(chapter => chapter.id === 'invasao');
+    c.period = 0;
+    expect(ichirakuService(c)).toBe('preparo');
+    expect(chooseInvasionRoute(c, 'evacuar')).toBe(true);
+    expect(ichirakuService(decode(JSON.stringify(c)))).toBe('evacuacao');
+    expect(secureInvasionRoute(c, 'evacuar')).toBe(true);
+    for (const group of GROUP_IDS) {
+      expect(startEvacuation(c, group)).toBe(true);
+      expect(reachEvacuationCheckpoint(c, group)).toBe(true);
+      expect(rescueEvacuationGroup(c, group)).toBe(true);
+    }
+    expect(resolveChapter(c, 'invasao', 'evacuar')).toBe(true);
+    expect(worldPhase(c)).toBe('transicao');
+    expect(ichirakuService(c)).toBe('preparo');
+    c.period = 1;
+    expect(ichirakuService(c)).toBe('normal');
+  });
+
+  it('respeita a retirada e o destino dos personagens na rotina comum sem apagar seu histórico', () => {
+    const c = afterCamp();
+    c.flags.equipe = 'sasuke,sakura';
+    c.npcs.sasuke.bond.confianca = 20;
+    c.flags['classico-capitulo'] = CHAPTERS.findIndex(chapter => chapter.id === 'akatsuki');
+    expect(followsRoutine(c, 'naruto', 'rua', worldPhase(c))).toBe(false);
+    expect(followsRoutine(c, 'naruto', 'campo', worldPhase(c))).toBe(true);
+    expect(followsRoutine(c, 'sasuke', 'campo', worldPhase(c))).toBe(true);
+    c.flags['classico-capitulo'] = Number(c.flags['classico-capitulo']) + 1;
+    expect(followsRoutine(c, 'sasuke', 'campo', worldPhase(c))).toBe(false);
+    expect(followsRoutine(c, 'sasuke', 'rua', worldPhase(c))).toBe(false);
+    c.flags['resgate-equipe'] = true;
+    expect(worldPhase(c)).toBe('resgate');
+    c.flags['classico-capitulo'] = Number(c.flags['classico-capitulo']) + 1;
+    expect(worldPhase(c)).toBe('vale');
+    expect(followsRoutine(c, 'sasuke', 'vale', worldPhase(c))).toBe(false);
+    c.flags['classico-final'] = 'partiu';
+    expect(worldPhase(c)).toBe('posClassico');
+    expect(followsRoutine(c, 'sasuke', 'rua', worldPhase(c))).toBe(false);
+    expect(teamMembers(c)).toEqual(['sakura']);
+    c.flags['classico-final'] = 'resgate';
+    expect(followsRoutine(c, 'sasuke', 'rua', worldPhase(c))).toBe(true);
+    expect(teamMembers(c)).toEqual(['sasuke', 'sakura']);
+    expect(c.npcs.sasuke.alive).toBe(true);
+    expect(c.npcs.sasuke.bond.confianca).toBe(20);
+    c.npcs.sasuke.alive = false;
+    expect(followsRoutine(c, 'sasuke', 'rua', worldPhase(c))).toBe(false);
+  });
+
+  it('leva os membros da equipe ao posto da expedição e conserva a presença ao voltar à vila e recarregar', () => {
+    let c = afterCamp();
+    c.period = 1;
+    c.map = 'rua';
+    Object.assign(c.flags, { equipe: 'sasuke,sakura', sensei: 'kakashi', 'classico-capitulo': 1 });
+    const location = (id: string) => npcAgenda(c).find((entry) => entry.id === id)?.map;
+    expect(location('sasuke')).toBe('campo');
+    expect(location('sakura')).toBe('rua');
+    expect(recordTeamDeployment(c)).toBe(false);
+    c.map = 'ondas';
+    expect(recordTeamDeployment(c)).toBe(true);
+    expect(recordTeamDeployment(c)).toBe(false);
+    expect(location('sasuke')).toBe('ondas');
+    c.map = 'campo';
+    c = decode(JSON.stringify(c));
+    expect(location('sasuke')).toBe('ondas');
+    expect(location('kakashi')).toBe('ondas');
+    expect(location('iruka')).toBe('rua');
+    c.flags['classico-capitulo'] = 3;
+    expect(location('sasuke')).toBe('campo');
+    expect(location('kakashi')).toBe('campo');
+    c.npcs.sasuke.alive = false;
+    expect(location('sasuke')).toBeUndefined();
+  });
+
+  it('mantém os postos da evacuação à noite e muda as falas conforme os moradores chegam', () => {
+    const c = afterCamp();
+    c.period = 2;
+    c.flags['classico-capitulo'] = 10;
+    const station = (id: string) => npcAgenda(c).find((entry) => entry.id === id);
+    expect(station('sakura')).toBeUndefined();
+    expect(station('shikamaru')).toBeUndefined();
+    expect(chooseInvasionRoute(c, 'evacuar')).toBe(true);
+    expect(station('sakura')).toMatchObject({ map: 'rua', duty: 'evacuacao' });
+    expect(station('shikamaru')).toMatchObject({ map: 'rua', duty: 'evacuacao' });
+    expect(talk(c, 'sakura', station('sakura')?.duty).join(' ')).toContain('panos limpos');
+    expect(secureInvasionRoute(c, 'evacuar')).toBe(true);
+    for (const group of GROUP_IDS) {
+      expect(startEvacuation(c, group)).toBe(true);
+      expect(reachEvacuationCheckpoint(c, group)).toBe(true);
+      expect(rescueEvacuationGroup(c, group)).toBe(true);
+    }
+    expect(talk(c, 'sakura', station('sakura')?.duty).join(' ')).toContain('chegaram');
+    expect(resolveChapter(c, 'invasao', 'evacuar')).toBe(true);
+    expect(station('sakura')?.duty).toBe('reparos');
+    expect(talk(c, 'shikamaru', station('shikamaru')?.duty).join(' ')).toContain('trechos da rua');
+    c.flags['classico-capitulo'] = 12;
+    expect(station('sakura')).toBeUndefined();
+  });
+
+  it('faz a expedição e o trabalho na vila substituírem as rotinas de treino do dia', () => {
+    const c = afterCamp();
+    Object.assign(c.flags, {
+      equipe: 'sakura,sasuke', sensei: 'kakashi', 'classico-capitulo': 1, 'equipe-em-campo': 'haku',
+    });
+    const taijutsu = c.npcs.sasuke.stats.Taijutsu;
+    const resistance = c.npcs.sasuke.stats.Resistência;
+    const shikamaru = c.npcs.shikamaru;
+    const study = shikamaru.jutsus.bunshin;
+    sleep(c);
+    expect(c.npcs.sasuke.activityHistory?.[0].kind).toBe('missao');
+    expect(c.npcs.sasuke.stats.Taijutsu).toBe(taijutsu);
+    expect(c.npcs.sasuke.stats.Resistência).toBe(resistance + 0.12);
+    expect(shikamaru.activityHistory?.[0].kind).toBe('treino');
+    expect(shikamaru.jutsus.bunshin).toBeCloseTo(study + 1.1, 2);
+    c.flags['classico-capitulo'] = 10;
+    expect(chooseInvasionRoute(c, 'evacuar')).toBe(true);
+    const afterStudy = shikamaru.jutsus.bunshin;
+    sleep(c);
+    expect(shikamaru.activityHistory?.[0].kind).toBe('evacuacao');
+    expect(shikamaru.jutsus.bunshin).toBe(afterStudy);
+    c.flags['classico-capitulo'] = 11;
+    sleep(c);
+    expect(shikamaru.activityHistory?.[0].kind).toBe('reparos');
+    c.flags['classico-capitulo'] = 14;
+    sleep(c);
+    expect(c.npcs.sasuke.activityHistory?.[0].day).toBe(c.day - 2);
+  });
+
+  it('abre a remessa da ponte depois do confronto e guarda a rota de cooperação e a recompensa', () => {
+    let c = afterCamp();
+    c.flags['classico-haku'] = 'poupado';
+    c.flags['classico-capitulo'] = CHAPTERS.findIndex(chapter => chapter.id === 'zabuza');
+    const plan = bridgeShipment(c);
+    expect(canAdvanceLocalMission(c, plan, undefined)).toBe(false);
+    c.flags['classico-capitulo'] = Number(c.flags['classico-capitulo']) + 1;
+    const before = { ryo: c.ryo, onigiri: c.inventory.onigiri };
+    expect(advanceLocalMission(c, plan, undefined)).toBe(true);
+    expect(localMissionState(c, plan)).toBe('mercearia');
+    expect(advanceLocalMission(c, plan, 'entrega')).toBe(false);
+    expect(advanceLocalMission(c, plan, 'mercearia')).toBe(true);
+    c = decode(JSON.stringify(c));
+    expect(localMissionState(c, bridgeShipment(c))).toBe('entrega');
+    expect(advanceLocalMission(c, bridgeShipment(c), 'entrega')).toBe(true);
+    expect(advanceLocalMission(c, bridgeShipment(c), 'entrega')).toBe(false);
+    expect(c.inventory.onigiri).toBe(before.onigiri + 2);
+    expect(c.ryo).toBe(before.ryo + 45);
+    expect(classicChapter(c)?.id).toBe('inscricao');
+  });
+
+  it('pede um manifesto na outra rota, suspende durante a emergência e retoma sem inventar uma decisão para saves antigos', () => {
+    let c = afterCamp();
+    c.version = '0.5.24';
+    c.flags['classico-capitulo'] = CHAPTERS.findIndex(chapter => chapter.id === 'inscricao');
+    expect(c.flags['classico-haku']).toBeUndefined();
+    expect(advanceLocalMission(c, bridgeShipment(c), undefined)).toBe(true);
+    expect(localMissionState(c, bridgeShipment(c))).toBe('conferencia');
+    expect(advanceLocalMission(c, bridgeShipment(c), 'mercearia')).toBe(false);
+    c = decode(JSON.stringify(c));
+    c.flags['classico-capitulo'] = CHAPTERS.findIndex(chapter => chapter.id === 'invasao');
+    expect(advanceLocalMission(c, bridgeShipment(c), 'conferencia')).toBe(false);
+    c.flags['classico-capitulo'] = CHAPTERS.findIndex(chapter => chapter.id === 'gaara');
+    expect(advanceLocalMission(c, bridgeShipment(c), 'conferencia')).toBe(true);
+    expect(advanceLocalMission(c, bridgeShipment(c), 'mercearia')).toBe(true);
+    const oldStock = { kunai: c.inventory.kunai, shuriken: c.inventory.shuriken };
+    expect(advanceLocalMission(c, bridgeShipment(c), 'entrega')).toBe(true);
+    expect(c.inventory.kunai).toBe(oldStock.kunai + 2);
+    expect(c.inventory.shuriken).toBe(oldStock.shuriken + 1);
+    expect(c.flags['classico-haku']).toBeUndefined();
+    expect(classicChapter(c)?.id).toBe('gaara');
+  });
+
+  it.each(['evacuar', 'defender'] as const)('reabastece o posto após a rota %s e paga apenas com o recibo', (route) => {
+    const mission = RELIEF_RESUPPLY;
+    let c = afterCamp();
+    c.flags['classico-capitulo'] = CHAPTERS.findIndex(chapter => chapter.id === 'gaara');
+    c.period = 1;
+    c.hp = 10;
+    c.map = 'torre';
+    expect(advanceLocalMission(c, mission, undefined)).toBe(false);
+    c.flags['classico-invasao'] = route;
+    c.map = 'rua';
+    expect(advanceLocalMission(c, mission, undefined)).toBe(false);
+    c.map = 'torre';
+    const actions = c.actions;
+    expect(advanceLocalMission(c, mission, undefined)).toBe(true);
+    expect(advanceLocalMission(c, mission, 'guia')).toBe(false);
+    expect(advanceLocalMission(c, mission, 'recibo')).toBe(false);
+    c = decode(JSON.stringify(c));
+    c.map = 'rua';
+    expect(advanceLocalMission(c, mission, 'guia')).toBe(true);
+    c.period = 2;
+    expect(deliverReliefSupplies(c)).toBe(false);
+    c.period = 1;
+    expect(receiveReliefTreatment(c)).toEqual({ hp: 18, chakra: 0 });
+    expect(deliverReliefSupplies(c)).toBe(true);
+    expect(deliverReliefSupplies(c)).toBe(false);
+    expect(receiveReliefTreatment(c)).toBeUndefined();
+    expect(advanceLocalMission(c, mission, 'recibo')).toBe(false);
+    expect(c.ryo).toBe(120);
+    expect(c.actions).toBe(actions);
+    c = decode(JSON.stringify(c));
+    c.day += 1;
+    c.hp = 10;
+    expect(reliefTreatment(c)).toEqual({ hp: 26, chakra: 0 });
+    c.chakra = 0;
+    c.flags['classico-tsunade'] = 'relatorio';
+    expect(reliefTreatment(c)).toEqual({ hp: 32, chakra: 10 });
+    c.map = 'torre';
+    expect(advanceLocalMission(c, mission, 'recibo')).toBe(true);
+    expect(advanceLocalMission(c, mission, 'recibo')).toBe(false);
+    expect(c.ryo).toBe(180);
+    expect(c.flags['classico-capitulo']).toBe(CHAPTERS.findIndex(chapter => chapter.id === 'gaara'));
+    expect(reliefPost(decode(JSON.stringify(c)))?.restocked).toBe(true);
+  });
+
+  it('pausa a reposição só enquanto a escolta ocupa o posto', () => {
+    const c = afterCamp();
+    c.map = 'rua';
+    c.period = 1;
+    c.flags['classico-invasao'] = 'evacuar';
+    c.flags['classico-tsunade'] = 'aliados';
+    c.flags['classico-capitulo'] = CHAPTERS.findIndex(chapter => chapter.id === 'akatsuki');
+    c.flags[RELIEF_RESUPPLY.key] = 'posto';
+    expect(canAdvanceLocalMission(c, RELIEF_RESUPPLY, 'posto')).toBe(true);
+    c.flags['akatsuki-escolta'] = true;
+    expect(deliverReliefSupplies(c)).toBe(false);
+    expect(localMissionState(c, RELIEF_RESUPPLY)).toBe('posto');
+    c.flags['akatsuki-seguro'] = true;
+    expect(deliverReliefSupplies(c)).toBe(true);
+  });
+
+  it('aceita saves dentro do Hospital, compartilha o atendimento diário e amplia o plantão pelos marcos da história', () => {
+    let c = afterCamp();
+    c.flags['classico-capitulo'] = CHAPTERS.findIndex(chapter => chapter.id === 'invasao');
+    Object.assign(c, { version: '0.5.30', map: 'hospital', period: 1, hp: 10, chakra: 1, ...HOSPITAL_ENTRY });
+    expect(hospital(c).state).toBe('reservado');
+    expect(receiveHospitalCare(c)).toBeUndefined();
+    c.flags['classico-capitulo'] = CHAPTERS.findIndex(chapter => chapter.id === 'gaara');
+    c.flags['classico-invasao'] = 'defender';
+    c.period = 2;
+    expect(hospital(c).state).toBe('fechado');
+    c.period = 1;
+    c = decode(JSON.stringify(c));
+    expect(c).toMatchObject({ map: 'hospital', ...HOSPITAL_ENTRY });
+    expect(receiveHospitalCare(c)).toEqual({ hp: 28, chakra: 6 });
+    expect(receiveHospitalCare(c)).toBeUndefined();
+    c.map = 'rua';
+    expect(receiveReliefTreatment(c)).toBeUndefined();
+    c.day += 1;
+    c.hp = 10;
+    expect(receiveReliefTreatment(c)).toEqual({ hp: 18, chakra: 0 });
+    c.map = 'hospital';
+    expect(hospitalCare(c)).toBeUndefined();
+    c.day += 1;
+    c.hp = 2;
+    c.chakra = 1;
+    c.period = 2;
+    c.flags['classico-tsunade'] = 'relatorio';
+    expect(receiveHospitalCare(c)).toEqual({ hp: 36, chakra: 14 });
+    expect(c.ryo).toBe(120);
+  });
+
+  it('guarda a observação e o exercício de Primeiros Cuidados e recompensa só após o relato', () => {
+    let c = afterCamp();
+    c.flags['classico-capitulo'] = CHAPTERS.findIndex(chapter => chapter.id === 'gaara');
+    c.map = 'hospital';
+    c.period = 1;
+    expect(startFirstCare(c)).toBe(false);
+    c.flags['classico-invasao'] = 'evacuar';
+    expect(canStartFirstCare(c)).toBe(true);
+    expect(startFirstCare(c)).toBe(true);
+    expect(recordHospitalPractice(c, 0.8)).toBe(false);
+    expect(hearHospitalPatient(c)).toBe(true);
+    c = decode(JSON.stringify(c));
+    expect(firstCare(c)).toBe('pratica');
+    expect(recordHospitalPractice(c, 0.4)).toBe(false);
+    expect(recordHospitalPractice(c, NaN)).toBe(false);
+    expect(finishFirstCare(c)).toBeUndefined();
+    expect(recordHospitalPractice(c, 0.7)).toBe(true);
+    expect(c.xp).toBe(0);
+    expect(finishFirstCare(c)?.xp).toBe(48);
+    expect(finishFirstCare(c)).toBeUndefined();
+    expect(c.xp).toBe(48);
+    expect(c.actions).toBe(3);
+    expect(c.statXp['Controle de chakra']).toBeGreaterThan(0);
+    expect(firstCare(decode(JSON.stringify(c)))).toBe('concluida');
+  });
+
+  it('exige o plantão ampliado, a missão inicial, atributos e duas provas para aprender Palma de Cura', () => {
+    let c = afterCamp();
+    c.map = 'hospital';
+    c.period = 1;
+    c.chakra = 20;
+    c.flags['classico-invasao'] = 'evacuar';
+    c.flags['classico-capitulo'] = CHAPTERS.findIndex(chapter => chapter.id === 'akatsuki');
+    expect(medicalCourse(c)).toBe('indisponivel');
+    c.flags['hospital-primeiros-cuidados'] = 'concluida';
+    expect(enrollMedicalCourse(c)).toBe(false);
+    c.flags['classico-tsunade'] = 'relatorio';
+    expect(medicalCourse(c)).toBe('requisitos');
+    c.stats.Ninjutsu = 4;
+    c.stats['Controle de chakra'] = 5;
+    expect(enrollMedicalCourse(c)).toBe(true);
+    expect(recordMedicalExam(c, 1)).toBeUndefined();
+    expect(recordMedicalCalibration(c, 0.54)).toBe(false);
+    expect(recordMedicalCalibration(c, 0.55)).toBe(true);
+    expect(c.chakra).toBe(20);
+    c = decode(JSON.stringify(c));
+    expect(medicalCourse(c)).toBe('avaliacao');
+    c.flags['akatsuki-escolta'] = true;
+    expect(recordMedicalExam(c, 1)).toBeUndefined();
+    c.flags['akatsuki-seguro'] = true;
+    expect(recordMedicalExam(c, 0.64)).toEqual({ passed: false });
+    expect(c.chakra).toBe(14);
+    expect(c.jutsus[MEDICAL_PALM]).toBeUndefined();
+    expect(recordMedicalExam(c, 0.65)).toEqual({ passed: true });
+    expect(c.chakra).toBe(8);
+    expect(c.jutsus[MEDICAL_PALM]).toBe(35);
+    expect(c.stats['Ninjutsu médico']).toBe(3);
+    expect(recordMedicalExam(c, 1)).toBeUndefined();
+    expect(decode(JSON.stringify(c)).jutsus[MEDICAL_PALM]).toBe(35);
+  });
+
+  it('abre o posto após o relatório e atende uma vez por dia sem gastar ryō nem ações', () => {
+    let c = afterCamp();
+    c.version = '0.5.24';
+    c.period = 0;
+    c.hp = 10;
+    c.chakra = 1;
+    const before = { ryo: c.ryo, actions: c.actions, stamina: c.stamina };
+    expect(reliefPost(c)).toBeUndefined();
+    c.flags['classico-invasao'] = 'evacuar';
+    expect(reliefPost(c)).toMatchObject({ state: 'aberto', shizune: false });
+    expect(receiveReliefTreatment(c)).toEqual({ hp: 18, chakra: 0 });
+    expect(c.hp).toBe(28);
+    c = decode(JSON.stringify(c));
+    expect(receiveReliefTreatment(c)).toBeUndefined();
+    expect([c.ryo, c.actions, c.stamina]).toEqual([before.ryo, before.actions, before.stamina]);
+    sleep(c);
+    expect(reliefTreatment(c)).toEqual({ hp: 0, chakra: 0 });
+    expect(receiveReliefTreatment(c)).toBeUndefined();
+    expect(c.flags['posto-atendimento-dia']).toBe(c.day - 1);
+    c.hp = 10;
+    expect(receiveReliefTreatment(c)?.hp).toBe(18);
+  });
+
+  it('amplia horário e tratamento com Shizune sem competir com uma escolta em andamento', () => {
+    const c = afterCamp();
+    c.period = 2;
+    c.hp = 10;
+    c.chakra = 1;
+    c.flags['classico-invasao'] = 'defender';
+    expect(reliefPost(c)?.state).toBe('fechado');
+    c.flags['classico-tsunade'] = 'relatorio';
+    c.flags['classico-capitulo'] = CHAPTERS.findIndex(chapter => chapter.id === 'akatsuki');
+    c.flags['akatsuki-escolta'] = true;
+    expect(reliefPost(c)?.state).toBe('reservado');
+    expect(receiveReliefTreatment(c)).toBeUndefined();
+    c.flags['akatsuki-seguro'] = true;
+    expect(reliefPost(c)).toEqual({ shizune: true, state: 'aberto', restocked: false });
+    c.map = 'campo';
+    expect(receiveReliefTreatment(c)).toBeUndefined();
+    c.map = 'rua';
+    expect(receiveReliefTreatment(c)).toEqual({ hp: 24, chakra: 10 });
+    expect(c.hp).toBe(34);
+    expect(c.chakra).toBe(11);
+  });
+
   it('percorre os 16 capítulos com saves entre objetivos, promoção e recompensa única', () => {
     let c = afterCamp();
     expect(resolveChapter(c, 'haku', 'combate')).toBe(false);
@@ -710,6 +1234,157 @@ describe('Vida Genin', () => {
     expect(restored.flags[stage === 'suprimentos' ? SUPPLIES[0].id : 'tora-rastro']).toBe(true);
   });
 
+  it('preserva os suprimentos de uma jornada antiga ao pausar, recarregar e entregar uma única vez', () => {
+    let c = graduated(15);
+    c.version = '0.5.14';
+    c.flags['genin-etapa'] = 'suprimentos';
+    const [first, second, last] = SUPPLIES;
+    c.flags[first.id] = true;
+    const money = c.ryo;
+    expect(pendingSupplies(c)).toEqual([second, last]);
+    expect(pauseAssignment(c, true)).toBe(true);
+    expect(collectSupply(c, second.id)).toBe(false);
+    expect(acceptMission(c, 'tora-ordem')).toBe(false);
+    sleep(c);
+    c = decode(JSON.stringify(c));
+    expect(assignmentPaused(c)).toBe(true);
+    expect(pendingSupplies(c)).toEqual([second, last]);
+    expect(pauseAssignment(c, false)).toBe(true);
+    expect(collectSupply(c, second.id)).toBe(true);
+    expect(collectSupply(c, first.id)).toBe(false);
+    expect(collectSupply(c, last.id)).toBe(true);
+    expect(geninStage(c)).toBe('entrega');
+    expect(pauseAssignment(c, true)).toBe(true);
+    expect(turnInSupplies(c)).toBe(false);
+    expect(c.ryo).toBe(money);
+    expect(pauseAssignment(c, false)).toBe(true);
+    expect(turnInSupplies(c)).toBe(true);
+    c = decode(JSON.stringify(c));
+    expect(turnInSupplies(c)).toBe(false);
+    expect(pauseAssignment(c, true)).toBe(false);
+    expect(c.ryo).toBe(money + 80);
+    expect(pendingMission(c)).toBe('tora-ordem');
+  });
+
+  it('retoma a busca e preserva a captura de Tora durante a pausa', () => {
+    let c = graduated(23);
+    c.flags['genin-etapa'] = 'tora-ordem';
+    expect(acceptMission(c, 'tora-ordem')).toBe(true);
+    expect(setToraPlan(c, '')).toBe(true);
+    expect(activeAssignment(c)?.objectives.map(({ done }) => done)).toEqual([true, false]);
+    expect(pauseAssignment(c, true)).toBe(true);
+    expect(rescueTora(c)).toBe(false);
+    c = decode(JSON.stringify(c));
+    expect(assignmentPaused(c)).toBe(true);
+    expect(pauseAssignment(c, false)).toBe(true);
+    expect(rescueTora(c)).toBe(true);
+    expect(activeAssignment(c)?.ready).toBe(true);
+    expect(activeAssignment(c)?.objectives.every(({ done }) => done)).toBe(true);
+    expect(turnInTora(c)).toBe(true);
+    expect(turnInTora(c)).toBe(false);
+    expect(pendingMission(c)).toBe('selo-ordem');
+  });
+
+  it('preserva as pistas e só paga o lacre após retomar e acertar o destino', () => {
+    let c = graduated(23);
+    c.flags['genin-etapa'] = 'selo-ordem';
+    expect(acceptMission(c, 'selo-ordem')).toBe(true);
+    for (const clue of SEAL_CLUES) expect(recordSealClue(c, clue.id)).toBe(true);
+    expect(activeAssignment(c)?.ready).toBe(true);
+    expect(pauseAssignment(c, true)).toBe(true);
+    const ryo = c.ryo;
+    const destination = sealCase(c).destination;
+    c = decode(JSON.stringify(c));
+    expect(solveSealCase(c, destination)).toBe(false);
+    expect(pauseAssignment(c, false)).toBe(true);
+    expect(solveSealCase(c, 'errado')).toBe(false);
+    expect(solveSealCase(c, destination)).toBe(true);
+    expect(solveSealCase(c, destination)).toBe(false);
+    expect(c.ryo - ryo).toBe(MISSION_OFFERS['selo-ordem'].reward);
+  });
+
+  it('retoma a ronda, exige o duelo e libera a escolta com uma única recompensa', () => {
+    let c = graduated(23);
+    c.flags['genin-etapa'] = 'patrulha-ordem';
+    expect(acceptMission(c, 'patrulha-ordem')).toBe(true);
+    expect(checkPatrolPost(c, PATROL_POSTS[0].id)).toBe(true);
+    expect(pauseAssignment(c, true)).toBe(true);
+    c = decode(JSON.stringify(c));
+    expect(activeAssignment(c)?.objectives.map(({ done }) => done)).toEqual([true, false, false]);
+    expect(checkPatrolPost(c, PATROL_POSTS[1].id)).toBe(false);
+    expect(pauseAssignment(c, false)).toBe(true);
+    expect(checkPatrolPost(c, PATROL_POSTS[1].id)).toBe(true);
+    expect(settlePatrolDuel(c, false)).toBe(false);
+    expect(activeAssignment(c)?.ready).toBe(false);
+    expect(settlePatrolDuel(c, true)).toBe(true);
+    expect(pauseAssignment(c, true)).toBe(true);
+    expect(reportPatrol(c)).toBe(false);
+    expect(pauseAssignment(c, false)).toBe(true);
+    const ryo = c.ryo;
+    expect(reportPatrol(c)).toBe(true);
+    expect(reportPatrol(c)).toBe(false);
+    expect(c.ryo - ryo).toBe(MISSION_OFFERS['patrulha-ordem'].reward);
+    expect(finishGenin(c, 'investigar')).toBe(true);
+    expect(departForWaves(c)).toBe(true);
+  });
+
+  it('oferece a missão do Ichiraku só após a primeira entrega e conserva o turno e a missão principal', () => {
+    let c = graduated(15);
+    c.flags['genin-etapa'] = 'suprimentos-ordem';
+    c.map = 'rua';
+    expect(canAdvanceLocalMission(c, ICHIRAKU_MISSION, undefined)).toBe(false);
+    c.flags['genin-etapa'] = 'tora-ordem';
+    c.map = 'campo';
+    expect(advanceLocalMission(c, ICHIRAKU_MISSION, undefined)).toBe(false);
+    c.map = 'rua';
+    expect(advanceLocalMission(c, ICHIRAKU_MISSION, undefined)).toBe(true);
+    expect(advanceLocalMission(c, ICHIRAKU_MISSION, 'entrega')).toBe(false);
+    expect(advanceLocalMission(c, ICHIRAKU_MISSION, 'ingredientes')).toBe(true);
+    c = decode(JSON.stringify(c));
+    expect(localMissionState(c, ICHIRAKU_MISSION)).toBe('cozinha');
+    expect(pendingMission(c)).toBe('tora-ordem');
+    expect(advanceLocalMission(c, ICHIRAKU_MISSION, 'cozinha')).toBe(true);
+    expect(advanceLocalMission(c, ICHIRAKU_MISSION, 'entrega')).toBe(true);
+    expect(ichirakuCourtesy(c)).toBe(false);
+    expect(advanceLocalMission(c, ICHIRAKU_MISSION, 'relato')).toBe(true);
+    expect(advanceLocalMission(c, ICHIRAKU_MISSION, 'relato')).toBe(false);
+    expect(localMissionState(c, ICHIRAKU_MISSION)).toBe('concluida');
+    expect(ichirakuCourtesy(c)).toBe(true);
+    expect(useIchirakuCourtesy(c)).toBe(true);
+    c = decode(JSON.stringify(c));
+    expect(useIchirakuCourtesy(c)).toBe(false);
+    expect(pendingMission(c)).toBe('tora-ordem');
+  });
+
+  it('suspende a encomenda durante a emergência e retoma a etapa exata depois do relato', () => {
+    let c = graduated(15);
+    c.map = 'rua';
+    c.era = 'classico';
+    Object.assign(c.flags, {
+      'genin-etapa': 'concluida', 'patrulha-concluida': true,
+      'ondas-acampamento': true, 'classico-capitulo': 9,
+    });
+    expect(advanceLocalMission(c, ICHIRAKU_MISSION, undefined)).toBe(true);
+    c.map = 'arena';
+    expect(resolveChapter(c, 'final', 'genin')).toBe(true);
+    c.map = 'rua';
+    expect(localMissionsSuspended(c)).toBe(true);
+    expect(advanceLocalMission(c, ICHIRAKU_MISSION, 'ingredientes')).toBe(false);
+    c = decode(JSON.stringify(c));
+    expect(localMissionState(c, ICHIRAKU_MISSION)).toBe('ingredientes');
+    expect(chooseInvasionRoute(c, 'evacuar')).toBe(true);
+    expect(secureInvasionRoute(c, 'evacuar')).toBe(true);
+    for (const group of GROUP_IDS) {
+      expect(startEvacuation(c, group)).toBe(true);
+      expect(reachEvacuationCheckpoint(c, group)).toBe(true);
+      expect(rescueEvacuationGroup(c, group)).toBe(true);
+    }
+    expect(resolveChapter(c, 'invasao', 'evacuar')).toBe(true);
+    expect(localMissionsSuspended(c)).toBe(false);
+    expect(advanceLocalMission(c, ICHIRAKU_MISSION, 'ingredientes')).toBe(true);
+    expect(localMissionState(c, ICHIRAKU_MISSION)).toBe('cozinha');
+  });
+
   it('mantém as recompensas únicas e aplica os bônus de combate só enquanto equipados', () => {
     let c = graduated(15);
     expect(beginGenin(c)).toBe(true);
@@ -761,6 +1436,60 @@ describe('Vida Genin', () => {
     expect(finishGenin(c, 'investigar')).toBe(true);
     expect(geninStage(c)).toBe('concluida');
     expect(c.flags['ondas-postura']).toBe('investigar');
+  });
+});
+
+describe('Mentoria do Time Guy', () => {
+  function fieldSession() {
+    const c = fresh();
+    c.day = 3;
+    c.period = 1;
+    c.map = 'campo';
+    c.quest = 'aula';
+    return c;
+  }
+
+  it('vincula a oportunidade com Lee ao relacionamento e só abre a série de Guy após passar', () => {
+    const c = fieldSession();
+    expect(fieldDrill(c, 'rock-lee')).toBeUndefined();
+    expect(fieldDrill(c, 'guy')).toBeUndefined();
+    c.npcs['rock-lee'].bond.amizade = 10;
+    expect(fieldDrill(c, 'rock-lee')?.cost).toBe(4);
+    const stamina = c.stamina;
+    expect(completeFieldDrill(c, 'rock-lee', Number.NaN)).toBeUndefined();
+    expect(c.stamina).toBe(stamina);
+    expect(c.actions).toBe(3);
+    expect(completeFieldDrill(c, 'rock-lee', 0.3)?.passed).toBe(false);
+    expect(c.stamina).toBe(stamina - 4);
+    expect(c.actions).toBe(2);
+    expect(c.statXp.Taijutsu).toBeGreaterThan(0);
+    expect(fieldDrill(c, 'guy')).toBeUndefined();
+    expect(completeFieldDrill(c, 'rock-lee', 0.7)?.passed).toBe(true);
+    expect(c.npcs['rock-lee'].bond.confianca).toBe(4);
+    const restored = decode(JSON.stringify(c));
+    expect(fieldDrill(restored, 'guy')?.cost).toBe(6);
+    expect(fieldDrill(restored, 'rock-lee')).toBeUndefined();
+  });
+
+  it('cobra o fôlego e a última ação da série de Guy e libera nova série em outra tarde', () => {
+    let c = fieldSession();
+    c.actions = 1;
+    c.flags['cadencia-lee'] = true;
+    const before = c.stamina;
+    expect(completeFieldDrill(c, 'guy', 0.9)).toMatchObject({ passed: true, nightfall: true });
+    expect(c.stamina).toBe(before - 6);
+    expect(c.period).toBe(2);
+    expect(c.actions).toBe(0);
+    expect(c.statXp.Resistência).toBeGreaterThan(0);
+    expect(extraTrainingLeft(c)).toBe(2);
+    c = decode(JSON.stringify(c));
+    startAfternoon(c);
+    expect(fieldDrill(c, 'guy')).toBeUndefined();
+    sleep(c);
+    startAfternoon(c);
+    expect(fieldDrill(c, 'guy')).toBeDefined();
+    c.npcs.guy.alive = false;
+    expect(fieldDrill(c, 'guy')).toBeUndefined();
   });
 });
 
@@ -1081,6 +1810,47 @@ describe('calendário', () => {
     expect(spendAction(c)).toBe(true);
     expect(c.period).toBe(2);
   });
+  it('registra treino independente pelo dia que terminou e mantém apenas os registros recentes', () => {
+    let c = fresh();
+    const lee = c.npcs['rock-lee'];
+    const tenten = c.npcs.tenten;
+    const rival = c.npcs.sasuke;
+    expect(lee.activityHistory).toBeUndefined();
+    expect(rival.activityHistory).toBeUndefined();
+    const baseline = { lee: lee.stats.Taijutsu, tenten: tenten.stats.Bukijutsu, kawarimi: rival.jutsus.kawarimi };
+    c.xp = 5000;
+    advanceNpcDay(c);
+    advanceNpcDay(c);
+    expect(lee.stats.Taijutsu).toBe(baseline.lee + 0.22);
+    expect(tenten.stats.Bukijutsu).toBe(baseline.tenten + 0.23);
+    expect(rival.jutsus.kawarimi).toBe(baseline.kawarimi + 1);
+    expect(lee.activityHistory).toEqual([{ day: 1, kind: 'treino', focus: { stat: 'Taijutsu', gain: 0.22 } }]);
+    sleep(c);
+    for (let i = 0; i < 7; i++) sleep(c);
+    c = decode(JSON.stringify(c));
+    expect(c.npcs['rock-lee'].activityHistory?.map(entry => entry.day)).toEqual([8, 7, 6, 5]);
+    expect(c.npcs.sasuke.jutsus.kawarimi).toBe(baseline.kawarimi + 8);
+  });
+
+  it('evita crescimento ilimitado e preserva atributos altos de jornadas já existentes', () => {
+    const c = fresh();
+    c.npcs['rock-lee'].stats.Taijutsu = 30;
+    for (let i = 0; i < 80; i++) sleep(c);
+    expect(c.npcs['rock-lee'].stats.Taijutsu).toBe(30);
+    expect(c.npcs.tenten.stats.Bukijutsu).toBe(CHARACTERS.tenten.stats.Bukijutsu + 6);
+    expect(c.npcs.sasuke.jutsus.kawarimi).toBe(100);
+  });
+
+  it('carrega saves sem histórico e valida a ordem de registros em jornadas importadas', () => {
+    const c = fresh();
+    c.version = '0.5.19';
+    expect(decode(JSON.stringify(c)).npcs.tenten.activityHistory).toBeUndefined();
+    c.npcs.tenten.activityHistory = [{ day: 2, kind: 'treino' }];
+    expect(() => decode(JSON.stringify(c))).toThrow('Formato incompatível');
+    c.npcs.tenten.activityHistory = [{ day: 1, kind: 'treino' }, { day: 1, kind: 'reparos' }];
+    expect(() => decode(JSON.stringify(c))).toThrow('Formato incompatível');
+  });
+
   it('dormir avança o dia, recupera e faz os NPCs treinarem', () => {
     const c = fresh();
     c.hp = 1;
@@ -1092,7 +1862,191 @@ describe('calendário', () => {
   });
 });
 
+describe('Técnicas que os NPCs praticam por conta própria', () => {
+  it('mantém o repertório narrativo dos saves anteriores e usa o domínio acumulado', () => {
+    let c = fresh();
+    c.day = 14;
+    c.era = 'classico';
+    expect(npcTechniques(c, 'sasuke').gokakyu).toBe(70);
+    expect(npcTechniques(c, 'naruto')['kage-bunshin']).toBeUndefined();
+    sleep(c);
+    expect(npcTechniques(c, 'sasuke').gokakyu).toBe(71.4);
+    c.flags['naruto-kage-bunshin'] = true;
+    expect(npcTechniques(c, 'naruto')['kage-bunshin']).toBe(85);
+    sleep(c);
+    c = decode(JSON.stringify(c));
+    expect(npcTechniques(c, 'naruto')['kage-bunshin']).toBe(85.9);
+    expect(npcTechniques(c, 'sasuke').gokakyu).toBe(72.8);
+  });
+
+  it('faz o treino de Neji desbloquear o Jūken e a IA usar a técnica perto do adversário', () => {
+    let c = fresh();
+    c.npcs.neji.stats.Percepção = 5.84;
+    c.day = 12;
+    sleep(c);
+    expect(c.npcs.neji.stats.Percepção).toBe(6);
+    expect(npcTechniques(c, 'neji')['juken-inicial']).toBeUndefined();
+    c.era = 'classico';
+    c.xp = 1000;
+    sleep(c);
+    c = decode(JSON.stringify(c));
+    expect(npcTechniques(c, 'neji')['juken-inicial']).toBe(72);
+    const player = makeFighter({ id: 'player', name: c.profile.name, role: 'player', stats: c.stats, jutsus: {} }, 0);
+    const neji = makeFighter({ id: 'neji', name: 'Neji', role: 'player', stats: c.npcs.neji.stats,
+      personality: CHARACTERS.neji.personality, jutsus: npcTechniques(c, 'neji') }, 1);
+    const battle = startBattle(player, neji, 19, 0);
+    expect(chooseAction(battle, 1, new Rng(19))).toEqual({ type: 'jutsu', id: 'juken-inicial' });
+    battle.distance = 2;
+    expect(chooseAction(battle, 1, new Rng(19))).not.toEqual({ type: 'jutsu', id: 'juken-inicial' });
+  });
+});
+
+describe('Treinos de luta e conversas de revisão', () => {
+  it('salva o adversário, o resultado e o foco da revisão, com ganho de técnica e vínculo uma vez', () => {
+    let c = fresh();
+    expect(sparringReview(c, 'shikamaru')).toBeUndefined();
+    expect(recordSparring(c, 'shikamaru', 'vitoria', { kunai: 2, shuriken: 2, advance: 1 })).toBe(true);
+    expect(recordSparring(c, 'shikamaru', 'derrota', {})).toBe(false);
+    c = decode(JSON.stringify(c));
+    expect(c.npcs.shikamaru.sparring).toMatchObject({ wins: 1, losses: 0, submissions: 0 });
+    expect(sparringReview(c, 'shikamaru')?.last.focus).toBe('Bukijutsu');
+    expect(finishSparringReview(c, 'shikamaru', 'tecnica')?.focus).toBe('Bukijutsu');
+    expect(c.statXp.Bukijutsu).toBeCloseTo(0.35);
+    expect(c.npcs.shikamaru.bond).toMatchObject({ respeito: 2, confianca: 2 });
+    expect(finishSparringReview(c, 'shikamaru', 'tecnica')).toBeUndefined();
+    c = decode(JSON.stringify(c));
+    expect(sparringReview(c, 'shikamaru')).toBeUndefined();
+    expect(c.npcs.shikamaru.sparring?.last.reviewed).toBe(true);
+  });
+
+  it('separa rendição de derrota e deixa a parceria influenciar apoio de equipe depois de uma luta concluída', () => {
+    let c = fresh();
+    c.flags.equipe = 'rock-lee,neji';
+    const lee = c.npcs['rock-lee'];
+    lee.bond.amizade = 18;
+    lee.bond.confianca = 18;
+    expect(friendlyBattleResult(false, 'yield')).toBe('rendicao');
+    expect(recordSparring(c, 'rock-lee', 'rendicao', {})).toBe(true);
+    expect(sparringReview(c, 'rock-lee')).toBeUndefined();
+    expect(supportAffinity(c, 'rock-lee')).toBe(0);
+    sleep(c);
+    expect(recordSparring(c, 'rock-lee', 'derrota', { defend: 3 })).toBe(true);
+    expect(sparringReview(c, 'rock-lee')?.last.focus).toBe('Resistência');
+    expect(finishSparringReview(c, 'rock-lee', 'parceria')).toEqual({ points: 0 });
+    expect(c.statXp.Resistência).toBe(0);
+    expect(supportAffinity(c, 'rock-lee')).toBe(1);
+    c = decode(JSON.stringify(c));
+    expect(c.npcs['rock-lee'].sparring).toMatchObject({ wins: 0, losses: 1, submissions: 1 });
+  });
+
+  it('aceita saves antigos e rejeita um resultado com data futura', () => {
+    const c = fresh();
+    c.version = '0.5.21';
+    expect(decode(JSON.stringify(c)).npcs.neji.sparring).toBeUndefined();
+    expect(recordSparring(c, 'neji', 'derrota', {})).toBe(true);
+    c.npcs.neji.sparring!.last.day = c.day + 1;
+    expect(() => decode(JSON.stringify(c))).toThrow('Formato incompatível');
+  });
+});
+
 describe('mundo dinâmico', () => {
+  it('reconsulta a próxima cena quando uma mudança invalida um evento já oferecido', () => {
+    const c = fresh();
+    c.day = EXAM_DAY;
+    c.flags['exame:naruto'] = 'reprovado';
+    const sequence = eventsForPhase(c, 'night');
+    const first = sequence.next().value;
+    expect(first?.id).toBe('noite-do-pergaminho');
+    const rng = c.rng;
+    c.flags['exame:naruto'] = 'aprovado';
+    expect(resolveEvent(c, first!, 'procurar')).toBeNull();
+    expect(c.rng).toBe(rng);
+    expect(c.events['noite-do-pergaminho']).toBeUndefined();
+    const substitute = sequence.next().value;
+    expect(substitute?.id).toBe('mizuki-sem-alvo');
+    resolveEvent(c, substitute!);
+    expect(sequence.next().done).toBe(true);
+    c.flags['exame:naruto'] = 'reprovado';
+    expect(dueEvents(c, 'night')).toEqual([]);
+  });
+
+  it('recusa opções incompatíveis e aplica a consequência de uma cena uma vez', () => {
+    let c = fresh();
+    c.day = EXAM_DAY;
+    c.flags['exame:naruto'] = 'reprovado';
+    const event = dueEvents(c, 'night').find(event => event.id === 'noite-do-pergaminho')!;
+    expect(resolveEvent(c, event, 'avisar')).toBeNull();
+    expect(c.events[event.id]).toBeUndefined();
+    const reputation = c.reputation;
+    expect(resolveEvent(c, event, 'procurar')).not.toBeNull();
+    expect(c.reputation - reputation).toBe(5);
+    c = decode(JSON.stringify(c));
+    expect(resolveEvent(c, event, 'procurar')).toBeNull();
+    expect(c.reputation - reputation).toBe(5);
+  });
+
+
+  it('promove colegas vivos na repescagem sem remontar a equipe nem repetir a prova ao recarregar', () => {
+    let c = fresh('fiel', 7);
+    c.day = CLASS_RETAKE_DAY - 1;
+    c.rank = 'Genin';
+    c.events['exame-colegas'] = 'canon';
+    c.flags.equipe = 'player,sasuke,emi';
+    c.flags['exame:sakura'] = 'reprovado';
+    c.flags['exame:ino'] = 'reprovado';
+    c.npcs.ino.alive = false;
+    c.npcs.sakura.jutsus.bunshin = 100;
+    c.npcs.sakura.stats['Controle de chakra'] = 20;
+    expect(dueEvents(c, 'dawn').some(event => event.id === 'repescagem-colegas')).toBe(false);
+    sleep(c);
+    runDawn(c);
+    c = decode(JSON.stringify(c));
+    expect(c.npcs.sakura.rank).toBe('Genin');
+    expect(c.flags['exame:sakura']).toBe('aprovado-repescagem');
+    expect(npcGraduationLabel(c, 'sakura')).toBe('Aprovado na repescagem');
+    expect(c.npcs.ino.rank).toBe('Estudante da Academia');
+    expect(c.flags.equipe).toBe('player,sasuke,emi');
+    expect(dueEvents(c, 'dawn').some(event => event.id === 'repescagem-colegas')).toBe(false);
+  });
+
+  it('encerra uma repescagem sem aprovados e permite que a campanha continue', () => {
+    const c = fresh('fiel', 42);
+    c.events['exame-colegas'] = 'canon';
+    c.day = CLASS_RETAKE_DAY;
+    c.flags['exame:naruto'] = 'reprovado';
+    c.npcs.naruto.jutsus.bunshin = 0;
+    runDawn(c);
+    expect(c.events['repescagem-colegas']).toBe('sem-aprovacao');
+    expect(npcGraduationLabel(c, 'naruto')).toBe('Continua na Academia');
+    expect(dueEvents(c, 'dawn').some(event => event.id === 'repescagem-colegas')).toBe(false);
+    sleep(c);
+    expect(c.day).toBe(CLASS_RETAKE_DAY + 1);
+  });
+
+  it('forma equipe apenas com colegas disponíveis mesmo se houver menos de dois candidatos', () => {
+    const c = fresh('alternativo', 29);
+    c.day = EXAM_DAY + 1;
+    c.rank = 'Genin';
+    for (const id of CLASSMATES) {
+      c.npcs[id].alive = id === 'ino';
+      c.flags[`exame:${id}`] = 'aprovado';
+    }
+    runDawn(c);
+    expect(teamMembers(c)).toEqual(['ino']);
+    expect(geninStage(c)).toBe('encontro');
+  });
+
+  it('reconcilia a patente de um colega já aprovado em um save antigo', () => {
+    const c = fresh();
+    c.version = '0.5.21';
+    c.flags['exame:naruto'] = 'aprovado-iruka';
+    expect(c.npcs.naruto.rank).toBe('Estudante da Academia');
+    expect(decode(JSON.stringify(c)).npcs.naruto.rank).toBe('Genin');
+    c.npcs.naruto.alive = false;
+    expect(decode(JSON.stringify(c)).npcs.naruto.rank).toBe('Estudante da Academia');
+  });
+
+
   it('na fidelidade máxima Naruto reprova sem a influência do jogador e a noite do pergaminho acontece', () => {
     const c = fresh('fiel');
     c.day = EXAM_DAY;
@@ -1138,5 +2092,72 @@ describe('mundo dinâmico', () => {
     runDawn(c);
     expect(c.events['pegadinha-monumento']).toBe('evitada');
     expect(c.npcs.iruka.bond.confianca).toBeGreaterThan(0);
+  });
+});
+
+
+describe('Memorial de Konoha', () => {
+  const ready = () => {
+    const c = fresh();
+    c.map = 'campo';
+    c.rank = 'Genin';
+    c.day = 18;
+    c.period = 1;
+    Object.assign(c.flags, { 'academia-concluida': true, 'genin-etapa': 'concluida',
+      'patrulha-concluida': true, 'relato-rank-d:patrulha-ordem': 12, 'ondas-partida': true, 'ondas-acampamento': true, equipe: 'sasuke,sakura', sensei: 'kakashi' });
+    return c;
+  };
+  it('mostra apenas relatórios confirmados e preserva o resultado de cada rota', () => {
+    expect(memorialRecords(fresh())).toEqual([]);
+    const c = ready();
+    c.flags['classico-final'] = 'partiu';
+    expect(memorialRecords(c).map(({ id }) => id)).toEqual(['patrulha-ordem']);
+    expect(memorialRecords(c)[0].day).toBe(12);
+    c.flags['classico-invasao'] = 'evacuar';
+    expect(memorialRecords(c)[1].detail).toContain('becos laterais');
+    c.flags['classico-invasao'] = 'defender';
+    expect(memorialRecords(c)[1].detail).toContain('corredor central');
+    c.flags['vale-relato-entregue'] = true;
+    expect(memorialRecords(c).map(({ id }) => id)).toEqual(['patrulha-ordem', 'evacuacao', 'vale']);
+  });
+  it('valida a retirada e entrega a recompensa uma vez após recarregar', () => {
+    expect(startLegacy(fresh())).toBe(false);
+    const c = ready();
+    expect(readLegacyStone(c)).toBe(false);
+    expect(startLegacy(c)).toBe(true);
+    expect(startLegacy(c)).toBe(false);
+    expect(recordLegacyPractice(c, 1, 'sakura')).toBe(false);
+    expect(readLegacyStone(c)).toBe(true);
+    expect(recordLegacyPractice(c, 0.44, 'sakura')).toBe(false);
+    expect(recordLegacyPractice(c, NaN, 'sakura')).toBe(false);
+    expect(recordLegacyPractice(c, 0.65, 'neji')).toBe(false);
+    expect(recordLegacyPractice(c, 0.65, 'sakura')).toBe(true);
+    const loaded = decode(JSON.stringify(c));
+    expect(legacyStage(loaded)).toBe('relato');
+    const before = { ...loaded.npcs.sakura.bond };
+    expect(finishLegacy(loaded)).toBe(true);
+    expect(finishLegacy(loaded)).toBe(false);
+    expect(loaded).toMatchObject({ xp: c.xp + 50, reputation: c.reputation + 2, actions: c.actions });
+    expect(loaded.npcs.sakura.bond).toMatchObject({ respeito: before.respeito + 3, confianca: before.confianca + 4 });
+    expect(legacyStage(decode(JSON.stringify(loaded)))).toBe('concluida');
+  });
+  it('encaixa visitas na rotina e suspende a missão durante a invasão ou a escolta', () => {
+    const c = ready();
+    expect(npcAgenda(c).find(npc => npc.id === 'maki')).toMatchObject(MEMORIAL_GUIDE);
+    expect(startLegacy(c)).toBe(true);
+    expect(npcAgenda(c, false, 2).find(npc => npc.id === 'maki')).toMatchObject(MEMORIAL_GUIDE);
+    c.flags['classico-capitulo'] = CHAPTERS.findIndex(chapter => chapter.id === 'invasao');
+    expect(memorialOpen(c)).toBe(false);
+    expect(readLegacyStone(c)).toBe(false);
+    expect(npcAgenda(c).some(npc => npc.id === 'maki')).toBe(false);
+    c.flags['classico-capitulo'] = CHAPTERS.findIndex(chapter => chapter.id === 'gaara');
+    expect(npcAgenda(c, false, 0).find(npc => npc.id === 'kakashi')).toMatchObject(MEMORIAL_VISITOR);
+    c.flags['equipe-em-campo'] = 'gaara';
+    expect(npcAgenda(c, false, 0).find(npc => npc.id === 'kakashi')?.map).toBe('suna');
+    c.flags['classico-capitulo'] = CHAPTERS.findIndex(chapter => chapter.id === 'akatsuki');
+    c.flags['akatsuki-escolta'] = true;
+    expect(memorialOpen(c)).toBe(false);
+    c.flags['akatsuki-seguro'] = true;
+    expect(readLegacyStone(c)).toBe(true);
   });
 });

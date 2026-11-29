@@ -1,4 +1,5 @@
 import { PATROL_POSTS, SEAL_CASES, SEAL_CLUES } from '../data/genin-assignments';
+import { MISSION_OFFERS, SUPPLIES, type MissionOffer } from '../data/genin-missions';
 import { SUPPORT, type Tactic } from '../data/squad';
 import { CHARACTERS, GUY_TEAM } from '../data/characters';
 import type { Stat, StatBlock } from '../data/stats';
@@ -11,13 +12,7 @@ export const GENIN_STAGES = [
 ] as const;
 export type GeninStage = (typeof GENIN_STAGES)[number];
 
-export const MISSION_OFFERS = {
-  'suprimentos-ordem': { name: 'Suprimentos do campo', active: 'suprimentos' },
-  'tora-ordem': { name: 'Captura de Tora', active: 'busca' },
-  'selo-ordem': { name: 'O lacre trocado', active: 'selo-pistas' },
-  'patrulha-ordem': { name: 'A ronda das lanternas', active: 'patrulha-rota' },
-} satisfies Partial<Record<GeninStage, { name: string; active: GeninStage }>>;
-export type MissionOffer = keyof typeof MISSION_OFFERS;
+export { MISSION_OFFERS, SUPPLIES, type MissionOffer } from '../data/genin-missions';
 
 export const GEAR = {
   luvas: { name: 'Luvas de treino', price: 35, stat: 'Taijutsu', bonus: 2 },
@@ -25,12 +20,6 @@ export const GEAR = {
   colete: { name: 'Colete acolchoado', price: 45, reduction: 0.15 },
 } satisfies Record<string, { name: string; price: number } & ({ stat: Stat; bonus: number } | { reduction: number })>;
 export type GearId = keyof typeof GEAR;
-
-export const SUPPLIES = [
-  { id: 'fardo-1', x: 112, y: 220, label: 'Caixa de cordas' },
-  { id: 'fardo-2', x: 463, y: 300, label: 'Kit de reparos' },
-  { id: 'fardo-3', x: 535, y: 240, label: 'Caixa de alvos' },
-] as const;
 
 export function geninStage(c: Campaign): GeninStage | null {
   if ((c.rank !== 'Genin' && c.rank !== 'Chūnin') || !c.flags['academia-concluida']) return null;
@@ -61,6 +50,7 @@ export function acceptMission(c: Campaign, offer: MissionOffer, ally = '') {
   const { active, name } = MISSION_OFFERS[offer];
   c.flags['genin-etapa'] = active;
   delete c.flags['genin-missao-adiada'];
+  delete c.flags['genin-missao-pausada'];
   if (offer === 'selo-ordem' && ally && teamMembers(c).includes(ally)) c.flags['selo-apoio'] = ally;
   addLog(c, `Missão D aceita: ${name}.`);
   return true;
@@ -102,18 +92,50 @@ export function resolveBells(c: Campaign, score: number, shared: boolean) {
   return true;
 }
 
+export function activeAssignment(c: Campaign) {
+  const stage = geninStage(c);
+  if (!stage) return;
+  const offer = (Object.keys(MISSION_OFFERS) as MissionOffer[]).find((id) => {
+    const mission = MISSION_OFFERS[id];
+    return stage === mission.active || stage === mission.report;
+  });
+  if (!offer) return;
+  const mission = MISSION_OFFERS[offer];
+  const objectives: { label: string; done: boolean }[] = mission.objectives.map(({ id, label }) => ({ label, done: Boolean(c.flags[id]) }));
+  if (mission.reportObjective) objectives.push({ label: mission.reportObjective, done: stage === mission.report });
+  return { offer, mission, objectives, ready: stage === mission.report || objectives.every(({ done }) => done) };
+}
+
+export function assignmentPaused(c: Campaign) {
+  const offer = c.flags['genin-missao-pausada'];
+  if (typeof offer !== 'string' || !Object.hasOwn(MISSION_OFFERS, offer)) return false;
+  const mission = MISSION_OFFERS[offer as MissionOffer];
+  const stage = geninStage(c);
+  return stage === mission.active || (stage !== null && stage === mission.report);
+}
+
+export function pauseAssignment(c: Campaign, paused: boolean) {
+  const assignment = activeAssignment(c);
+  if (!assignment || assignmentPaused(c) === paused) return false;
+  if (paused) c.flags['genin-missao-pausada'] = assignment.offer;
+  else delete c.flags['genin-missao-pausada'];
+  return true;
+}
+
+export function pendingSupplies(c: Campaign) {
+  return SUPPLIES.filter(({ id }) => !c.flags[id]);
+}
+
 export function collectSupply(c: Campaign, id: string) {
-  if (geninStage(c) !== 'suprimentos' || c.flags[id] || !SUPPLIES.some((s) => s.id === id)) return false;
+  const mission = MISSION_OFFERS['suprimentos-ordem'];
+  if (assignmentPaused(c) || geninStage(c) !== mission.active || !pendingSupplies(c).some((item) => item.id === id)) return false;
   c.flags[id] = true;
-  if (SUPPLIES.every((s) => c.flags[s.id])) c.flags['genin-etapa'] = 'entrega';
+  if (!pendingSupplies(c).length) c.flags['genin-etapa'] = mission.report;
   return true;
 }
 
 export function turnInSupplies(c: Campaign) {
-  if (geninStage(c) !== 'entrega') return false;
-  c.flags['genin-etapa'] = 'tora-ordem';
-  reward(c, 'Suprimentos do campo', 80);
-  return true;
+  return finishAssignment(c, 'suprimentos-ordem');
 }
 
 export const TORA_TRAILS = [
@@ -129,7 +151,7 @@ export function toraRoute(c: Campaign) {
 }
 
 export function setToraPlan(c: Campaign, ally: string) {
-  if (geninStage(c) !== 'busca' || c.flags['tora-rastro'] || (ally && (!teamMembers(c).includes(ally) || !SUPPORT[ally]))) return false;
+  if (assignmentPaused(c) || geninStage(c) !== 'busca' || c.flags['tora-rastro'] || (ally && (!teamMembers(c).includes(ally) || !SUPPORT[ally]))) return false;
   c.flags['tora-rastro'] = true;
   c.flags['tora-apoio'] = ally;
   if (ally) addLog(c, `${CHARACTERS[ally].name} encontrou a pista de Tora perto de ${toraRoute(c).shelter.name}.`);
@@ -142,18 +164,15 @@ export function toraTactic(c: Campaign): Tactic | undefined {
 }
 
 export function rescueTora(c: Campaign) {
-  if (geninStage(c) !== 'busca') return false;
-  c.flags['genin-etapa'] = 'retorno';
+  if (assignmentPaused(c) || geninStage(c) !== 'busca') return false;
+  c.flags['genin-etapa'] = MISSION_OFFERS['tora-ordem'].report;
   const ally = String(c.flags['tora-apoio'] ?? '');
   if (toraTactic(c)) bond(c, ally, { confianca: 5 }, 'Pôs em prática meu plano para pegar Tora.');
   return true;
 }
 
 export function turnInTora(c: Campaign) {
-  if (geninStage(c) !== 'retorno') return false;
-  c.flags['genin-etapa'] = 'selo-ordem';
-  reward(c, 'Captura de Tora', 110);
-  return true;
+  return finishAssignment(c, 'tora-ordem');
 }
 
 export function sealCase(c: Campaign) {
@@ -161,7 +180,7 @@ export function sealCase(c: Campaign) {
 }
 
 export function recordSealClue(c: Campaign, id: string) {
-  if (geninStage(c) !== 'selo-pistas' || c.flags[id] || !SEAL_CLUES.some((clue) => clue.id === id)) return false;
+  if (assignmentPaused(c) || geninStage(c) !== 'selo-pistas' || c.flags[id] || !SEAL_CLUES.some((clue) => clue.id === id)) return false;
   c.flags[id] = true;
   return true;
 }
@@ -171,12 +190,10 @@ export function sealClueCount(c: Campaign) {
 }
 
 export function solveSealCase(c: Campaign, destination: string) {
-  if (geninStage(c) !== 'selo-pistas' || sealClueCount(c) !== SEAL_CLUES.length || destination !== sealCase(c).destination) return false;
-  c.flags['genin-etapa'] = 'patrulha-ordem';
+  if (sealClueCount(c) !== SEAL_CLUES.length || destination !== sealCase(c).destination || !finishAssignment(c, 'selo-ordem')) return false;
   c.flags['selo-destino'] = destination;
   const ally = String(c.flags['selo-apoio'] ?? '');
   if (teamMembers(c).includes(ally)) bond(c, ally, { respeito: 4 }, 'Ajudou a cruzar as pistas da encomenda.');
-  reward(c, 'O lacre trocado', 120);
   return true;
 }
 
@@ -185,22 +202,20 @@ export function nextPatrolPost(c: Campaign) {
 }
 
 export function checkPatrolPost(c: Campaign, id: string) {
-  if (geninStage(c) !== 'patrulha-rota' || nextPatrolPost(c)?.id !== id) return false;
+  if (assignmentPaused(c) || geninStage(c) !== 'patrulha-rota' || nextPatrolPost(c)?.id !== id) return false;
   c.flags[id] = true;
   return true;
 }
 
 export function settlePatrolDuel(c: Campaign, won: boolean) {
-  if (geninStage(c) !== 'patrulha-rota' || nextPatrolPost(c) || !won) return false;
-  c.flags['genin-etapa'] = 'patrulha-relato';
+  if (assignmentPaused(c) || geninStage(c) !== 'patrulha-rota' || nextPatrolPost(c) || !won) return false;
+  c.flags['genin-etapa'] = MISSION_OFFERS['patrulha-ordem'].report;
   return true;
 }
 
 export function reportPatrol(c: Campaign) {
-  if (geninStage(c) !== 'patrulha-relato') return false;
+  if (!finishAssignment(c, 'patrulha-ordem', c.flags['ondas-postura'] ? 'concluida' : undefined)) return false;
   c.flags['patrulha-concluida'] = true;
-  c.flags['genin-etapa'] = c.flags['ondas-postura'] ? 'concluida' : 'ondas';
-  reward(c, 'A ronda das lanternas', 150);
   return true;
 }
 
@@ -212,12 +227,19 @@ export function finishGenin(c: Campaign, approach: 'investigar' | 'aceitar') {
   return true;
 }
 
-function reward(c: Campaign, title: string, ryo: number) {
+function finishAssignment(c: Campaign, offer: MissionOffer, next?: GeninStage) {
+  const mission = MISSION_OFFERS[offer];
+  if (assignmentPaused(c) || geninStage(c) !== (mission.report ?? mission.active)) return false;
+  c.flags['genin-etapa'] = next ?? mission.next;
+  c.flags[`relato-rank-d:${offer}`] = c.day;
+  delete c.flags['genin-missao-pausada'];
+  const { name: title, reward: ryo } = mission;
   c.ryo += ryo;
   c.xp += 80;
   c.reputation += 3;
   for (const id of teamMembers(c)) bond(c, id, { amizade: 3, confianca: 4 }, `Concluiu comigo a missão ${title}.`);
   addLog(c, `Missão D concluída: ${title} (+${ryo} ryō).`);
+  return true;
 }
 
 export function equippedGear(c: Campaign): GearId | undefined {

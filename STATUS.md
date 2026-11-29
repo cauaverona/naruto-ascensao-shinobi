@@ -1,20 +1,123 @@
 # Status do desenvolvimento
 
-**Versão atual:** 0.5.13, expansão dos encontros do Clássico da Etapa 4 do [Projeto Mestre](Projeto_Mestre.md).
-**Jogar:** abra `naruto_ascensao_v0.5.13.html` no navegador. Funciona offline.
+**Versão local atual:** 0.5.34, Memorial de Konoha e treino de cobertura.
+**Jogar:** abra `naruto_ascensao_v0.5.34.html` no navegador. Funciona offline.
+
+O [acompanhamento permanente da Etapa 4](ACOMPANHAMENTO-ETAPA-4.md) reúne a auditoria dos três documentos oficiais, as 37 subetapas por dependência, os critérios e a próxima prioridade.
+
+## O que mudou na 0.5.34
+
+- O Memorial fica no noroeste do Campo de Treino. O atlas indica a posição. A inscrição e os registros ficam disponíveis conforme o progresso da campanha.
+- Depois da ronda, Maki ensina a cobrir a retirada de um companheiro. A avaliação abre um treino repetível de Percepção e Controle de chakra.
+- Passaram 175 testes, TypeScript e build offline. O Chrome confirmou o percurso, os registros, a missão, a recompensa, o treino e o retorno aos fluxos anteriores da casa e do hospital.
+
+## O que mudou na 0.5.33
+
+- Kaede oferece formação médica com requisitos de atributos e duas provas. A aprovação libera Palma de Cura para usar em combate.
+- Passaram 172 testes, TypeScript e build. O Chrome confirmou formação, recarga, cura e limite de uma vez por duelo.
+
+## O que mudou na 0.5.32
+
+- A casa ao lado do Hospital de Konoha ganhou fachada em pixel art, caminho de pedra, floreiras e iluminação noturna.
+- Passaram 170 testes, TypeScript e build. O Chrome confirmou as interações de descanso e a recarga ao amanhecer.
+
+## O que mudou na 0.5.31
+
+- O Hospital de Konoha abre a sudoeste da Academia. Kaede oferece atendimento a PV e chakra e a missão Primeiros Cuidados, com exercício jogável de controle de chakra.
+- Passaram 170 testes, TypeScript e build. O Chrome confirmou rota, atendimento, exercício e recompensa única após recarga.
+
+## O que mudou na 0.5.30
+
+- O relatório da evacuação abre uma ordem opcional no balcão da Torre. O jogador pode buscar, conferir e entregar uma caixa de curativos, reforçar o atendimento diário e receber o pagamento ao devolver o recibo.
+- Passaram 168 testes, TypeScript e build. O Chrome confirmou o fluxo da ordem, a recarga, o atendimento e a recompensa única.
+
+## O que mudou na 0.5.29
+
+- Daizen pode concluir três entregas Rank D usando o mesmo progresso e a mesma recompensa do sensei. Aki consulta o arquivo de relatórios já entregues.
+- Passaram 165 testes, TypeScript e build. No Chrome, foram conferidos o pagamento único, a recarga e a consulta ao arquivo.
+
+## O que mudou na 0.5.28
+
+- A Torre ganhou a fachada circular e uma escadaria maior. Hiruzen, Aki, Daizen e Itsuki têm sprites e retratos próprios no atlas do jogo.
+- Aki consulta a situação do gabinete e das ordens. Itsuki informa como entrar no gabinete e voltar à rua. Daizen gerencia as ordens da equipe.
+- Passaram 161 testes. A build offline foi verificada no Chrome com os quatro personagens e uma missão de rank D.
+
+## O que mudou na 0.5.27
+
+- A Torre abre na Rua da Academia, a sudeste da praça. Hiruzen tem sprite, retrato e diálogos próprios. O balcão permite gerenciar as ordens da equipe e o gabinete acompanha a história.
+- Passaram 161 testes, TypeScript e build. O Chrome confirmou percurso, entrada, diálogo, missões, recarga, saída e estados administrativos.
+
+## O que mudou na 0.5.26
+
+- O posto de socorro da Rua da Academia atende gratuitamente uma vez por dia após o relatório da evacuação. A chegada de Shizune amplia o horário e a recuperação.
+- Passaram 159 testes, checagem TypeScript e build. O Chrome confirmou atendimento, recarga, prioridade da escolta e as duas rotas da missão da ponte.
+
+## O que mudou na 0.5.25
+
+- Uma escolha no País das Ondas muda as etapas e os itens da missão opcional da remessa. O jogador pode adiar a oferta e retomar a entrega em outra visita.
+- Passaram 157 testes, checagem TypeScript e build. As duas rotas foram jogadas offline no Chrome.
+
+## O que mudou na 0.5.24
+
+- As cenas do calendário conferem pré-requisitos, alternativas e a escolha disponível antes de aplicar consequências.
+- Passaram 155 testes, checagem TypeScript e build. As duas rotas da noite da Academia, a repescagem e os duelos tiveram verificação offline no Chrome.
+
+## O que mudou na 0.5.23
+
+- Colegas aptos fazem a repescagem do dia 13 por conta própria. O resultado aparece em Relações e pode mudar a patente. Equipes já formadas são mantidas.
+- Passaram 153 testes. O Chrome confirmou o calendário, o resultado e a recarga.
+
+## O que mudou na 0.5.22
+
+- Duelos amigáveis registram o resultado por parceiro e podem abrir uma revisão. O jogador escolhe entre praticar a técnica observada e fortalecer a parceria.
+- Passaram 149 testes. O Chrome confirmou vitória, rendição, revisão e ganho único após recarregar.
+
+## O que mudou na 0.5.21
+
+- NPCs refinam técnicas em treinos próprios e usam o domínio salvo nos duelos. A IA considera o alcance da técnica e o chakra disponível.
+- Passaram 146 testes, checagem TypeScript e build. No Chrome offline, foi conferido o aprendizado ao dormir, a recarga e o uso da técnica em combate.
+
+## O que mudou na 0.5.20
+
+- Ao fechar o dia, a agenda define o progresso independente dos NPCs em treino, expedição e apoio à vila. Relações mostra os registros recentes de personagens conhecidos.
+- Passaram 144 testes e três cenários no Chrome offline. Saves anteriores continuam abrindo com os atributos e técnicas salvos.
+
+## O que mudou na 0.5.19
+
+- Rock Lee oferece a série de cadência conforme o vínculo. Completar o exercício abre a série de condicionamento com Guy. As duas séries usam o Campo de Treino e gravam o progresso.
+- Passaram 140 testes automatizados, checagem TypeScript e build. No Chrome offline, foram conferidos os dois minijogos, o cancelamento, os custos, os ganhos e a recarga.
+
+## O que mudou na 0.5.18
+
+- A equipe permanece no destino após partir em expedição. Relações mostra locais conhecidos e os postos de apoio em Konoha ganham falas durante a evacuação e a recuperação.
+- Passaram 138 testes automatizados e cenários no Chrome offline de partida, retorno, recarga e diálogo contextual.
+
+## O que mudou na 0.5.17
+
+- Uma missão opcional do Ichiraku acompanha as entregas da vila. Tem progresso próprio no Diário e recompensa de uso único. A missão da equipe permanece disponível.
+- Passaram 136 testes, checagem TypeScript e build. O Chrome offline conferiu o percurso da missão, a recarga, a conversa habitual de Iruka e a refeição de cortesia. Os testes também conferiram a suspensão durante a emergência e a retomada do passo salvo.
+
+## O que mudou na 0.5.16
+
+- As quatro missões de rank D agora podem ser pausadas e retomadas no Diário, com os passos já concluídos preservados. Cada pagamento é salvo junto à conclusão.
+- Passaram 134 testes e foram executados cenários offline para as quatro missões, incluindo rendição, nova tentativa e saída para o País das Ondas.
+
+## O que mudou na 0.5.15
+
+- Suprimentos do campo foi a primeira missão migrada. O registro mostra as caixas conferidas e permite voltar ao treino entre objetivos. Clicar na seta de diálogo avança uma fala por vez.
+- Passaram 131 testes. O HTML offline foi conferido da oferta à próxima missão.
+
+## O que mudou na 0.5.14
+
+- Diário e Calendário mostram o momento atual da campanha usando os marcos já existentes no save. A rotina comum dos personagens considera o trecho atual da história.
+- Durante a evacuação, o Ichiraku atende pela manhã. O retorno à rotina normal acompanha o encerramento do capítulo.
+- TypeScript, build offline e 130 testes automatizados passaram. No Chrome, cinco cenários com saves de teste verificaram compra, recuperação e recarga, horário normal, presença contextual no Campo de Treino e navegação por toque emulado.
 
 ## O que mudou na 0.5.13
 
 - Jirōbō, Kidōmaru, Tayuya e a dupla Sakon e Ukon ocupam quatro encontros no resgate. A vitória é gravada por adversário e libera o seguinte. Saves que já abriram a saída para o Vale podem seguir viagem.
 - Orochimaru intercepta a equipe na Floresta da Morte. Jiraiya oferece treino de Rasengan, Shizune auxilia a evacuação e Kabuto luta na passagem antes do retorno de Tsunade. Itachi intercepta a equipe antes da escolta de Naruto.
 - Os novos NPCs ganharam sprites, retratos e técnicas com efeitos. As artes revisadas do elenco do Clássico receberam quadros de caminhada e de batalha compatíveis.
-
-## O que mudou na 0.5.11
-
-- Vale do Fim, Floresta da Morte, Estrada do Riacho, Vila da Ponte, Arena Chūnin e Fronteira da Areia receberam arte, paletas e caminhos próprios.
-- As colisões, entradas, saídas e interações de missão acompanham a nova arte. A abertura de saves antigos recupera posições bloqueadas em pontos caminháveis.
-- Os pergaminhos do Céu e da Terra e o embrulho avulso têm sprites próprios. O cenário usa versões menores para manter a proporção com os personagens.
-- Passaram 116 testes automatizados. No Chrome, foram conferidos os seis mapas no atlas, as travessias, os duelos, a retomada de saves e os retornos para Konoha.
 
 ## O que mudou na 0.5.10
 

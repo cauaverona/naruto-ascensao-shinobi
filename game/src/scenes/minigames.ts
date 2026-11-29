@@ -72,7 +72,7 @@ export class StrikeGame implements Minigame {
   private pos = 0; private dir = 1; private hits = 0; private total = 0; private zone = 0.2; private shake = 0; private last = '';
   constructor(private power: number, public title = 'Troncos de treino',
     public help = 'Aperte quando o marcador estiver na faixa dourada. 6 golpes.', private target: 'log' | 'bell' | 'track' = 'log',
-    private tactic?: Tactic, affinity = 0) {
+    private tactic?: Tactic, affinity = 0, private cover?: { player: Actor; partner: Actor }) {
     if (tactic === 'rastreio') this.zone = 0.27;
     this.zone += affinity * 0.03;
   }
@@ -86,7 +86,9 @@ export class StrikeGame implements Minigame {
   render(g: G, w: number, h: number) {
     g.fillStyle = 'rgba(14,21,23,.55)'; g.fillRect(0, 0, w, h);
     const cx = w / 2, base = Math.round(h * 0.5), s = this.shake ? Math.round((Math.random() - 0.5) * this.shake) : 0;
-    if (this.target === 'bell') {
+    if (this.cover) {
+      this.drawCover(g, cx, base, this.cover);
+    } else if (this.target === 'bell') {
       for (const x of [cx - 13, cx + 13]) {
         px(g, x, base - 55, 2, 19, '#966749');
         ovalpx(g, x + s, base - 29, 8, 9, '#b98642');
@@ -115,6 +117,23 @@ export class StrikeGame implements Minigame {
     px(g, bx + Math.round(this.pos * (bw - 3)), by - 4, 3, 20, '#2b1a10');
     if (this.last) { g.font = '700 14px "Pixelify Sans", sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff1d2'; g.fillText(this.last, cx, by + 36); g.textAlign = 'left'; }
   }
+  private drawCover(g: G, cx: number, base: number, cover: { player: Actor; partner: Actor }) {
+    const y = base - 1;
+    const walked = Math.round(this.total * 11);
+    px(g, cx - 73, y - 11, 146, 15, '#55483c');
+    px(g, cx - 70, y - 11, 140, 12, '#8e8766');
+    px(g, cx - 70, y - 10, 140, 2, '#aca17a');
+    for (const x of [cx - 47, cx - 14, cx + 19, cx + 52]) px(g, x, y - 5, 16, 1, '#d0b482');
+    px(g, cx + 59, y - 39, 3, 38, '#433b2c');
+    px(g, cx + 62, y - 37, 12, 9, '#82935c');
+    px(g, cx + 62, y - 37, 12, 2, '#becca0');
+    const partnerX = cx - 52 + walked;
+    ovalpx(g, partnerX, y, 8, 2, '#514f3b');
+    ovalpx(g, partnerX + 24, y, 8, 2, '#514f3b');
+    drawActor(g, partnerX, y, cover.partner, 'right', -1);
+    drawActor(g, partnerX + 24, y, cover.player, 'right', -1);
+  }
+
   press(down: boolean) {
     if (!down || this.done) return;
     const d = Math.abs(this.pos - 0.5);
@@ -346,7 +365,7 @@ export class JutsuPracticeGame extends SealsGame {
           burst('smoke', x + offset);
         }
       } else if (effect === 'damage') burst(this.technique.visual ?? 'fire', x + 24 + (this.reducedMotion ? 0 : this.elapsed * 30));
-      else burst('smoke', x);
+      else burst(effect === 'recovery' ? 'recovery' : 'smoke', x);
     }
   }
 }
