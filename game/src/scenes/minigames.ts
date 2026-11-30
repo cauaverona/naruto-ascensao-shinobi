@@ -14,7 +14,9 @@ export interface Minigame {
   done: boolean;
   score: number;
   /** Opções clicáveis (minijogo de selos). */
-  options?: { label: string; sub: string }[];
+  options?: { label: string; sub: string; detail?: string }[];
+  presentation?: 'woods-tracks' | 'woods-kawarimi';
+  actionLabel?: string;
   update(dt: number): void;
   render(g: G, w: number, h: number): void;
   press(down: boolean): void;

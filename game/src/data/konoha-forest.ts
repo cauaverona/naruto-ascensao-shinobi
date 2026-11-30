@@ -19,6 +19,14 @@ export const WOODS_HERBS = [
 ] as const;
 export type WoodsHerb = typeof WOODS_HERBS[number]['id'];
 
+export const SUPPLY_MARK = { id: 'bosque-reserva-marca', x: 209, y: 302, r: 18, label: 'Marco gasto da ronda', kind: 'marca' } as const;
+export const SUPPLY_CACHE = { id: 'bosque-reserva-caixa', x: 659, y: 133, r: 20, label: 'Caixa da patrulha', kind: 'caixa' } as const;
+export const RESIN_SITES = [
+  { id: 'bosque-resina-norte', x: 322, y: 85, r: 18, label: 'Casca âmbar na margem norte', kind: 'resina' },
+  { id: 'bosque-resina-leste', x: 595, y: 246, r: 18, label: 'Resina no cedro da encosta', kind: 'resina' },
+] as const;
+export type WoodsSupplySpot = typeof SUPPLY_MARK | typeof SUPPLY_CACHE | typeof RESIN_SITES[number];
+
 type Point = readonly [number, number];
 type Polygon = readonly Point[];
 export const WOODS_TRAILS: readonly Polygon[] = [

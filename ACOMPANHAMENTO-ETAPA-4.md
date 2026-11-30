@@ -1,7 +1,7 @@
 # Acompanhamento permanente da Etapa 4
 
 **Escopo:** concluir Naruto Clássico sobre a campanha existente. A Etapa 5 permanece fora do planejamento de execução.
-**Base auditada:** v0.5.13. **Versão local verificada:** v0.5.39.
+**Base auditada:** v0.5.13. **Versão local verificada:** v0.5.44.
 **Referências:** [Projeto Mestre 2.0](Projeto_Mestre.md), *Expansão e consolidação da Etapa 4* (4.1–4.15) e *Sistemas fundamentais, liberdade narrativa e conclusão de Naruto Clássico* (4.16–4.37), enviados como planejamento oficial.
 
 ## Como ler e atualizar
@@ -79,7 +79,7 @@ Depende das condições de A e B. Distritos reaproveitam estruturas de C. Primei
 | --- | --- | --- |
 | 4.16 Clãs e linhagens | **Parcial.** Bônus de origem e treinos de todos os atributos, com provas jogáveis iniciais de Hyōton, Sharingan e Byakugan. Outras origens têm principalmente dados. | Definir talentos, técnicas herdadas e ensinadas, custos, fases, restrições, vínculos e missões. Testar escolhas de clã e sem clã com progressão e estilos competitivos. Explicar origens e informar limitações ao selecionar uma rota incompleta. |
 | 4.17 Residências | **Ausente.** Integrantes dos clãs já têm presença e conversas em locais compartilhados. | Integrar distritos e áreas familiares aos mapas existentes, com pessoas, treinamento e acesso condicionado. Testar morador, visitante e reputação. |
-| 4.22 Mentoria | **Parcial.** Senseis ensinam em cenas próprias. A série jogável de Lee desbloqueia o condicionamento com Guy, com ganho de atributos e disponibilidade por tarde. | Mestres compartilharem especialidades, disponibilidade, requisitos, desafios e especializações. Testar requisitos incompletos, progressão, mudança de mentor e persistência. |
+| 4.22 Mentoria | **Parcial.** Senseis ensinam em cenas próprias. A série jogável de Lee desbloqueia o condicionamento com Guy. A Floresta de Konoha tem uma mentoria opcional com duas provas e progresso que pode ser retomado em outra tarde. | Mestres compartilharem especialidades, disponibilidade, requisitos, desafios e especializações. Testar requisitos incompletos, progressão, mudança de mentor e persistência. |
 | 4.23 Jutsus e maestria | **Parcial.** Catálogo, domínio limitado, treinamento e repertório de combate montado automaticamente a partir das técnicas aprendidas. | Catalogar aquisição, alcance, preparo, custos e efeitos. Integrar modos de aprendizagem, maestria, variações, limites e configuração persistente do repertório. Testar efeitos no combate e restrições antes e após equipar. |
 | 4.12 Recompensas e progressão | **Parcial.** Há XP, reputação, bônus condicionais, equipamentos e jutsus aprendidos em ações. | Usar 4.5 para recompensas, 4.32 para propriedade e D para desbloqueio de treino. Verificar recompensa coerente com participação, única, utilizável e preservada no save. |
 
@@ -300,4 +300,36 @@ Apoia A–G desde o início. A rodada final depende de todas as funcionalidades 
 - Iori e Sabi têm sprites em três vistas e retratos de diálogo próprios. O movimento da escolta e as poses de combate usam o sistema de animação existente. A entrega concede uma vez 90 XP, 80 ryō, 3 de reputação e um Pergaminho de rastreio. O pergaminho amplia de 1,65 s para 2,2 s a observação das pegadas na clareira.
 - **Verificação.** 183 testes, TypeScript e build offline. No Chrome, passaram a recusa, a coleta das pistas, a rendição, o cancelamento, a distração, a vitória em combate, a escolta após recarregar, a entrega única e o efeito do pergaminho. A coleta da Kaede também passou novamente.
 
-**Próxima prioridade.** Consolidar a exploração opcional da Floresta de Konoha e a ligação entre as atividades da vila. Os detalhes dos encontros secretos ficam reservados à descoberta na campanha.
+### v0.5.40 — Treino de campo na Floresta de Konoha
+
+- O relatório de resgate deixa uma pista em um ponto visitável da floresta. O encontro depende do horário e da situação da patrulha. O Diário passa a registrar o treino quando o jogador começa a primeira prova.
+- A primeira prova usa leitura de pegadas. A segunda usa selos com animação do jutsu e cobra uma ação e o chakra indicado ao concluir a tentativa. O jogador pode interromper as duas provas. A leitura aprovada fica salva para outra visita. A recompensa ensina ou aprimora uma técnica defensiva de combate e concede XP uma vez.
+- **Verificação.** 187 testes, TypeScript e build offline. O Chrome confirmou a descoberta, o percurso pelo teclado, a recusa, a interrupção sem custo, a recarga entre as provas e a técnica no catálogo após a conclusão. Os testes de combate confirmaram a defesa aprendida. O resgate anterior passou novamente pelas duas abordagens, escolta e recompensa única.
+
+### v0.5.41 — Polimento das provas de campo
+
+- O rastreio apresenta quatro trechos ilustrados. O jogador distingue marcas de sandália, pegadas de animal, sulcos e rastros de retorno. Em cada trecho, a prova revela a trilha correta após a escolha e aguarda o jogador antes de seguir. Três acertos bastam para avançar.
+- O Kawarimi tem cinco arremessos com ritmos diferentes. O jogador observa o preparo e a trajetória antes de acionar a troca na faixa dourada. A cena distingue troca limpa, antecipação e atraso. Três trocas aprovam a prova. O desafio usa a arte da floresta e os sprites do protagonista e do instrutor.
+- **Verificação.** 189 testes, TypeScript e build offline. No Chrome, as provas foram concluídas com teclado e mouse. Foram conferidos o toque em tela vertical, o encaixe da interface em tela larga e horizontal compacta, o cancelamento, a recarga entre etapas e a recompensa única em save da versão anterior. As duas abordagens do resgate também passaram novamente.
+
+### v0.5.42 — Descoberta ambiental e suprimentos do Hospital
+
+- Depois de ajudar Kaede com a coleta anterior, a floresta oferece uma trilha opcional de pistas. O jogador observa marcas no cenário, interpreta como abrir um recipiente e leva o registro de volta à vila. O Diário passa a exibir a descoberta após a primeira pista.
+- A conclusão libera resina renovável em dois pontos. Cada ponto rende uma porção por dia. Kaede usa duas porções para preparar uma compressa que recupera até 18 PV fora de combate. O registro inicial só pode ser entregue uma vez.
+- **Verificação.** 193 testes, TypeScript e build offline. No Chrome, foram conferidos a descoberta em save anterior, o percurso pelo teclado, a tentativa incorreta, a recarga, a entrega única, o consumo de resina na troca, o uso da compressa e a renovação após dormir. As duas provas de campo e as duas rotas do resgate passaram novamente.
+
+### v0.5.43 — Estrutura abandonada na Floresta de Konoha
+
+- A descoberta anterior da floresta deixa uma pista para uma área interna em pixel art. O atlas registra a área depois da primeira visita.
+- O nível da água determina a travessia disponível. O jogador pode consultar os sinais de manutenção, sair pelo mesmo acesso e voltar em outro horário. O estado do mecanismo e a passagem aberta ficam no save.
+- Na galeria há um registro que rende 45 XP uma vez e um banco que recupera até 12 RES por dia. O descanso preserva PV, chakra, horário e ações.
+- **Verificação.** 197 testes, TypeScript e build offline. No Chrome, foram conferidos a entrada oculta no atlas, a travessia nas duas condições, a recarga dentro da estrutura, o registro único e o descanso persistente. O retorno à floresta foi percorrido pelo teclado. Um save com posição incompatível voltou à entrada e permitiu sair durante o alarme. A reserva, a coleta e as provas da mentoria passaram novamente.
+
+### v0.5.44 — Arte da Cisterna da Patrulha
+
+- O interior recebeu rocha estratificada, lajes úmidas, alvenaria com musgo, reflexos azul-petróleo e iluminação de lanternas. A entrada da floresta ganhou um arco de pedra com degraus. A composição usa o mesmo piso, as mesmas posições e o mesmo percurso da v0.5.43.
+- O leito fica parcialmente exposto quando o nível baixa. Os degraus, as duas margens e as peças do mecanismo se distinguem pela textura e pela iluminação.
+- O [atlas de materiais](game/src/assets/woods-cistern-materials.png), de 576 × 384 pixels, foi gerado com o ImageGen integrado e empacotado sem interpolação. O prompt pediu seis texturas ortográficas em pixel art para lajes, estratos de rocha, água, alvenaria, leito úmido e cedro. A pintura da Floresta de Konoha serviu de referência de escala e acabamento. As referências externas informaram a rocha e a arquitetura. [Camadas de calcário em Mammoth Cave](https://www.nps.gov/maca/learn/nature/rocks-of-mammoth-cave.htm) · [Basílica Cisterna](https://yerebatansarnici.gov.tr/en/about-us/).
+- **Verificação.** 197 testes, TypeScript, build offline e validação do atlas PNG. No Chrome, foram inspecionados a entrada e os dois níveis de água com o personagem em escala de jogo. Passaram a travessia pelo teclado, a recarga dentro da cisterna, os mecanismos, o descanso e o atlas do jogo.
+
+**Próxima prioridade.** Retomar o pacote de linhagens e mentoria da etapa 4, começando pela revisão da primeira trilha de clã e da alternativa sem clã.

@@ -2,6 +2,7 @@ import type { MapId } from '../../data/characters';
 import type { GameMap, Spot } from './types';
 import { TOWER_DOOR } from '../../data/hokage-tower';
 import { HOSPITAL_DOOR } from '../../data/hospital';
+import { CISTERN_MOUTH } from '../../data/woods-cistern';
 
 export interface MapGoal {
   map: MapId;
@@ -54,6 +55,10 @@ function markersFor(input: AtlasInput, area: GameMap): Marker[] {
       const to = indoorDoors[door.id as keyof typeof indoorDoors];
       if (to) exits.push({ id: door.id, name: door.label, kind: 'exit', to, x: door.x, y: door.y });
     }
+  }
+  if (area.id === 'bosque' && player.seen.includes('cisterna')) {
+    const { id, x, y } = CISTERN_MOUTH;
+    exits.push({ id, name: input.maps.cisterna.name, kind: 'exit', to: 'cisterna', x, y });
   }
   const points: Marker[] = [
     ...exits,

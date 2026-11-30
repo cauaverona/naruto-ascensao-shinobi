@@ -35,6 +35,7 @@ import {
 } from './systems/genin';
 import { talk } from './content/dialogue';
 import { KunaiGame, StrikeGame, ChakraGame, SealsGame, ObservationGame, JutsuPracticeGame, grade, type Minigame } from './scenes/minigames';
+import { WoodsSubstitutionTrial, WoodsTrackingTrial } from './scenes/woods-trials';
 import { ToraGame } from './scenes/tora';
 import { drawAssignmentProp, drawExamScroll, drawFieldExamScroll, drawSupply, drawTora, drawTrack, type ExamScroll } from './render/mission-art';
 import { BattleScene } from './scenes/battle';
@@ -93,11 +94,24 @@ import {
   DIVERSION_PASS, finishWoodsEscort, finishWoodsSearch, offerWoodsSearch, passWoodsThreat, recordSearchClue,
   startWoodsEscort, startWoodsSearch, WOODS_SEARCH_REWARD, woodsSearch, woodsSearchLabel, woodsSearchSpots,
 } from './systems/woods-search';
-import { buildKonohaForest } from './render/maps/konoha-forest';
-import { RANGER_SHELTER, TRACKING_GLADE, WOODS_TENTEN, woodsRecoveryPoint } from './data/konoha-forest';
 import {
-  canStartHerbMission, finishHerbMission, gatherWoodsHerb, HERB_MISSION, herbMission, herbMissionLabel, pendingHerbs,
-  startHerbMission, useWoodsCompress, WOODS_COMPRESS, woodsPatrolClosed,
+  attemptWoodsSubstitution, passWoodsObservation, startWoodsMentorship, WOODS_MENTOR, WOODS_MENTORSHIP, WOODS_MENTORSHIP_XP,
+  WOODS_SUBSTITUTION, woodsMentorPresent, woodsMentorship,
+  woodsMentorshipLabel, woodsMentorshipUnlocked,
+} from './systems/woods-mentorship';
+import { buildKonohaForest } from './render/maps/konoha-forest';
+import { drawWoodsSupply } from './render/maps/woods-supplies';
+import { buildWoodsCistern, drawCisternMouth } from './render/maps/woods-cistern';
+import { CISTERN_DRAIN, CISTERN_ENTRY, CISTERN_MOUTH, CISTERN_NAME, CISTERN_RECORD, CISTERN_REST,
+  CISTERN_TABLET, CISTERN_WHEEL } from './data/woods-cistern';
+import { canEnterCistern, cisternDrained, cisternDrainOpen, cisternEntranceAvailable, cisternJournal,
+  cisternRecordRead, CISTERN_RECORD_XP, cisternRestAmount, cisternRestUsed, lowerCisternWater, openCisternDrain,
+  readCisternRecord, restInCistern } from './systems/woods-cistern';
+import { RANGER_SHELTER, RESIN_SITES, SUPPLY_CACHE, SUPPLY_MARK, TRACKING_GLADE, WOODS_TENTEN, woodsRecoveryPoint } from './data/konoha-forest';
+import {
+  canStartHerbMission, deliverWoodsSupply, exchangeWoodsResin, finishHerbMission, gatherWoodsHerb, HERB_MISSION,
+  herbMission, herbMissionLabel, inspectWoodsSupply, pendingHerbs, startHerbMission, useWoodsCompress,
+  WOODS_COMPRESS, WOODS_RESIN, WOODS_SUPPLY_TITLE, WOODS_SUPPLY_XP, woodsPatrolClosed, woodsSupply, woodsSupplyLabel, woodsSupplySpots,
 } from './systems/konoha-forest';
 import { buildField } from './render/maps/field';
 import { buildClassroom } from './render/maps/classroom';
@@ -114,10 +128,12 @@ import { fileTowerAssignmentReport, towerAdministration, TOWER_ADMINISTRATION_LA
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const cisternMaps = { flooded: buildWoodsCistern(false), dry: buildWoodsCistern(true) };
 const maps: Record<MapId, GameMap> = {
   rua: buildStreet(), campo: buildField(), sala: buildClassroom(), estrada: buildWavesRoad(),
   ondas: buildClassicArea('ondas'), floresta: buildExamForest(), arena: buildClassicArea('arena'),
   suna: buildClassicArea('suna'), vale: buildClassicArea('vale'), torre: buildHokageTower(), hospital: buildHospital(), bosque: buildKonohaForest(),
+  cisterna: cisternMaps.flooded,
 };
 
 // ——— Estado de sessão ———
@@ -516,6 +532,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && dir
 // ——— Início da campanha ———
 function startGame(i: number, camp: Campaign, raw: string | null) {
   slot = i; c = camp; snapshot = raw; blockedWrites = false; busy = false; lessonMode = false;
+  maps.cisterna = cisternDrained(camp) ? cisternMaps.dry : cisternMaps.flooded;
   try { localStorage.setItem(LAST_SLOT_KEY, String(i)); } catch { /* sem armazenamento */ }
   show('game');
   shownMap = null;
@@ -540,7 +557,8 @@ function startGame(i: number, camp: Campaign, raw: string | null) {
         : c.map === 'vale' ? VALLEY_ENTRY : c.map === 'ondas' ? villageRecoveryPoint(c.x, c.y)
           : c.map === 'bosque' ? woodsRecoveryPoint(c.x, c.y, (x, y) => !blocked(maps.bosque, x, y))
           : c.map === 'arena' ? arenaRecoveryPoint(c.x, c.y)
-          : c.map === 'suna' ? sunaRecoveryPoint(c.x, c.y) : c.map === 'torre' ? TOWER_ENTRY : c.map === 'hospital' ? HOSPITAL_ENTRY : CLASSIC_ENTRY;
+          : c.map === 'suna' ? sunaRecoveryPoint(c.x, c.y) : c.map === 'torre' ? TOWER_ENTRY : c.map === 'hospital' ? HOSPITAL_ENTRY
+            : c.map === 'cisterna' ? CISTERN_ENTRY : CLASSIC_ENTRY;
     enterMap(c.map, entry.x, entry.y, c.map === 'arena' ? 'up' : 'right', false);
   }
   else enterMap(c.map, c.x, c.y, c.dir, false);
@@ -664,7 +682,15 @@ function serviceSpots(area = c?.map) {
   return clinic && clinic.state !== 'reservado' ? [RELIEF_POST] : [];
 }
 
-function worldSpots() { return [...map().spots, ...missionSpots(), ...serviceSpots()]; }
+function worldSpots() {
+  const spots = [...map().spots, ...missionSpots(), ...serviceSpots()];
+  if (c) {
+    if (woodsMentorPresent(c)) spots.push(WOODS_MENTOR);
+    spots.push(...woodsSupplySpots(c));
+    if (c.map === 'bosque' && cisternEntranceAvailable(c)) spots.push(CISTERN_MOUTH);
+  }
+  return spots;
+}
 
 async function offerMission(camp: Campaign, offer: MissionOffer, who: { name: string; actor: Actor }) {
   const { name, briefing } = MISSION_OFFERS[offer];
@@ -1068,6 +1094,7 @@ function banner(m: GameMap) {
 function todayLesson(cc: Campaign) { return LESSONS.find((l) => l.day === cc.day); }
 
 function objective(cc: Campaign): string {
+  if (cc.map === 'cisterna') return cisternJournal(cc) ?? CISTERN_NAME;
   if (cc.quest === 'matricula-ficha') return 'Pegue a ficha no quadro de avisos';
   if (cc.quest === 'matricula-entrega') return 'Entregue a ficha a Iruka';
   if (valleyReportPending(cc)) return 'Vale do Fim · Entregue o relato a Iruka na Rua da Academia';
@@ -1455,6 +1482,39 @@ async function inspectWoodsHerb(camp: Campaign, id: string) {
   if (choice === 'correta' && gatherWoodsHerb(camp, herb.id)) {
     save();
     toast(herbMission(camp) === 'entrega' ? 'Amostras prontas. Volte ao Hospital.' : `Amostra de ${herb.label} guardada para Kaede.`);
+  }
+}
+
+async function visitWoodsSupplySpot(camp: Campaign, id: string) {
+  const spot = woodsSupplySpots(camp).find(site => site.id === id);
+  if (!spot) return;
+  if (spot.kind === 'marca') {
+    const answer = await say(null, ['Há dois entalhes na madeira. Uma linha riscada sob eles acompanha o rio e termina depois do abrigo.',
+      'No verso, alguém escreveu “Levante os dois fechos juntos. A tampa incha na chuva.”'], [
+      { id: 'anotar', label: 'Anotar o caminho e os entalhes' }, { id: 'sair', label: 'Voltar à trilha' },
+    ]);
+    if (answer === 'anotar' && inspectWoodsSupply(camp, id)) save();
+    return;
+  }
+  if (spot.kind === 'caixa') {
+    const answer = await say(null, ['A caixa tem o mesmo par de entalhes. Um fecho fica de cada lado da tampa.'], [
+      { id: 'abrir', label: 'Levantar os dois fechos juntos' },
+      { id: 'forcar', label: 'Puxar pelo fecho do meio' },
+      { id: 'sair', label: 'Deixar a caixa fechada' },
+    ]);
+    if (answer === 'forcar') await say(null, ['A tampa mal se move. O encaixe do meio prende a madeira quando ela está úmida.']);
+    if (answer === 'abrir' && inspectWoodsSupply(camp, id)) {
+      save();
+      await say(null, ['Na caixa há uma ficha encerada com desenhos de duas árvores. Ainda dá para ler o carimbo da ala de curativos de Konoha.']);
+    }
+    return;
+  }
+  const answer = await say(null, ['Um pedaço de resina endureceu sobre a casca do cedro. Dá para soltá-lo sem cortar a árvore.'], [
+    { id: 'colher', label: 'Recolher a resina endurecida' }, { id: 'sair', label: 'Deixar para depois' },
+  ]);
+  if (answer === 'colher' && inspectWoodsSupply(camp, id)) {
+    save();
+    toast(`+1 ${WOODS_RESIN.name}`);
   }
 }
 
@@ -2523,6 +2583,68 @@ async function visitReliefOrder(camp: Campaign) {
   return false;
 }
 
+async function visitWoodsMentor(camp: Campaign) {
+  if (!woodsMentorPresent(camp)) return;
+  const who = IORI_SPEAKER;
+  const step = woodsMentorship(camp);
+  if (step === 'concluida') {
+    await say(who, ['Se a trilha voltar a fechar, a gente recua pela outra ponte. Lembre disso nos duelos. Escolha para onde sair antes de fazer os selos.']);
+    return;
+  }
+  if (step === 'substituicao') {
+    const { name, chakraCost } = WOODS_SUBSTITUTION;
+    if (camp.chakra < chakraCost || camp.actions < 1) {
+      await say(who, [`A prática exige ${chakraCost} CH e uma ação da tarde. O exercício de rastros já está registrado. Volte quando puder.`]);
+      return;
+    }
+    const choice = await say(who, [
+      'Você já leu o caminho de saída. Eu vou lançar um saco de treino na sua direção. Espere ele chegar perto e troque de lugar com o tronco.',
+    ], [
+      { id: 'treinar', label: `Praticar ${name} (1 ação · ${chakraCost} CH)` },
+      { id: 'sair', label: 'Voltar depois' },
+    ]);
+    if (choice !== 'treinar') return;
+    const trial = new WoodsSubstitutionTrial(playerActor(), who.actor, maps.bosque.ground, calm.matches, sound => audio.sfx(sound));
+    const score = await runMini(trial, true);
+    if (score === null || c !== camp) return;
+    const previousMastery = camp.jutsus[WOODS_SUBSTITUTION.id] ?? 0;
+    const result = attemptWoodsSubstitution(camp, score);
+    if (!result) return;
+    if (result.nightfall) showNightfall();
+    save();
+    refresh();
+    if (!result.passed) {
+      await say(who, ['Acerte pelo menos três trocas. Observe a trajetória do saco e espere a faixa dourada. A leitura dos rastros já está registrada.']);
+      return;
+    }
+    const mastery = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 }).format(result.mastery);
+    const progress = result.learned ? `Aprendeu ${name}`
+      : result.mastery > previousMastery ? `Aprimorou ${name}` : `${name} já está no domínio máximo`;
+    await say(who, [
+      'Troca limpa. Em duelo, prepare a substituição antes do golpe para aparecer atrás do adversário.',
+      `${progress} · Domínio ${mastery}% · +${WOODS_MENTORSHIP_XP} XP`,
+    ]);
+    return;
+  }
+
+  const choice = await say(who, [step === 'observacao'
+    ? 'Procure duas marcas de sandália seguindo para o fundo da trilha. Entre as raízes, um rastro pode até apontar de volta para onde você veio.'
+    : 'Eu conheço cada curva dessa margem e ainda assim precisei que alguém viesse atrás de mim. Quer aprender o que a patrulha faz quando o caminho de volta se fecha?'], [
+    { id: 'observar', label: 'Começar a leitura de rastros' },
+    { id: 'sair', label: 'Agora não' },
+  ]);
+  if (choice !== 'observar') return;
+  if (!step && !startWoodsMentorship(camp)) return;
+  save();
+  const exercise = new WoodsTrackingTrial(seededRand(), sound => audio.sfx(sound));
+  const score = await runMini(exercise, true);
+  if (score === null || c !== camp) return;
+  const passed = passWoodsObservation(camp, score);
+  if (passed) save();
+  await say(who, [passed ? 'Você achou a saída. Quando quiser, fale comigo para praticar a substituição. Sua leitura já está registrada.'
+    : 'Você precisa identificar três dos quatro rastros. Repare no bico e no calcanhar de cada marca. Pode tentar de novo.']);
+}
+
 async function visitWoodsSearch(camp: Campaign) {
   const stage = woodsSearch(camp);
   if (stage === 'relato' && !woodsPatrolClosed(camp)) {
@@ -2802,6 +2924,34 @@ async function practiceMedicalCourse(camp: Campaign) {
     : instruction ?? 'Aqui fazemos exercícios de controle de chakra sob supervisão.']);
 }
 
+async function visitWoodsSupplyDesk(camp: Campaign) {
+  if (woodsSupply(camp) === 'relato') {
+    const answer = await say(KAEDE, [
+      'Eu me lembro dessa ficha. A patrulha usava os dois cedros para repor as compressas depois das rondas. Vou voltar a aceitar a resina que já soltou da casca.',
+    ], [{ id: 'entregar', label: 'Deixar a ficha com Kaede' }, { id: 'sair', label: 'Guardar para depois' }]);
+    if (answer === 'entregar' && deliverWoodsSupply(camp)) {
+      save();
+      refresh();
+      await say(KAEDE, [`Traga ${WOODS_RESIN.perCompress} porções de resina endurecida e eu preparo uma compressa para você. Há um cedro na margem norte e outro abaixo do abrigo.`,
+        `+${WOODS_SUPPLY_XP} XP · +1 compressa de Kaede`]);
+    }
+    return;
+  }
+  const stock = camp.inventory[WOODS_RESIN.id] ?? 0;
+  const amount = WOODS_RESIN.perCompress;
+  const answer = await say(KAEDE, [
+    `Você trouxe ${stock} porções de resina. Com ${amount}, posso preparar uma compressa de campo.`,
+    'Pode voltar aos cedros no dia seguinte para recolher o que endureceu.',
+  ], [
+    ...(stock >= amount ? [{ id: 'trocar', label: `Trocar ${amount} resinas por 1 compressa` }] : []),
+    { id: 'sair', label: 'Voltar ao corredor' },
+  ]);
+  if (answer === 'trocar' && exchangeWoodsResin(camp)) {
+    save();
+    toast('Compressa de Kaede guardada.');
+  }
+}
+
 async function visitHospital(camp: Campaign, id: string) {
   if (hospital(camp).state !== 'aberto') {
     await say(null, ['A ala está sem atendimento agora. A porta ao sul leva de volta à Rua da Academia.']);
@@ -2849,6 +2999,7 @@ async function visitHospital(camp: Campaign, id: string) {
     ? [treatment.hp ? '+' + treatment.hp + ' PV' : '', treatment.chakra ? '+' + treatment.chakra + ' CH' : ''].filter(Boolean).join(' · ')
     : '';
   const course = medicalCourse(camp);
+  const supply = woodsSupply(camp);
   const options = [
     ...(effects ? [{ id: 'atender', label: 'Receber atendimento gratuito (' + effects + ')' }] : []),
     ...(canStartFirstCare(camp) ? [{ id: 'aceitar', label: 'Ajudar em Primeiros Cuidados' }] : []),
@@ -2857,6 +3008,8 @@ async function visitHospital(camp: Campaign, id: string) {
     ...(step === 'observacao' || step === 'pratica' ? [{ id: 'orientar', label: 'Relembrar a próxima tarefa' }] : []),
     ...(canStartHerbMission(camp) ? [{ id: 'canteiro', label: 'Ajudar em ' + HERB_MISSION }] : []),
     ...(herbMission(camp) === 'entrega' ? [{ id: 'amostras', label: 'Entregar as amostras da floresta' }] : []),
+    ...(supply === 'relato' ? [{ id: 'reserva', label: 'Mostrar a ficha da reserva' }] : []),
+    ...(supply === 'concluida' ? [{ id: 'reserva', label: 'Preparar compressas com resina' }] : []),
     { id: 'sair', label: 'Voltar ao corredor' },
   ];
   const line = villageCareUsed(camp) ? 'Seu atendimento gratuito de hoje já foi registrado na vila.'
@@ -2864,6 +3017,7 @@ async function visitHospital(camp: Campaign, id: string) {
       : 'Eu sou Kaede, do plantão. Se precisar de atendimento, estou na recepção.';
   const answer = await say(KAEDE, [line], options);
   if (answer === 'canteiro') { await offerWoodsHerbs(camp); return; }
+  if (answer === 'reserva') { await visitWoodsSupplyDesk(camp); return; }
   if (answer === 'amostras' && finishHerbMission(camp)) {
     save();
     refresh();
@@ -2954,15 +3108,92 @@ async function visitReliefPost(camp: Campaign) {
   await say(who, ['Pronto. Se precisar de outro atendimento, pode voltar amanhã.']);
 }
 
+async function visitCistern(camp: Campaign, id: string) {
+  switch (id) {
+    case CISTERN_TABLET.id:
+      await say(null, ['A placa tem marcas de enchente. O desenho mostra por onde a água saía antes de entrar na galeria.',
+        'A inscrição ainda dá para ler. “Abra a comporta de alívio a oeste. Só depois gire o volante a leste.”']);
+      return;
+    case CISTERN_DRAIN.id: {
+      if (cisternDrainOpen(camp)) {
+        await say(null, ['A comporta de alívio está aberta. A água já tem para onde escoar.']);
+        return;
+      }
+      const choice = await say(null, ['Uma haste de bronze controla a comporta. Pelo vão, você vê um canal estreito que desce sob a rocha.'], [
+        { id: 'abrir', label: 'Abrir a comporta de alívio' }, { id: 'sair', label: 'Deixar como está' },
+      ]);
+      if (choice === 'abrir' && openCisternDrain(camp)) {
+        save();
+        toast('A água começou a correr pelo canal de alívio.');
+      }
+      return;
+    }
+    case CISTERN_WHEEL.id: {
+      if (cisternDrained(camp) || !cisternDrainOpen(camp)) {
+        await say(null, [cisternDrained(camp) ? 'O volante está travado na posição de galeria aberta.'
+          : 'O volante mal cede. A pressão só alivia com a comporta oeste aberta.']);
+        return;
+      }
+      const choice = await say(null, ['Agora o volante gira. As engrenagens sacodem sob o peso da água.'], [
+        { id: 'girar', label: 'Girar o volante devagar' }, { id: 'sair', label: 'Voltar depois' },
+      ]);
+      if (choice === 'girar' && lowerCisternWater(camp)) {
+        maps.cisterna = cisternMaps.dry;
+        audio.sfx('impact');
+        save();
+        toast('O nível baixou e revelou os degraus de pedra.');
+      }
+      return;
+    }
+    case CISTERN_RECORD.id: {
+      const note = '“Na cheia, fechem a ponte mais baixa. Guardem as lanternas na galeria seca e orientem os viajantes pela margem alta.”';
+      if (cisternRecordRead(camp)) { await say(null, [note]); return; }
+      const choice = await say(null, ['O papel está preso sob uma pedra lisa. A patrulha anotava aqui quais caminhos ficavam perigosos depois da chuva.',
+        note], [{ id: 'registrar', label: 'Copiar o registro da patrulha' }, { id: 'sair', label: 'Deixar o registro na prateleira' }]);
+      if (choice === 'registrar' && readCisternRecord(camp)) {
+        save();
+        toast(`Registro copiado · +${CISTERN_RECORD_XP} XP`);
+      }
+      return;
+    }
+    case CISTERN_REST.id: {
+      const amount = cisternRestAmount(camp);
+      if (!amount) {
+        await say(null, [cisternRestUsed(camp) ? 'Você já descansou neste banco hoje.' : 'Você ainda está com o fôlego cheio.']);
+        return;
+      }
+      const choice = await say(null, ['O banco fica acima da linha da última cheia. Aqui dá para sentar e recuperar o fôlego.'], [
+        { id: 'descansar', label: `Descansar (+${amount} RES)` }, { id: 'sair', label: 'Continuar explorando' },
+      ]);
+      if (choice === 'descansar' && restInCistern(camp)) { save(); toast(`+${amount} RES`); }
+    }
+  }
+}
+
 async function useSpot(id: string) {
   if (!c) return;
+  if (c.map === 'cisterna') { await visitCistern(c, id); return; }
   if (c.map === 'bosque') {
     if (id === TRACKING_GLADE.id) await trainWoodsTracking();
     else if (id === RANGER_SHELTER.id) await say(null, [
       'O abrigo ainda tem o mapa da ronda pregado à parede. A trilha forma um circuito pelas duas pontes.',
       'Uma marca funda aponta para o Campo de Treino, a oeste.',
+      ...(woodsMentorshipUnlocked(c) ? ['Na margem do mapa, há uma anotação com a letra de Iori. “Depois do almoço, faço exercícios na curva que desce do abrigo.”'] : []),
+      ...(herbMission(c) === 'concluida' && !woodsSupply(c) && !woodsPatrolClosed(c)
+        ? ['Um desenho antigo da ronda aponta para um marco baixo na margem oeste, a caminho da ponte sul.'] : []),
+      ...(cisternEntranceAvailable(c) && !c.seen.includes('cisterna')
+        ? ['No verso da ficha da reserva, um traço sobe da clareira até as pedras. A anotação diz que ouviam água correndo atrás da rocha.'] : []),
     ]);
+    else if (id === CISTERN_MOUTH.id) {
+      const camp = c;
+      const choice = await say(null, ['Uma escada gasta desce entre as pedras. O som do riacho vem de dentro.'], [
+        { id: 'entrar', label: 'Descer pela passagem' }, { id: 'sair', label: 'Continuar pela floresta' },
+      ]);
+      if (choice === 'entrar' && canEnterCistern(camp)) enterMap('cisterna', CISTERN_ENTRY.x, CISTERN_ENTRY.y, CISTERN_ENTRY.dir);
+    }
+    else if (id === WOODS_MENTOR.id) await visitWoodsMentor(c);
     else if (id.startsWith('busca-iori-')) await investigateWoodsSearch(c, id);
+    else if (id.startsWith('bosque-reserva-') || id.startsWith('bosque-resina-')) await visitWoodsSupplySpot(c, id);
     else await inspectWoodsHerb(c, id);
     return;
   }
@@ -3124,6 +3355,8 @@ let mini: Minigame | null = null;
 let miniResolve: ((score: number | null) => void) | null = null;
 let shownMiniOptions: Minigame['options'];
 const miniCancel = $<HTMLButtonElement>('mini-cancel');
+const miniAction = $<HTMLButtonElement>('mini-action');
+const miniStatus = $('mini').querySelector<HTMLElement>('.mini-status')!;
 function renderMiniOptions() {
   const box = $('mini').querySelector<HTMLElement>('.mini-opts')!;
   shownMiniOptions = mini?.options;
@@ -3132,10 +3365,18 @@ function renderMiniOptions() {
     b.type = 'button';
     b.innerHTML = '<b></b><small></small>';
     b.querySelector('b')!.textContent = o.label;
-    b.querySelector('small')!.textContent = `${i + 1} · ${o.sub}`;
+    b.querySelector('small')!.textContent = mini?.presentation ? o.sub : `${i + 1} · ${o.sub}`;
+    if (o.detail) b.setAttribute('aria-description', o.detail);
     b.onclick = () => { mini?.choose?.(i); renderMiniOptions(); };
     return b;
   }));
+}
+function renderFieldTrial(mg: Minigame) {
+  const status = mg.status();
+  if (miniStatus.textContent !== status) miniStatus.textContent = status;
+  const label = mg.done ? '' : mg.actionLabel ?? '';
+  miniAction.hidden = !label;
+  if (label && miniAction.textContent !== label) miniAction.textContent = label;
 }
 function runMini(mg: Minigame): Promise<number>;
 function runMini(mg: Minigame, cancelable: true): Promise<number | null>;
@@ -3143,20 +3384,26 @@ function runMini(mg: Minigame, cancelable = false): Promise<number | null> {
   busy = true; held.clear();
   mini = mg;
   const box = $('mini');
+  if (mg.presentation) box.dataset.presentation = mg.presentation;
   box.hidden = false;
   box.querySelector('.mini-title')!.textContent = mg.title;
   box.querySelector('.mini-help')!.textContent = mg.help;
-  const action = $<HTMLButtonElement>('mini-action');
-  action.hidden = !!mg.choose;
-  action.disabled = false;
+  miniStatus.textContent = '';
+  miniAction.hidden = !!mg.choose;
+  miniAction.disabled = false;
   miniCancel.hidden = !cancelable;
-  action.textContent = mg instanceof ToraGame ? 'Aproximar · A' : mg instanceof ChakraGame ? 'Segure · A' : 'Agir · A';
+  miniAction.textContent = mg instanceof ToraGame ? 'Aproximar · A' : mg instanceof ChakraGame ? 'Segure · A' : 'Agir · A';
   renderMiniOptions();
-  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  if (mg.presentation) {
+    renderFieldTrial(mg);
+    (box.querySelector<HTMLElement>('.mini-opts button') ?? miniAction).focus({ preventScroll: true });
+  } else if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   return new Promise((res) => (miniResolve = res));
 }
 function closeMini() {
   $('mini').hidden = true;
+  delete $('mini').dataset.presentation;
+  miniStatus.textContent = '';
   miniCancel.hidden = true;
   mini = null;
   busy = false;
@@ -3171,7 +3418,8 @@ miniCancel.onclick = () => {
 function miniTick(dt: number) {
   if (!mini) return;
   mini.update(dt);
-  $('mini').querySelector('.mini-help')!.textContent = mini.done ? mini.help : `${mini.status()} · ${mini.help}`;
+  if (mini.presentation) renderFieldTrial(mini);
+  else $('mini').querySelector('.mini-help')!.textContent = mini.done ? mini.help : `${mini.status()} · ${mini.help}`;
   if (mini.options !== shownMiniOptions) renderMiniOptions();
   if (mini.done && miniResolve) {
     const r = miniResolve, score = mini.score;
@@ -3784,7 +4032,7 @@ function update(dt: number) {
       phase += Math.hypot(c.x - x0, c.y - y0) / 8; dirty = true;
       const exit = m.exits.find((e) => c!.x >= e.rect.x && c!.x <= e.rect.x + e.rect.w && c!.y >= e.rect.y && c!.y <= e.rect.y + e.rect.h);
       if (exit) {
-        if (exit.to === 'bosque' && woodsPatrolClosed(c)) {
+        if (c.map === 'campo' && exit.to === 'bosque' && woodsPatrolClosed(c)) {
           c.x = x0; c.y = y0;
           toast('A patrulha fechou a trilha para proteger a vila.');
         } else if (exit.to === 'campo' && c.quest.startsWith('matricula')) { c.x = x0; c.y = y0; toast('Primeiro a matrícula: a ficha está no quadro de avisos.'); }
@@ -3903,6 +4151,17 @@ function paint() {
       else actors.push({ y, draw: () => drawWoodsClue(id, x, y) });
     }
     if (woodsSearch(c) === 'escolta' && !woodsPatrolClosed(c)) drawFollower(IORI_ID, IORI_SPEAKER.actor);
+    if (woodsMentorPresent(c)) drawAt(IORI_SPEAKER.actor, WOODS_MENTOR.x, WOODS_MENTOR.y);
+    if (herbMission(c) === 'concluida') {
+      const stage = woodsSupply(c);
+      actors.push({ y: SUPPLY_MARK.y, draw: () => drawWoodsSupply(g, SUPPLY_MARK) });
+      if (stage) actors.push({ y: SUPPLY_CACHE.y, draw: () => drawWoodsSupply(g, SUPPLY_CACHE, stage === 'busca') });
+      if (stage === 'concluida') for (const site of RESIN_SITES) {
+        const ready = c.flags[site.id] !== c.day;
+        actors.push({ y: site.y, draw: () => drawWoodsSupply(g, site, ready) });
+      }
+      if (stage === 'concluida') actors.push({ y: CISTERN_MOUTH.y - 4, draw: () => drawCisternMouth(g) });
+    }
   } else {
     for (const spot of spots) actors.push({ y: spot.y, draw: () => drawMissionSpot(spot) });
   }
@@ -4109,7 +4368,7 @@ function akatsukiActor(camp: Campaign, spotId: string): Actor | undefined {
 }
 
 function isChapterActor(camp: Campaign, id: string) {
-  return id === SEARCH_IORI.id || id === SEARCH_THREAT.id || ['classico-preliminar', 'classico-final', 'classico-terra', 'classico-invasao', 'invasao-preparar', 'classico-torre', FOREST_AMBUSH.id].includes(id)
+  return id === SEARCH_IORI.id || id === SEARCH_THREAT.id || id === WOODS_MENTOR.id || ['classico-preliminar', 'classico-final', 'classico-terra', 'classico-invasao', 'invasao-preparar', 'classico-torre', FOREST_AMBUSH.id].includes(id)
     || Object.hasOwn(SUNA_ACTORS, id) || Object.hasOwn(WAVES_ACTORS, id)
     || !!akatsukiActor(camp, id) || !!rescueActor(camp, id) || !!valleyActor(camp, id);
 }
@@ -4121,6 +4380,7 @@ const EXIT_TO: Partial<Record<MapId, { x: number; y: number }>> = {
 
 function questLocation(): MapGoal | null {
   if (!c || missionDeferred(c) || assignmentPaused(c)) return null;
+  if (c.map === 'cisterna') return null;
   if (valleyReportPending(c)) return { map: 'rua', ...VALE_REPORT, lift: 47 };
   if (c.map === 'torre') {
     const desk = towerMissionDesk(c);
@@ -4474,8 +4734,14 @@ function renderMenu() {
     if (course) body.append(row(MEDICAL_COURSE, course));
     const herbs = herbMissionLabel(c);
     if (herbs) body.append(row(HERB_MISSION, herbs));
+    const supply = woodsSupplyLabel(c);
+    if (supply) body.append(row(WOODS_SUPPLY_TITLE, supply));
+    const cistern = cisternJournal(c);
+    if (cistern) body.append(row(CISTERN_NAME, cistern));
     const search = woodsSearchLabel(c);
     if (search) body.append(row(WOODS_SEARCH_TITLE, search));
+    const mentorship = woodsMentorshipLabel(c);
+    if (mentorship) body.append(row(WOODS_MENTORSHIP, mentorship));
     const legacy = legacyLabel(c);
     if (legacy) body.append(row(LEGACY_TITLE, memorialOpen(c) ? legacy : 'Retome no Campo de Treino quando Konoha estiver segura'));
     const evacuation = invasionRoute(c);
@@ -4573,6 +4839,8 @@ function renderMenu() {
     for (const [id, n] of Object.entries(c.inventory)) {
       if (id === TRACKING_SCROLL.id && n > 0) {
         body.append(row(TRACKING_SCROLL.name, 'Mais tempo para observar as pegadas no treino de rastreio'));
+      } else if (id === WOODS_RESIN.id && n > 0) {
+        body.append(row(WOODS_RESIN.name, `× ${n} · ${WOODS_RESIN.perCompress} por compressa no Hospital`));
       } else if (n > 0 && !Object.hasOwn(GEAR, id)) {
         body.append(row(id === WOODS_COMPRESS.id ? WOODS_COMPRESS.name : ITEMS[id]?.name ?? id, `× ${n}`));
       }
@@ -4665,8 +4933,13 @@ window.addEventListener('keydown', (e) => {
   if (screen === 'create') { createKeys(e); return; }
   if ($<HTMLDialogElement>('menu').open) return;
   if (mini) {
+    const hasButtonFocus = e.target instanceof HTMLButtonElement && $('mini').contains(e.target);
     if (k === 'escape' && !miniCancel.hidden) { e.preventDefault(); miniCancel.click(); }
-    else if ((k === 'e' || k === ' ' || k === 'enter') && !e.repeat && !(e.target instanceof HTMLButtonElement && $('mini').contains(e.target))) { e.preventDefault(); mini.press(true); }
+    else if ((k === 'e' || k === ' ' || k === 'enter') && !e.repeat
+      && (!hasButtonFocus || (mini.presentation && (k === 'e' || (k === ' ' && e.target === miniAction))))) {
+      e.preventDefault();
+      mini.press(true);
+    }
     else if (/^[1-4]$/.test(k) && mini.choose && !e.repeat) { e.preventDefault(); mini.choose(Number(k) - 1); renderMiniOptions(); }
     return;
   }
@@ -4705,7 +4978,6 @@ window.addEventListener('keyup', (e) => {
   const k = e.key.toLowerCase();
   if (mini && (k === 'e' || k === ' ' || k === 'enter')) mini.press(false);
 });
-const miniAction = $<HTMLButtonElement>('mini-action');
 miniAction.onpointerdown = (event) => {
   if (!mini) return;
   event.preventDefault();
@@ -4718,7 +4990,7 @@ miniAction.onpointercancel = () => mini?.press(false);
 miniAction.onclick = (event) => {
   if (event.detail === 0) { mini?.press(true); mini?.press(false); }
 };
-$('app').addEventListener('pointerdown', (e) => { if (mini && !(e.target instanceof HTMLButtonElement)) mini.press(true); });
+$('app').addEventListener('pointerdown', (e) => { if (mini && !mini.presentation && !(e.target instanceof HTMLButtonElement)) mini.press(true); });
 window.addEventListener('pointerup', () => mini?.press(false));
 window.addEventListener('blur', () => held.clear());
 document.querySelectorAll<HTMLButtonElement>('[data-d]').forEach((b) => {

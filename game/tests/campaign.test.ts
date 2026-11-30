@@ -1,10 +1,17 @@
 import { SEARCH_CLUES, SEARCH_IORI, SEARCH_THREAT, TRACKING_SCROLL } from '../src/data/woods-search';
+import { CISTERN_DRAIN, CISTERN_ENTRY, CISTERN_EXIT, CISTERN_MOUTH, CISTERN_RECORD, CISTERN_REST, CISTERN_RETURN,
+  CISTERN_SIZE, CISTERN_TABLET, CISTERN_WHEEL, onCisternFloor } from '../src/data/woods-cistern';
+import { canEnterCistern, cisternDrained, cisternDrainOpen, cisternJournal, lowerCisternWater,
+  openCisternDrain, readCisternRecord, restInCistern } from '../src/systems/woods-cistern';
 import { finishWoodsEscort, finishWoodsSearch, passWoodsThreat, recordSearchClue, startWoodsEscort,
   startWoodsSearch, woodsSearch, woodsSearchSpots } from '../src/systems/woods-search';
-import { onWoodsFloor, RANGER_SHELTER, SHELTER_WALL, TRACKING_GLADE, WOODS_BOUNDS, WOODS_ENTRY, WOODS_EXIT,
+import { attemptWoodsSubstitution, passWoodsObservation, startWoodsMentorship, WOODS_MENTOR,
+  woodsMentorPresent, woodsMentorship, woodsMentorshipLabel } from '../src/systems/woods-mentorship';
+import { onWoodsFloor, RANGER_SHELTER, RESIN_SITES, SHELTER_WALL, SUPPLY_CACHE, SUPPLY_MARK, TRACKING_GLADE, WOODS_BOUNDS, WOODS_ENTRY, WOODS_EXIT,
   WOODS_HERBS, WOODS_TENTEN, woodsRecoveryPoint } from '../src/data/konoha-forest';
-import { finishHerbMission, gatherWoodsHerb, herbMission, startHerbMission, useWoodsCompress,
-  WOODS_COMPRESS, woodsPatrolClosed } from '../src/systems/konoha-forest';
+import { deliverWoodsSupply, exchangeWoodsResin, finishHerbMission, gatherWoodsHerb, herbMission, inspectWoodsSupply,
+  startHerbMission, useWoodsCompress, WOODS_COMPRESS, WOODS_RESIN, woodsPatrolClosed, woodsSupply, woodsSupplyLabel,
+  woodsSupplySpots } from '../src/systems/konoha-forest';
 import { describe, it, expect } from 'vitest';
 import { newCampaign, type Campaign, type Profile } from '../src/state/campaign';
 import { deleteSlot, decode, importSlot, readSlot, writeSlot, memoryStore, slotKey, LAST_SLOT_KEY } from '../src/state/save';
@@ -38,7 +45,7 @@ import { deliverReliefSupplies, receiveReliefTreatment, reliefPost, reliefTreatm
 import { advanceNpcDay, npcTechniques } from '../src/systems/npc-progression';
 import { finishSparringReview, friendlyBattleResult, recordSparring, sparringReview } from '../src/systems/sparring';
 import { chooseAction } from '../src/combat/ai';
-import { makeFighter, startBattle } from '../src/combat/engine';
+import { available, makeFighter, resolveRound, startBattle } from '../src/combat/engine';
 import { Rng } from '../src/core/rng';
 import { completeFieldDrill, fieldDrill } from '../src/systems/field-mentoring';
 import { talk } from '../src/content/dialogue';
@@ -2194,7 +2201,13 @@ describe('Floresta de Konoha', () => {
     expect(walk(TRACKING_GLADE)).toBe(true);
     expect(walk(RANGER_SHELTER, y => y > 250)).toBe(true);
     expect(walk(RANGER_SHELTER, y => y < 200)).toBe(true);
+    expect(walk(WOODS_MENTOR, y => y > 250)).toBe(true);
+    expect(walk(WOODS_MENTOR, y => y < 200)).toBe(true);
     for (const herb of WOODS_HERBS) expect(walk(herb)).toBe(true);
+    for (const point of [SUPPLY_MARK, SUPPLY_CACHE, ...RESIN_SITES]) {
+      expect(onWoodsFloor(point.x, point.y)).toBe(true);
+      expect(walk(point)).toBe(true);
+    }
     expect(onWoodsFloor(441, 212)).toBe(false);
   });
 
@@ -2327,5 +2340,262 @@ describe('O Shinobi Desaparecido', () => {
     for (const { x, y } of [...SEARCH_CLUES, SEARCH_IORI, SEARCH_THREAT]) {
       expect(onWoodsFloor(x, y)).toBe(true);
     }
+  });
+});
+
+describe('Mentoria opcional na Floresta de Konoha', () => {
+  const ready = () => {
+    const c = fresh();
+    Object.assign(c, { map: 'bosque', era: 'classico', period: 1, rank: 'Genin', x: WOODS_MENTOR.x, y: WOODS_MENTOR.y });
+    Object.assign(c.flags, { 'academia-concluida': true, 'genin-etapa': 'concluida', 'patrulha-concluida': true, 'ondas-partida': true,
+      'ondas-acampamento': true, 'bosque-iori': 'concluida' });
+    return c;
+  };
+
+  it('mantém o encontro fora do Diário até a descoberta e respeita a ronda, a tarde e o lugar', () => {
+    const c = ready();
+    expect(woodsMentorshipLabel(c)).toBeUndefined();
+    c.flags['bosque-iori'] = 'relato';
+    expect(woodsMentorPresent(c)).toBe(false);
+    c.flags['bosque-iori'] = 'concluida';
+    c.period = 0;
+    expect(startWoodsMentorship(c)).toBe(false);
+    c.period = 1;
+    c.flags['classico-capitulo'] = 10;
+    expect(woodsMentorPresent(c)).toBe(false);
+    delete c.flags['classico-capitulo'];
+    expect(woodsMentorPresent(c)).toBe(true);
+    c.x = WOODS_ENTRY.x;
+    expect(startWoodsMentorship(c)).toBe(false);
+    c.x = WOODS_MENTOR.x;
+    expect(startWoodsMentorship(c)).toBe(true);
+    expect(woodsMentorshipLabel(c)).toContain('Leitura de rastros');
+  });
+
+  it('preserva a leitura após recarregar e permite retomar no dia seguinte à última ação', () => {
+    const c = ready();
+    c.actions = 1;
+    const chakra = c.chakra, xp = c.xp;
+    expect(attemptWoodsSubstitution(c, 1)).toBeUndefined();
+    expect(startWoodsMentorship(c)).toBe(true);
+    expect(passWoodsObservation(c, NaN)).toBe(false);
+    expect(passWoodsObservation(c, 0.5)).toBe(false);
+    expect(passWoodsObservation(c, 0.75)).toBe(true);
+    const loaded = decode(JSON.stringify(c));
+    expect(woodsMentorship(loaded)).toBe('substituicao');
+    expect(loaded).toMatchObject({ actions: 1, chakra, xp });
+    loaded.chakra = 4;
+    expect(attemptWoodsSubstitution(loaded, 1)).toBeUndefined();
+    loaded.chakra = chakra;
+    expect(attemptWoodsSubstitution(loaded, 0.59)).toEqual({ passed: false, nightfall: true });
+    expect(loaded).toMatchObject({ actions: 0, period: 2, chakra: chakra - 5, xp });
+    expect(woodsMentorPresent(loaded)).toBe(false);
+    expect(woodsMentorship(loaded)).toBe('substituicao');
+    sleep(loaded);
+    startAfternoon(loaded);
+    expect(attemptWoodsSubstitution(loaded, 0.6)).toMatchObject({ passed: true });
+  });
+
+  it('ensina a substituição uma vez e disponibiliza a defesa no combate de um save recarregado', () => {
+    const c = ready();
+    const xp = c.xp;
+    expect(startWoodsMentorship(c)).toBe(true);
+    expect(passWoodsObservation(c, 1)).toBe(true);
+    expect(attemptWoodsSubstitution(c, 1)).toMatchObject({ passed: true, learned: true, mastery: 30 });
+    const loaded = decode(JSON.stringify(c));
+    expect(woodsMentorshipLabel(loaded)).toContain('Concluída');
+    expect(attemptWoodsSubstitution(loaded, 1)).toBeUndefined();
+    expect(loaded.xp).toBe(xp + 45);
+
+    const player = makeFighter({ id: 'p', name: loaded.profile.name, role: 'player', stats: loaded.stats, jutsus: loaded.jutsus }, 0);
+    const opponent = makeFighter({ id: 'parceiro', name: 'Parceiro', role: 'gen', stats: loaded.stats, jutsus: {} }, 1);
+    const fight = startBattle(player, opponent, 1, 0);
+    const move = { type: 'jutsu', id: 'kawarimi' } as const;
+    expect(available(fight, 0).find(({ action }) => action.type === 'jutsu' && action.id === move.id)).toMatchObject({ ok: true });
+    resolveRound(fight, [move, { type: 'defend' }]);
+    expect(player.status.substitution).toBe(true);
+  });
+
+  it('aprimora a técnica conhecida, respeita o teto e não baixa o domínio', () => {
+    for (const [before, after] of [[65, 76], [99, 100], [100, 100]]) {
+      const c = ready();
+      c.jutsus.kawarimi = before;
+      expect(startWoodsMentorship(c)).toBe(true);
+      expect(passWoodsObservation(c, 1)).toBe(true);
+      expect(attemptWoodsSubstitution(c, 1)).toMatchObject({ passed: true, learned: false, mastery: after });
+    }
+  });
+});
+
+
+
+describe('Reserva da patrulha', () => {
+  const ready = () => {
+    const c = fresh();
+    Object.assign(c, { map: 'bosque', era: 'classico', period: 1, rank: 'Genin', day: 19 });
+    Object.assign(c.flags, { 'academia-concluida': true, 'genin-etapa': 'concluida', 'patrulha-concluida': true,
+      'ondas-acampamento': true, 'ondas-partida': true, 'classico-capitulo': 11, 'hospital-canteiro': 'concluida' });
+    return c;
+  };
+
+  it('revela a caixa só depois de examinar o marco e salva a descoberta', () => {
+    const c = ready();
+    expect(woodsSupplyLabel(c)).toBeUndefined();
+    delete c.flags['hospital-canteiro'];
+    expect(woodsSupplySpots(c)).toEqual([]);
+    c.flags['hospital-canteiro'] = 'concluida';
+    expect(woodsSupplySpots(c)).toEqual([SUPPLY_MARK]);
+    expect(inspectWoodsSupply(c, SUPPLY_MARK.id)).toBe(false);
+    c.x = SUPPLY_CACHE.x; c.y = SUPPLY_CACHE.y;
+    expect(inspectWoodsSupply(c, SUPPLY_CACHE.id)).toBe(false);
+    c.x = SUPPLY_MARK.x; c.y = SUPPLY_MARK.y;
+    expect(inspectWoodsSupply(c, SUPPLY_MARK.id)).toBe(true);
+    const loaded = decode(JSON.stringify(c));
+    expect(woodsSupply(loaded)).toBe('busca');
+    expect(woodsSupplySpots(loaded)).toEqual([SUPPLY_MARK, SUPPLY_CACHE]);
+    loaded.x = SUPPLY_CACHE.x; loaded.y = SUPPLY_CACHE.y;
+    expect(inspectWoodsSupply(loaded, SUPPLY_CACHE.id)).toBe(true);
+    expect(woodsSupply(loaded)).toBe('relato');
+    expect(woodsSupplySpots(loaded)).toEqual([]);
+    expect(inspectWoodsSupply(loaded, SUPPLY_CACHE.id)).toBe(false);
+  });
+
+  it('registra a ficha uma vez e respeita o plantão da recepção', () => {
+    const c = ready();
+    c.flags['bosque-reserva'] = 'relato';
+    const xp = c.xp;
+    expect(deliverWoodsSupply(c)).toBe(false);
+    c.map = 'hospital'; c.period = 2;
+    expect(deliverWoodsSupply(c)).toBe(false);
+    c.period = 0;
+    expect(deliverWoodsSupply(c)).toBe(true);
+    const loaded = decode(JSON.stringify(c));
+    expect(deliverWoodsSupply(loaded)).toBe(false);
+    expect(woodsSupply(loaded)).toBe('concluida');
+    expect(loaded.xp).toBe(xp + 35);
+    expect(loaded.inventory[WOODS_COMPRESS.id]).toBe(1);
+  });
+
+  it('renova cada ponto em outro dia e desconta a resina para obter uma compressa utilizável', () => {
+    const c = ready();
+    c.flags['bosque-reserva'] = 'concluida';
+    const [north, east] = RESIN_SITES;
+    c.x = north.x; c.y = north.y;
+    expect(inspectWoodsSupply(c, north.id)).toBe(true);
+    const loaded = decode(JSON.stringify(c));
+    expect(woodsSupplySpots(loaded)).toEqual([east]);
+    expect(inspectWoodsSupply(loaded, north.id)).toBe(false);
+    loaded.x = east.x; loaded.y = east.y;
+    expect(inspectWoodsSupply(loaded, east.id)).toBe(true);
+    expect(woodsSupplySpots(loaded)).toEqual([]);
+    expect(exchangeWoodsResin(loaded)).toBe(false);
+    loaded.map = 'hospital';
+    expect(exchangeWoodsResin(loaded)).toBe(true);
+    expect(exchangeWoodsResin(loaded)).toBe(false);
+    expect(loaded.inventory[WOODS_RESIN.id]).toBe(0);
+    loaded.hp = maxVitals(loaded.stats).hp - 7;
+    expect(useWoodsCompress(loaded)).toBe(7);
+    loaded.map = 'bosque';
+    sleep(loaded);
+    expect(woodsSupplySpots(loaded)).toEqual(RESIN_SITES);
+  });
+
+  it('suspende a busca e a coleta enquanto a patrulha fecha a trilha', () => {
+    const c = ready();
+    c.flags['classico-capitulo'] = 10;
+    expect(woodsSupplySpots(c)).toEqual([]);
+    c.flags['bosque-reserva'] = 'concluida';
+    const site = RESIN_SITES[0];
+    c.x = site.x; c.y = site.y;
+    expect(inspectWoodsSupply(c, site.id)).toBe(false);
+    c.flags['classico-capitulo'] = 11;
+    expect(inspectWoodsSupply(c, site.id)).toBe(true);
+  });
+});
+
+
+describe('Cisterna da patrulha', () => {
+  const inside = () => {
+    const c = fresh();
+    Object.assign(c, { map: 'cisterna', x: CISTERN_ENTRY.x, y: CISTERN_ENTRY.y, day: 19 });
+    c.seen.push('cisterna');
+    return c;
+  };
+
+  it('tem entrada e retorno no piso da floresta, e saída alcançável com a passagem fechada ou aberta', () => {
+    expect(onWoodsFloor(CISTERN_MOUTH.x, CISTERN_MOUTH.y)).toBe(true);
+    expect(onWoodsFloor(CISTERN_RETURN.x, CISTERN_RETURN.y)).toBe(true);
+    const reachable = (drained: boolean) => {
+      const key = (x: number, y: number) => y * CISTERN_SIZE.w + x;
+      const queue: [number, number][] = [[CISTERN_ENTRY.x, CISTERN_ENTRY.y]];
+      const visited = new Set([key(CISTERN_ENTRY.x, CISTERN_ENTRY.y)]);
+      for (const [x, y] of queue) {
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = x + dx, ny = y + dy, next = key(nx, ny);
+          if (visited.has(next) || !onCisternFloor(nx, ny, drained)) continue;
+          visited.add(next);
+          queue.push([nx, ny]);
+        }
+      }
+      return ({ x, y }: { x: number; y: number }) => visited.has(key(x, y));
+    };
+    const exit = { x: CISTERN_ENTRY.x, y: CISTERN_EXIT.y + 1 };
+    const flooded = reachable(false);
+    for (const point of [CISTERN_DRAIN, CISTERN_TABLET, CISTERN_WHEEL, exit]) expect(flooded(point)).toBe(true);
+    expect(flooded(CISTERN_RECORD)).toBe(false);
+    expect(flooded(CISTERN_REST)).toBe(false);
+    const drained = reachable(true);
+    for (const point of [CISTERN_RECORD, CISTERN_REST, exit]) expect(drained(point)).toBe(true);
+  });
+
+  it('guarda a descoberta para a exploração e impede o acesso durante uma escolta ativa', () => {
+    const c = fresh();
+    Object.assign(c, { map: 'bosque', x: CISTERN_MOUTH.x, y: CISTERN_MOUTH.y });
+    expect(canEnterCistern(c)).toBe(false);
+    expect(cisternJournal(c)).toBeUndefined();
+    c.flags['bosque-reserva'] = 'concluida';
+    expect(canEnterCistern(c)).toBe(true);
+    c.flags['bosque-iori'] = 'escolta';
+    expect(canEnterCistern(c)).toBe(false);
+  });
+
+  it('exige abrir a comporta primeiro e mantém as duas mudanças após recarregar', () => {
+    const c = inside();
+    c.x = CISTERN_WHEEL.x; c.y = CISTERN_WHEEL.y;
+    expect(lowerCisternWater(c)).toBe(false);
+    expect(openCisternDrain(c)).toBe(false);
+    c.x = CISTERN_DRAIN.x; c.y = CISTERN_DRAIN.y;
+    expect(openCisternDrain(c)).toBe(true);
+    const loaded = decode(JSON.stringify(c));
+    expect(cisternDrainOpen(loaded)).toBe(true);
+    expect(cisternDrained(loaded)).toBe(false);
+    expect(openCisternDrain(loaded)).toBe(false);
+    loaded.x = CISTERN_WHEEL.x; loaded.y = CISTERN_WHEEL.y;
+    expect(lowerCisternWater(loaded)).toBe(true);
+    expect(lowerCisternWater(loaded)).toBe(false);
+    expect(cisternDrained(decode(JSON.stringify(loaded)))).toBe(true);
+  });
+
+  it('paga o registro uma vez e oferece descanso diário sem consumir ação ou curar PV e CH', () => {
+    const c = inside();
+    c.x = CISTERN_RECORD.x; c.y = CISTERN_RECORD.y;
+    expect(readCisternRecord(c)).toBe(false);
+    c.flags['cisterna-galeria-seca'] = true;
+    const xp = c.xp;
+    expect(readCisternRecord(c)).toBe(true);
+    const loaded = decode(JSON.stringify(c));
+    expect(readCisternRecord(loaded)).toBe(false);
+    expect(loaded.xp).toBe(xp + 45);
+    loaded.x = CISTERN_REST.x; loaded.y = CISTERN_REST.y;
+    expect(restInCistern(loaded)).toBe(0);
+    loaded.stamina = 4;
+    const otherVitals = { hp: loaded.hp, chakra: loaded.chakra, actions: loaded.actions, period: loaded.period };
+    expect(restInCistern(loaded)).toBe(12);
+    expect(loaded).toMatchObject({ stamina: 16, ...otherVitals });
+    const rested = decode(JSON.stringify(loaded));
+    expect(restInCistern(rested)).toBe(0);
+    sleep(rested);
+    rested.stamina = maxVitals(rested.stats).stamina - 4;
+    expect(restInCistern(rested)).toBe(4);
   });
 });

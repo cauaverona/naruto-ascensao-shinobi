@@ -1,9 +1,34 @@
 # Status do desenvolvimento
 
-**Versão local atual:** 0.5.39, O Shinobi Desaparecido.
-**Jogar:** abra `naruto_ascensao_v0.5.39.html` no navegador. Funciona offline.
+**Versão local atual:** 0.5.44, nova arte da Cisterna da Patrulha.
+**Jogar:** abra `naruto_ascensao_v0.5.44.html` no navegador. Funciona offline.
 
 O [acompanhamento permanente da Etapa 4](ACOMPANHAMENTO-ETAPA-4.md) reúne a auditoria dos três documentos oficiais, as 37 subetapas por dependência, os critérios e a próxima prioridade.
+
+## O que mudou na 0.5.44
+
+- A cisterna ganhou rochas, alvenaria e piso texturizados, iluminação de lanternas, margens visíveis nas duas alturas da água e uma entrada que acompanha a pintura da floresta.
+- Passaram 197 testes, checagem TypeScript e build. No Chrome offline, foram conferidos o visual da entrada e o interior nos dois estados de água, o percurso e a recarga.
+
+## O que mudou na 0.5.43
+
+- A Floresta de Konoha ganhou uma área interna com travessia que muda ao baixar a água, um registro colecionável e um ponto de recuperação de fôlego.
+- Passaram 197 testes, checagem TypeScript e build. O Chrome offline confirmou o percurso, a recarga e o atlas.
+
+## O que mudou na 0.5.42
+
+- A Floresta de Konoha ganhou uma descoberta opcional guiada por pistas no cenário. A descoberta habilita coleta renovável de resina, que Kaede transforma em compressas no Hospital.
+- Passaram 193 testes, checagem TypeScript e build. A descoberta, a troca, a mentoria e o resgate foram conferidos no Chrome offline.
+
+## O que mudou na 0.5.41
+
+- O rastreio ganhou trilhas ilustradas e revisão de cada escolha. A prova de Kawarimi ganhou arremessos com uma janela de tempo, animação de substituição e feedback por tentativa.
+- Passaram 189 testes, checagem TypeScript e build. As duas provas e o resgate anterior passaram no Chrome offline.
+
+## O que mudou na 0.5.40
+
+- A Floresta de Konoha ganhou uma mentoria opcional com duas provas jogáveis, progresso salvo entre as provas e uma recompensa que entra no repertório de combate.
+- Passaram 187 testes, checagem TypeScript e build. A atividade nova e o resgate anterior foram verificados no Chrome offline.
 
 ## O que mudou na 0.5.39
 

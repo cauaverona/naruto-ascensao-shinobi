@@ -1,10 +1,10 @@
 # Naruto: Ascensão Shinobi
 
-RPG 2D em pixel art, jogo de fã sem fins lucrativos. Na **v0.5.39**, Aki oferece O Shinobi Desaparecido após a ronda da equipe. A busca passa pelas trilhas, pontes e abrigo da Floresta de Konoha, acessível pelo oeste do Campo de Treino.
+RPG 2D em pixel art, jogo de fã sem fins lucrativos. A **v0.5.44** dá uma nova arte à Cisterna da Patrulha na Floresta de Konoha.
 
 ## Jogar
 
-Abra `naruto_ascensao_v0.5.39.html` no navegador. O arquivo contém o jogo inteiro e funciona offline. Para apagar uma campanha, vá à lista de jornadas, use **Excluir save** no slot desejado e confirme.
+Abra `naruto_ascensao_v0.5.44.html` no navegador. O arquivo contém o jogo inteiro e funciona offline. Para apagar uma campanha, vá à lista de jornadas, use **Excluir save** no slot desejado e confirme.
 
 Controles:
 

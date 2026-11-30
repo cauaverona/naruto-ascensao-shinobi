@@ -155,7 +155,8 @@ function validCampaign(c: Campaign): boolean {
   return Number.isSafeInteger(c.day) && c.day >= 1
     && Number.isFinite(c.x) && Number.isFinite(c.y) && [0, 1, 2].includes(c.period)
     && isRecord(c.stats) && STATS.every(stat => Number.isFinite(c.stats[stat]) && c.stats[stat] >= 0)
-    && ['rua', 'campo', 'sala', 'estrada', 'ondas', 'floresta', 'arena', 'suna', 'vale', 'torre', 'hospital', 'bosque'].includes(c.map) && ['up', 'down', 'left', 'right'].includes(c.dir)
+    && ['rua', 'campo', 'sala', 'estrada', 'ondas', 'floresta', 'arena', 'suna', 'vale', 'torre', 'hospital', 'bosque', 'cisterna'].includes(c.map)
+    && ['up', 'down', 'left', 'right'].includes(c.dir)
     && RANKS.includes(c.rank) && typeof c.quest === 'string' && typeof c.era === 'string'
     && ['facil', 'normal', 'dificil'].includes(c.settings?.difficulty)
     && ['fiel', 'equilibrado', 'alternativo'].includes(c.settings?.fidelity)
