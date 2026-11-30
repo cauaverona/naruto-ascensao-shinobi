@@ -42,6 +42,8 @@ function encounterOpponent(id: keyof typeof ENCOUNTER_JUTSUS, name: string, look
   return { name, look, stats, techniques: { [ENCOUNTER_JUTSUS[id].id]: 90 } };
 }
 export const STORY_OPPONENTS: Record<string, StoryOpponent> = {
+  sabi: { name: 'Sabi', look: { skin: 'Morena', hair: 'Preto', cut: 'Curto', coat: 'Ameixa', trim: 'Laranja' },
+    stats: { Vitalidade: 2, Resistência: 3, Velocidade: 4, Bukijutsu: 4, Taijutsu: 3 }, techniques: { kawarimi: 48, bunshin: 35 } },
   haku: { name: 'Haku', look: { skin: 'Pálida', hair: 'Preto', cut: 'Longo', coat: 'Branco', accessory: 'Máscara' }, stats: { Velocidade: 5, Vitalidade: 2, Resistência: 2, Ninjutsu: 4, 'Controle de chakra': 5 }, techniques: { hyoton: 75 } },
   zabuza: { name: 'Zabuza', look: { skin: 'Oliva', hair: 'Preto', cut: 'Espetado', coat: 'Cinza', accessory: 'Máscara' }, stats: { Força: 5, Vitalidade: 4, Taijutsu: 4, Velocidade: 2, Bukijutsu: 4 }, techniques: { kawarimi: 65 } },
   floresta: { name: 'Batedor do Som', look: { skin: 'Dourada', hair: 'Castanho', cut: 'Curto', coat: 'Cinza' }, stats: { Velocidade: 4, Vitalidade: 2, Resistência: 2, Força: 2 }, techniques: { bunshin: 42 } },

@@ -88,6 +88,17 @@ import {
   canCoverWith, COVER_SCORE, COVER_TITLE, finishLegacy, LEGACY_TITLE, legacyLabel, legacyStage, memorialOpen, memorialRecords, readLegacyStone,
   recordLegacyPractice, startLegacy,
 } from './systems/memorial';
+import { IORI_ID, SABI_ID, SEARCH_CLUES, SEARCH_IORI, SEARCH_THREAT, TRACKING_SCROLL, WOODS_SEARCH_TITLE } from './data/woods-search';
+import {
+  DIVERSION_PASS, finishWoodsEscort, finishWoodsSearch, offerWoodsSearch, passWoodsThreat, recordSearchClue,
+  startWoodsEscort, startWoodsSearch, WOODS_SEARCH_REWARD, woodsSearch, woodsSearchLabel, woodsSearchSpots,
+} from './systems/woods-search';
+import { buildKonohaForest } from './render/maps/konoha-forest';
+import { RANGER_SHELTER, TRACKING_GLADE, WOODS_TENTEN, woodsRecoveryPoint } from './data/konoha-forest';
+import {
+  canStartHerbMission, finishHerbMission, gatherWoodsHerb, HERB_MISSION, herbMission, herbMissionLabel, pendingHerbs,
+  startHerbMission, useWoodsCompress, WOODS_COMPRESS, woodsPatrolClosed,
+} from './systems/konoha-forest';
 import { buildField } from './render/maps/field';
 import { buildClassroom } from './render/maps/classroom';
 import { buildHokageTower } from './render/maps/hokage-tower';
@@ -106,7 +117,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const maps: Record<MapId, GameMap> = {
   rua: buildStreet(), campo: buildField(), sala: buildClassroom(), estrada: buildWavesRoad(),
   ondas: buildClassicArea('ondas'), floresta: buildExamForest(), arena: buildClassicArea('arena'),
-  suna: buildClassicArea('suna'), vale: buildClassicArea('vale'), torre: buildHokageTower(), hospital: buildHospital(),
+  suna: buildClassicArea('suna'), vale: buildClassicArea('vale'), torre: buildHokageTower(), hospital: buildHospital(), bosque: buildKonohaForest(),
 };
 
 // ——— Estado de sessão ———
@@ -116,6 +127,7 @@ let busy = false, clock = 0, last = 0, phase = 0, walkFrame = -1, gestureUntil =
 let camera = { x: 0, y: 0 }, zoomCloser = innerWidth < 640 && innerHeight > innerWidth;
 let lessonMode = false;
 const held = new Set<string>();
+let turningAtForestExit = false;
 
 interface Npc { id: string; actor: Actor; name: string; x: number; y: number; dir: Dir; frame: number; route: [number, number][]; idx: number; rest: number; dist: number; duty?: NpcDuty }
 let npcs: Npc[] = [];
@@ -524,6 +536,7 @@ function startGame(i: number, camp: Campaign, raw: string | null) {
           && c.y > MEMORIAL_WALL.y - 1 && c.y < MEMORIAL_WALL.y + MEMORIAL_WALL.h + 1 ? MEMORIAL_STONE : { x: 596, y: 240 })
       : c.map === 'sala' ? { x: 240, y: 230 } : c.map === 'estrada' ? roadRecoveryPoint(c.x, c.y)
         : c.map === 'vale' ? VALLEY_ENTRY : c.map === 'ondas' ? villageRecoveryPoint(c.x, c.y)
+          : c.map === 'bosque' ? woodsRecoveryPoint(c.x, c.y, (x, y) => !blocked(maps.bosque, x, y))
           : c.map === 'arena' ? arenaRecoveryPoint(c.x, c.y)
           : c.map === 'suna' ? sunaRecoveryPoint(c.x, c.y) : c.map === 'torre' ? TOWER_ENTRY : c.map === 'hospital' ? HOSPITAL_ENTRY : CLASSIC_ENTRY;
     enterMap(c.map, entry.x, entry.y, c.map === 'arena' ? 'up' : 'right', false);
@@ -618,7 +631,9 @@ function chapterSpots(camp: Campaign, chapter: Chapter) {
 }
 
 function missionSpots(area = c?.map) {
-  if (!c || assignmentPaused(c)) return [];
+  if (!c) return [];
+  if (area === 'bosque') return woodsSearchSpots(c);
+  if (assignmentPaused(c)) return [];
   if (area === 'rua' && valleyReportPending(c)) return [VALE_REPORT];
   const chapter = classicChapter(c);
   if (chapter && chapter.area === area) return chapterSpots(c, chapter);
@@ -640,7 +655,9 @@ function missionSpots(area = c?.map) {
   }
 }
 function serviceSpots(area = c?.map) {
-  if (!c || area !== 'rua') return [];
+  if (!c) return [];
+  if (area === 'bosque') return herbMission(c) === 'coleta' && !woodsPatrolClosed(c) ? pendingHerbs(c) : [];
+  if (area !== 'rua') return [];
   const clinic = reliefPost(c);
   return clinic && clinic.state !== 'reservado' ? [RELIEF_POST] : [];
 }
@@ -1008,6 +1025,7 @@ function size() {
   const portraitMode = H > W;
   let s = portraitMode ? Math.max(2, Math.round(W / 210)) : Math.max(1, Math.round(Math.min(W / 440, H / 250)));
   if (c?.map === 'vale' && !portraitMode) s = Math.min(s, Math.max(1, Math.floor(H / map().h)));
+  if (c?.map === 'bosque' && !portraitMode && s > 2) s--;
   if (zoomCloser) s += 1;
 
   const lw = Math.ceil(W / s), lh = Math.ceil(H / s);
@@ -1410,6 +1428,45 @@ async function talkAtMemorial(camp: Campaign, who: { name: string; actor: Actor 
   }
 }
 
+async function trainWoodsTracking(who: { name: string; actor: Actor } | null = null) {
+  if (!c) return;
+  if (woodsPatrolClosed(c)) {
+    await say(who, ['Os treinos da floresta estão suspensos até a ronda reabrir as trilhas.']);
+    return;
+  }
+  const decision = await say(who, ['Observe onde as duas pegadas seguem no mesmo sentido. Quando as marcas sumirem, indique o caminho.'], [
+    { id: 'treinar', label: `Começar ${TRAINING.rastreio.name} (1 ação · 2 RES)` },
+    { id: 'sair', label: 'Agora não' },
+  ]);
+  if (decision === 'treinar') await trainSpot('rastreio', true);
+}
+
+async function inspectWoodsHerb(camp: Campaign, id: string) {
+  const herb = pendingHerbs(camp).find(plant => plant.id === id);
+  if (!herb || herbMission(camp) !== 'coleta' || woodsPatrolClosed(camp)) return;
+  const choice = await say(null, [`No caderno de Kaede. “${herb.clue}”`], [
+    { id: 'errada', label: herb.wrong },
+    { id: 'correta', label: herb.right },
+    { id: 'sair', label: 'Examinar depois' },
+  ]);
+  if (choice === 'errada') await say(null, ['A amostra precisa corresponder ao caderno. Você deixa a planta como encontrou.']);
+  if (choice === 'correta' && gatherWoodsHerb(camp, herb.id)) {
+    save();
+    toast(herbMission(camp) === 'entrega' ? 'Amostras prontas. Volte ao Hospital.' : `Amostra de ${herb.label} guardada para Kaede.`);
+  }
+}
+
+async function offerWoodsHerbs(camp: Campaign) {
+  const choice = await say(KAEDE, [
+    'A chuva levou duas plantas do canteiro. Na floresta ainda há folha-de-orvalho na margem norte e casca de cedro-manso perto da ponte sul.',
+    'Entre pelo lado oeste do Campo de Treino. Vou deixar as anotações no seu caderno. Traga só o que a planta pode perder sem secar.',
+  ], [{ id: 'aceitar', label: 'Aceitar a coleta de amostras' }, { id: 'sair', label: 'Voltar mais tarde' }]);
+  if (choice === 'aceitar' && startHerbMission(camp)) {
+    save();
+    await say(KAEDE, ['Procure as duas áreas pelo atlas. Repare nas folhas e recolha a casca que já caiu.']);
+  }
+}
+
 async function talkTo(n: Npc) {
   if (!c) return;
   n.dir = face(c.x - n.x, c.y - n.y, n.dir);
@@ -1425,6 +1482,10 @@ async function talkTo(n: Npc) {
     return;
   }
   if (n.id === 'gen') { await shop(who); return; }
+  if (n.id === 'tenten' && c.map === WOODS_TENTEN.map) {
+    await trainWoodsTracking(who);
+    return;
+  }
   if (c.map === 'campo' && n.id === 'maki' && n.x === MEMORIAL_GUIDE.x && n.y === MEMORIAL_GUIDE.y) {
     await talkAtMemorial(c, who);
     return;
@@ -2389,6 +2450,7 @@ async function evacuateInvasion(camp: Campaign, id: string) {
   }
 }
 
+const IORI_SPEAKER = { name: 'Iori', actor: { role: 'player', spriteId: IORI_ID } satisfies Actor };
 const TOWER_RECEPTIONIST = { name: 'Aki', actor: { role: 'player', spriteId: 'aki' } satisfies Actor };
 const TOWER_CLERK = { name: 'Daizen', actor: { role: 'player', spriteId: 'daizen' } satisfies Actor };
 const TOWER_SENTRY = { name: 'Itsuki', actor: { role: 'player', spriteId: 'itsuki' } satisfies Actor };
@@ -2459,6 +2521,109 @@ async function visitReliefOrder(camp: Campaign) {
   return false;
 }
 
+async function visitWoodsSearch(camp: Campaign) {
+  const stage = woodsSearch(camp);
+  if (stage === 'relato' && !woodsPatrolClosed(camp)) {
+    const decision = await say(TOWER_RECEPTIONIST, [
+      'A patrulha do Campo confirmou que Iori chegou. Antes de fechar a ordem, preciso do que aconteceu entre as duas pontes.',
+    ], [
+      { id: 'entregar', label: 'Entregar o relatório do resgate' },
+      { id: 'sair', label: 'Voltar mais tarde' },
+    ]);
+    if (decision === 'entregar' && finishWoodsSearch(camp)) {
+      save();
+      refresh();
+      await say(TOWER_RECEPTIONIST, [
+        'Vou manter o caminho alternativo no arquivo. Iori deixou este pergaminho de rastreio para você. Na clareira, ele dá mais tempo para estudar as pegadas.',
+        `+${WOODS_SEARCH_REWARD.xp} XP · +${WOODS_SEARCH_REWARD.ryo} ryō · +${WOODS_SEARCH_REWARD.reputation} reputação`,
+      ]);
+    }
+    return;
+  }
+  if (stage) {
+    const instruction = woodsSearchLabel(camp);
+    if (instruction) await say(TOWER_RECEPTIONIST, [instruction]);
+    return;
+  }
+  const choice = await say(TOWER_RECEPTIONIST, [
+    'Iori saiu cedo para conferir as duas pontes da Floresta de Konoha. A última anotação dele está borrada pela chuva, e já passou da hora da troca de turno.',
+    'Ele leva os mapas do caminho por onde a patrulha orienta viajantes. Entre pelo oeste do Campo de Treino. Confira o barro da trilha norte e os arredores do abrigo.',
+  ], [
+    { id: 'aceitar', label: 'Aceitar a busca por Iori' },
+    { id: 'sair', label: 'Deixar a ordem com Aki' },
+  ]);
+  if (choice === 'aceitar' && startWoodsSearch(camp)) {
+    save();
+    await say(TOWER_RECEPTIONIST, ['Anote o que encontrar. Se os sinais apontarem para lados diferentes, volte ao mapa antes de seguir.']);
+  }
+}
+
+async function investigateWoodsSearch(camp: Campaign, id: string) {
+  if (!woodsSearchSpots(camp).some(spot => spot.id === id)) return;
+  const clue = SEARCH_CLUES.find(item => item.id === id);
+  if (clue) {
+    const choice = await say(null, [clue.text, clue.question], [
+      { id: 'correta', label: clue.solution },
+      { id: 'errada', label: clue.alternative },
+      { id: 'sair', label: 'Observar de novo depois' },
+    ]);
+    if (choice === 'errada') await say(null, ['Esse palpite não explica o que ficou no chão. Observe as marcas antes de registrar a pista.']);
+    if (choice === 'correta' && recordSearchClue(camp, clue.id)) {
+      save();
+      await say(null, [woodsSearch(camp) === 'abordagem'
+        ? 'As marcas vêm do norte e os mapas ficaram no abrigo. Quem saiu com pressa contornou o riacho em direção à ponte sul.'
+        : 'Pista confirmada. Ainda falta conferir o outro ponto da ronda.']);
+    }
+    return;
+  }
+  if (id === SEARCH_THREAT.id) {
+    const who = missionSpeaker(SABI_ID);
+    const choice = await say(who, [
+      'O seu companheiro largou uma bolsa com caminhos que valem dinheiro. Vou esperar ele voltar. Se está perdido, a passagem fica lá atrás.',
+    ], [
+      { id: 'combate', label: 'Enfrentar Sabi e abrir a trilha' },
+      { id: 'desvio', label: 'Usar os rastros para despistar Sabi' },
+      { id: 'sair', label: 'Recuar e se preparar' },
+    ]);
+    if (choice === 'combate') {
+      const won = await runBattle(SABI_ID, 'Confronto na trilha sul', { kind: 'missao' });
+      if (c !== camp) return;
+      if (passWoodsThreat(camp, { kind: 'enfrentou', won: won === true })) {
+        save();
+        await say(who, ['Já deu. Fica com a trilha. Ouvi alguém arrastando o pé na subida, do outro lado da curva.']);
+      } else {
+        save();
+        await say(null, ['Você recua para longe da ponte. Quando estiver pronto, tente despistar Sabi ou encare-o novamente.']);
+      }
+    }
+    if (choice === 'desvio') {
+      const game = new ObservationGame(false, seededRand(), 1.85, 'rastro');
+      game.title = 'Usar a trilha falsa';
+      const score = await runMini(game, true);
+      if (score === null || c !== camp) return;
+      const success = passWoodsThreat(camp, { kind: 'despistou', score });
+      if (success) save();
+      await say(null, [success
+        ? 'Sabi segue suas marcas até a ponte vazia. Você tem passagem livre para procurar Iori na subida.'
+        : `Sabi fica onde está. Acerte pelo menos ${Math.round(DIVERSION_PASS * 100)} pontos para fazê-lo seguir a trilha falsa.`]);
+    }
+    return;
+  }
+  if (id === SEARCH_IORI.id) {
+    const choice = await say(IORI_SPEAKER, [
+      'Meu pé virou quando tentei voltar pela margem. Eu ainda consigo andar. Se você for primeiro, eu acompanho pelo lado firme da trilha.',
+    ], [
+      { id: 'escoltar', label: 'Escoltar Iori até o Campo de Treino' },
+      { id: 'sair', label: 'Conferir o caminho antes de sair' },
+    ]);
+    if (choice === 'escoltar' && startWoodsEscort(camp)) {
+      escortTrail = [{ x: SEARCH_IORI.x, y: SEARCH_IORI.y, dir: 'down' }];
+      save();
+      await say(IORI_SPEAKER, ['Vamos pela saída oeste. Quando chegarmos ao Campo, volte à Torre e diga à Aki que a ronda pode retomar amanhã.']);
+    }
+  }
+}
+
 async function visitTower(camp: Campaign, id: string) {
   const administration = towerAdministration(camp);
   if (administration === 'emergencia') {
@@ -2473,10 +2638,13 @@ async function visitTower(camp: Campaign, id: string) {
       { id: 'gabinete', label: 'Perguntar pelo Hokage' },
       { id: 'ordens', label: 'Consultar o balcão de missões' },
       { id: 'arquivo', label: 'Consultar o arquivo de relatórios' },
+      ...(offerWoodsSearch(camp) || (woodsSearch(camp) && woodsSearch(camp) !== 'concluida')
+        ? [{ id: 'busca', label: WOODS_SEARCH_TITLE }] : []),
       { id: 'sair', label: 'Voltar ao salão' },
     ]);
     if (topic === 'gabinete') await say(TOWER_RECEPTIONIST, [news]);
     if (topic === 'arquivo') await readTowerArchive(camp);
+    if (topic === 'busca') await visitWoodsSearch(camp);
     if (topic === 'ordens') {
       const desk = towerMissionDesk(camp);
       const guide = desk.kind === 'oferta'
@@ -2685,12 +2853,22 @@ async function visitHospital(camp: Campaign, id: string) {
     ...(step === 'retorno' ? [{ id: 'entregar', label: 'Entregar o relato do exercício' }] : []),
     ...(course !== 'indisponivel' && course !== 'formado' ? [{ id: 'formacao', label: 'Conversar sobre a formação médica' }] : []),
     ...(step === 'observacao' || step === 'pratica' ? [{ id: 'orientar', label: 'Relembrar a próxima tarefa' }] : []),
+    ...(canStartHerbMission(camp) ? [{ id: 'canteiro', label: 'Ajudar em ' + HERB_MISSION }] : []),
+    ...(herbMission(camp) === 'entrega' ? [{ id: 'amostras', label: 'Entregar as amostras da floresta' }] : []),
     { id: 'sair', label: 'Voltar ao corredor' },
   ];
   const line = villageCareUsed(camp) ? 'Seu atendimento gratuito de hoje já foi registrado na vila.'
     : effects ? 'Eu sou Kaede, do plantão. Posso cuidar do seu ferimento e conferir seu chakra.'
       : 'Eu sou Kaede, do plantão. Se precisar de atendimento, estou na recepção.';
   const answer = await say(KAEDE, [line], options);
+  if (answer === 'canteiro') { await offerWoodsHerbs(camp); return; }
+  if (answer === 'amostras' && finishHerbMission(camp)) {
+    save();
+    refresh();
+    await say(KAEDE, ['As duas amostras estão intactas. Vou replantar ao lado da janela para que a próxima chuva não carregue tudo.',
+      '+55 XP · +40 ryō · 2 compressas de Kaede']);
+    return;
+  }
   if (answer === 'atender' && receiveHospitalCare(camp)) {
     save();
     refresh();
@@ -2776,6 +2954,16 @@ async function visitReliefPost(camp: Campaign) {
 
 async function useSpot(id: string) {
   if (!c) return;
+  if (c.map === 'bosque') {
+    if (id === TRACKING_GLADE.id) await trainWoodsTracking();
+    else if (id === RANGER_SHELTER.id) await say(null, [
+      'O abrigo ainda tem o mapa da ronda pregado à parede. A trilha forma um circuito pelas duas pontes.',
+      'Uma marca funda aponta para o Campo de Treino, a oeste.',
+    ]);
+    else if (id.startsWith('busca-iori-')) await investigateWoodsSearch(c, id);
+    else await inspectWoodsHerb(c, id);
+    return;
+  }
   if (id === MEMORIAL_STONE.id && c.map === 'campo') { await readMemorial(c); return; }
   if (id === RELIEF_POST.id && c.map === 'rua') { await visitReliefPost(c); return; }
   if (id === VALE_REPORT.id && c.map === 'rua' && valleyReportPending(c)) {
@@ -3018,6 +3206,8 @@ function trainingGame(kind: TrainingId, camp: Campaign): Minigame {
     case 'arrancadas': case 'resistencia':
       return new StrikeGame(camp.stats[kind === 'arrancadas' ? 'Velocidade' : 'Resistência'], TRAINING[kind].name,
         'Avance quando o marcador cruzar a faixa dourada. São seis passagens.', 'track', kind === 'resistencia' ? 'bloqueio' : undefined);
+    case 'rastreio': return new ObservationGame(false, seededRand(),
+      camp.inventory[TRACKING_SCROLL.id] > 0 ? TRACKING_SCROLL.preview : 1.65, 'rastro');
     case 'leitura': case 'ilusao': return new ObservationGame(kind === 'ilusao', seededRand());
     case 'moldagem': {
       const game = new SealsGame(5, seededRand(), 2.8);
@@ -3592,9 +3782,20 @@ function update(dt: number) {
       phase += Math.hypot(c.x - x0, c.y - y0) / 8; dirty = true;
       const exit = m.exits.find((e) => c!.x >= e.rect.x && c!.x <= e.rect.x + e.rect.w && c!.y >= e.rect.y && c!.y <= e.rect.y + e.rect.h);
       if (exit) {
-        if (exit.to === 'campo' && c.quest.startsWith('matricula')) { c.x = x0; c.y = y0; toast('Primeiro a matrícula: a ficha está no quadro de avisos.'); }
+        if (exit.to === 'bosque' && woodsPatrolClosed(c)) {
+          c.x = x0; c.y = y0;
+          toast('A patrulha fechou a trilha para proteger a vila.');
+        } else if (exit.to === 'campo' && c.quest.startsWith('matricula')) { c.x = x0; c.y = y0; toast('Primeiro a matrícula: a ficha está no quadro de avisos.'); }
         else {
           if (c.map === 'rua' && narutoSafety(c) === 'escolta') toast('Naruto espera na Rua da Academia. Volte para continuar a escolta.');
+          if (exit.to === 'bosque' || c.map === 'bosque') {
+            turningAtForestExit = held.has('left');
+            held.clear();
+          }
+          if (exit.to === 'campo' && finishWoodsEscort(c)) {
+            save();
+            toast('Iori chegou em segurança. Leve o relatório à Aki.');
+          }
           enterMap(exit.to, exit.arrive.x, exit.arrive.y, exit.arrive.dir);
         }
       }
@@ -3602,7 +3803,8 @@ function update(dt: number) {
   }
   walkFrame = moved ? Math.floor(phase) % 4 : -1;
   if ((c.map === 'rua' && (escortGroup(c) || narutoSafety(c) === 'escolta'))
-      || (c.map === 'floresta' && c.flags['resgate-aliado'] && classicChapter(c)?.id === 'som')) {
+      || (c.map === 'floresta' && c.flags['resgate-aliado'] && classicChapter(c)?.id === 'som')
+      || (c.map === 'bosque' && woodsSearch(c) === 'escolta' && !woodsPatrolClosed(c))) {
     const lastPoint = escortTrail[0];
     if (!lastPoint || Math.hypot(c.x - lastPoint.x, c.y - lastPoint.y) >= 3) {
       escortTrail.unshift({ x: c.x, y: c.y, dir: c.dir });
@@ -3657,14 +3859,29 @@ function paintWorld(gg: CanvasRenderingContext2D, m: GameMap, cam: { x: number; 
   }
 }
 
+function drawWoodsClue(id: string, x: number, y: number) {
+  if (id === SEARCH_CLUES[0].id) {
+    for (const [dx, dy] of [[-5, 2], [-3, -6], [3, -9], [4, -14]]) {
+      px(g, x + dx, y + dy, 3, 2, '#54402d');
+      px(g, x + dx + 1, y + dy + 2, 3, 1, '#b48b5d');
+    }
+  } else {
+    px(g, x - 7, y - 6, 14, 7, '#47382b');
+    px(g, x - 5, y - 9, 11, 8, '#8e6244');
+    px(g, x - 4, y - 9, 10, 2, '#bf9a64');
+    px(g, x - 1, y - 7, 2, 7, '#e0c18c');
+    px(g, x + 7, y - 3, 4, 1, '#d1b177');
+  }
+}
+
 function paint() {
   if (!c) return;
   const m = map();
   const actors = npcs.map((n) => ({ y: n.y, draw: () => drawActor(g, n.x, n.y, n.actor, n.dir, n.frame < 0 ? idlePose(clock, n.x * 0.017, calm.matches) : n.frame) }));
-  const drawFollower = (id: string) => {
+  const drawFollower = (id: string, actor = actorFor(id)) => {
     const point = escortTrail[Math.min(7, escortTrail.length - 1)] ?? c!;
     const x = point.x - (escortTrail.length <= 7 ? 11 : 0);
-    actors.push({ y: point.y, draw: () => drawActor(g, x, point.y, actorFor(id), point.dir, walkFrame) });
+    actors.push({ y: point.y, draw: () => drawActor(g, x, point.y, actor, point.dir, walkFrame) });
   };
   const spots = missionSpots();
   const drawAt = (actor: Actor, x: number, y: number) => {
@@ -3677,13 +3894,23 @@ function paint() {
     const frame = dir === 'down' ? idlePose(clock, x * 0.017, calm.matches) : Math.floor(age * 8) % 4;
     actors.push({ y, draw: () => drawActor(g, x + offset, y, actor, dir, frame) });
   };
-  for (const spot of spots) actors.push({ y: spot.y, draw: () => drawMissionSpot(spot) });
-  for (const spot of serviceSpots()) {
-    actors.push({ y: spot.y, draw: () => drawMissionSpot(spot) });
+  if (c.map === 'bosque') {
+    for (const { id, x, y } of spots) {
+      if (id === SEARCH_THREAT.id) drawAt(storyOpponentActor(SABI_ID), x, y);
+      else if (id === SEARCH_IORI.id) drawAt(IORI_SPEAKER.actor, x, y);
+      else actors.push({ y, draw: () => drawWoodsClue(id, x, y) });
+    }
+    if (woodsSearch(c) === 'escolta' && !woodsPatrolClosed(c)) drawFollower(IORI_ID, IORI_SPEAKER.actor);
+  } else {
+    for (const spot of spots) actors.push({ y: spot.y, draw: () => drawMissionSpot(spot) });
+  }
+  const postSpot = c.map === 'rua' && serviceSpots().find(spot => spot.id === RELIEF_POST.id);
+  if (postSpot) {
+    actors.push({ y: postSpot.y, draw: () => drawMissionSpot(postSpot) });
     const post = reliefPost(c);
-    if (post?.restocked) actors.push({ y: spot.y + 2, draw: () => drawSupply(g, spot.x + 16, spot.y + 2, 'fardo-2') });
+    if (post?.restocked) actors.push({ y: postSpot.y + 2, draw: () => drawSupply(g, postSpot.x + 16, postSpot.y + 2, 'fardo-2') });
     if (post && post.state !== 'fechado') drawAt(
-      illustratedActor(post.shizune ? 'shizune' : 'moradora-academia'), spot.x - 12, spot.y - 4,
+      illustratedActor(post.shizune ? 'shizune' : 'moradora-academia'), postSpot.x - 12, postSpot.y - 4,
     );
   }
   if (c.map === 'hospital' && hospital(c).state === 'aberto') {
@@ -3880,7 +4107,7 @@ function akatsukiActor(camp: Campaign, spotId: string): Actor | undefined {
 }
 
 function isChapterActor(camp: Campaign, id: string) {
-  return ['classico-preliminar', 'classico-final', 'classico-terra', 'classico-invasao', 'invasao-preparar', 'classico-torre', FOREST_AMBUSH.id].includes(id)
+  return id === SEARCH_IORI.id || id === SEARCH_THREAT.id || ['classico-preliminar', 'classico-final', 'classico-terra', 'classico-invasao', 'invasao-preparar', 'classico-torre', FOREST_AMBUSH.id].includes(id)
     || Object.hasOwn(SUNA_ACTORS, id) || Object.hasOwn(WAVES_ACTORS, id)
     || !!akatsukiActor(camp, id) || !!rescueActor(camp, id) || !!valleyActor(camp, id);
 }
@@ -4243,6 +4470,10 @@ function renderMenu() {
     if (firstCareStep) body.append(row(FIRST_CARE_TITLE, firstCareLabel(firstCareStep)));
     const course = medicalCourseLabel(c);
     if (course) body.append(row(MEDICAL_COURSE, course));
+    const herbs = herbMissionLabel(c);
+    if (herbs) body.append(row(HERB_MISSION, herbs));
+    const search = woodsSearchLabel(c);
+    if (search) body.append(row(WOODS_SEARCH_TITLE, search));
     const legacy = legacyLabel(c);
     if (legacy) body.append(row(LEGACY_TITLE, memorialOpen(c) ? legacy : 'Retome no Campo de Treino quando Konoha estiver segura'));
     const evacuation = invasionRoute(c);
@@ -4337,7 +4568,27 @@ function renderMenu() {
       card.append(row(gear.name, gearBenefit(gear)), button);
       body.append(card);
     }
-    for (const [id, n] of Object.entries(c.inventory)) if (n > 0 && !Object.hasOwn(GEAR, id)) body.append(row(ITEMS[id]?.name ?? id, `× ${n}`));
+    for (const [id, n] of Object.entries(c.inventory)) {
+      if (id === TRACKING_SCROLL.id && n > 0) {
+        body.append(row(TRACKING_SCROLL.name, 'Mais tempo para observar as pegadas no treino de rastreio'));
+      } else if (n > 0 && !Object.hasOwn(GEAR, id)) {
+        body.append(row(id === WOODS_COMPRESS.id ? WOODS_COMPRESS.name : ITEMS[id]?.name ?? id, `× ${n}`));
+      }
+    }
+    if ((c.inventory[WOODS_COMPRESS.id] ?? 0) > 0) {
+      const compress = el('button', '', `Usar compressa de Kaede (até +${WOODS_COMPRESS.hp} PV)`) as HTMLButtonElement;
+      compress.disabled = c.hp >= maxVitals(c.stats).hp;
+      compress.onclick = () => {
+        if (!c || blockedWrites) return;
+        const recovered = useWoodsCompress(c);
+        if (!recovered) return;
+        save();
+        refresh();
+        toast(`+${recovered} PV`);
+        renderMenu();
+      };
+      body.append(el('br'), compress);
+    }
     if ((c.inventory.onigiri ?? 0) > 0) {
       const b = el('button', '', 'Comer onigiri (+12 resistência)') as HTMLButtonElement;
       b.onclick = () => { if (!c) return; c.inventory.onigiri--; c.stamina = Math.min(maxVitals(c.stats).stamina, c.stamina + 12); dirty = true; refresh(); renderMenu(); };
@@ -4437,7 +4688,14 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (k === 'escape') { e.preventDefault(); openMenu(); return; }
-  if (DIRS[k]) { e.preventDefault(); held.add(DIRS[k]); }
+  if (DIRS[k]) {
+    e.preventDefault();
+    if (DIRS[k] === 'left') {
+      if (e.repeat && turningAtForestExit) return;
+      turningAtForestExit = false;
+    }
+    held.add(DIRS[k]);
+  }
   else if ((k === 'e' || k === 'enter' || k === ' ') && !e.repeat) { e.preventDefault(); void interact(); }
 });
 window.addEventListener('keyup', (e) => {

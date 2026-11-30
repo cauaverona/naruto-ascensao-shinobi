@@ -2,6 +2,7 @@
 import { ctx, makeRandom, offscreen, ovalpx, poly, px, tiles, treeArt, loadImage } from '../gfx';
 import { MapBuilder, type GameMap } from './types';
 import { fenceArt } from './street';
+import { WOODS_ENTRY, WOODS_FIELD_EXIT, WOODS_NAME } from '../../data/konoha-forest';
 import { MEMORIAL_BASE, MEMORIAL_STONE, MEMORIAL_WALL } from '../../data/memorial';
 import memorialSrc from '../../assets/shinobi-memorial.png';
 import treeASrc from '../../assets/tree-a.png';
@@ -162,6 +163,16 @@ export function buildField(): GameMap {
   treeImgs.forEach((img, slot) => img.addEventListener('load', () => { for (const t of mb.things) if (t.img === trees[slot]) t.img = img; }));
   for (const t of mb.things) if (trees.includes(t.img as HTMLCanvasElement)) ovalpx(gd, Math.round(t.x) + 3, t.y - 1, 14, 3, '#7f9656');
 
+  for (let x = 30; x < 64; x += 2) {
+    px(gd, x, 231 - Math.floor(r() * 3), 2, 14 + Math.floor(r() * 4), '#bd9f6b');
+  }
+  const sign = offscreen(25, 23), sg = ctx(sign);
+  px(sg, 11, 7, 3, 16, '#725537');
+  poly(sg, [[1, 7], [8, 2], [24, 2], [24, 12], [8, 12]], '#614c36');
+  poly(sg, [[4, 7], [9, 4], [22, 4], [22, 10], [9, 10]], '#c69a61');
+  px(sg, 10, 6, 9, 2, '#725537');
+  mb.item(48, 220, sign);
+
   return {
     id: 'campo', name: 'Campo de Treino', region: 'Konohagakure · Arredores da Academia', w: W, h: H, ground,
     things: mb.things, walls: mb.walls, extra, bounds: { x: 30, y: 104, w: W - 44, h: H - 120 }, lights: [{ x: 79, y: 135, r: 19 }, { x: 137, y: 135, r: 19 }, { x: 311, y: 165, r: 38 }, { x: 430, y: 257, r: 27 }],
@@ -174,6 +185,9 @@ export function buildField(): GameMap {
       { id: 'circuito', x: 222, y: 363, r: 23, label: 'Circuito de treino' },
       { id: 'estudo', x: 417, y: 286, r: 20, label: 'Mesa de estudos' },
     ],
-    exits: [{ rect: { x: W - 30, y: 216, w: 30, h: 48 }, to: 'rua', arrive: { x: 34, y: 248, dir: 'right' }, label: 'Rua da Academia' }],
+    exits: [
+      { rect: { x: W - 30, y: 216, w: 30, h: 48 }, to: 'rua', arrive: { x: 34, y: 248, dir: 'right' }, label: 'Rua da Academia' },
+      { rect: WOODS_FIELD_EXIT, to: 'bosque', arrive: WOODS_ENTRY, label: WOODS_NAME },
+    ],
   };
 }

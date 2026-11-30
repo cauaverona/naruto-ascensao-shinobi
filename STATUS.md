@@ -1,9 +1,37 @@
 # Status do desenvolvimento
 
-**Versão local atual:** 0.5.34, Memorial de Konoha e treino de cobertura.
-**Jogar:** abra `naruto_ascensao_v0.5.34.html` no navegador. Funciona offline.
+**Versão local atual:** 0.5.39, O Shinobi Desaparecido.
+**Jogar:** abra `naruto_ascensao_v0.5.39.html` no navegador. Funciona offline.
 
 O [acompanhamento permanente da Etapa 4](ACOMPANHAMENTO-ETAPA-4.md) reúne a auditoria dos três documentos oficiais, as 37 subetapas por dependência, os critérios e a próxima prioridade.
+
+## O que mudou na 0.5.39
+
+- O Shinobi Desaparecido acrescenta duas pistas, um encontro resolvido por confronto ou distração, uma escolta que continua após recarregar e um relatório na Torre.
+- Iori e Sabi têm sprites e retratos próprios. O pergaminho da missão prolonga a observação no treino de rastreio.
+- Passaram 183 testes, TypeScript e build offline. O Chrome confirmou as duas abordagens, a escolta, o pagamento único e a coleta da Kaede.
+
+## O que mudou na 0.5.38
+
+- O cenário ganhou detalhe nas bordas e uma câmera panorâmica no computador. O menu Sistema permite aproximar de novo.
+- Passaram 179 testes, TypeScript e build offline. No Chrome, foram conferidos o zoom, a transição, o circuito, a coleta e o rastreio.
+
+## O que mudou na 0.5.37
+
+- Nova pintura da Floresta de Konoha com trilhas de terra marcadas, margens rochosas, água com espuma e vegetação integrada ao cenário.
+- Colisões ajustadas às trilhas e às duas pontes. Saves com posição bloqueada são realocados ao carregar.
+- Passaram 179 testes, TypeScript e build offline. O Chrome confirmou o circuito inteiro no teclado, o treino de rastreio e a coleta com recarga.
+
+## O que mudou na 0.5.36
+
+- Árvores, abrigo, vegetação e pontes ganharam sprites em pixel art. O riacho e as trilhas ganharam textura e contraste.
+- Foram verificados 178 testes, o build offline e o percurso com a nova arte no Chrome, incluindo as duas pontes, o rastreio e a coleta da Kaede.
+
+## O que mudou na 0.5.35
+
+- A trilha a oeste do Campo de Treino leva a duas pontes, uma clareira de rastreio e um abrigo visitável.
+- Tenten orienta o treino em algumas tardes. Kaede oferece a coleta de duas amostras após Primeiros Cuidados e entrega duas compressas como parte da recompensa.
+- Passaram 178 testes, TypeScript e build offline. O Chrome confirmou a travessia, o treino e a coleta. O Memorial passou novamente.
 
 ## O que mudou na 0.5.34
 

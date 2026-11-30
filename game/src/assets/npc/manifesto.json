@@ -23,7 +23,7 @@
   "retratos": {
     "file": "../npc-portraits.png",
     "size": [
-      2080,
+      2160,
       40
     ],
     "cell": [
@@ -1855,6 +1855,76 @@
       "file": "kaede.png",
       "status": "arte integrada",
       "source": "ImageGen a partir da referência de estilo fornecida, recorte e redução para a grade nativa com alfa binário. Retrato desenhado separadamente."
+    },
+    {
+      "id": "iori",
+      "height": 38,
+      "shapes": [
+        {
+          "w": 16,
+          "y": 6,
+          "h": 38,
+          "x": 12
+        },
+        {
+          "w": 15,
+          "y": 6,
+          "h": 38,
+          "x": 13
+        },
+        {
+          "w": 16,
+          "y": 6,
+          "h": 38,
+          "x": 12
+        }
+      ],
+      "palette": 161,
+      "name": "Iori",
+      "group": "bosque",
+      "poses": [
+        "Frente",
+        "Perfil",
+        "Costas"
+      ],
+      "file": "iori.png",
+      "status": "arte integrada",
+      "source": "Imagem original gerada com ImageGen para o projeto. Recorte na grade nativa, alfa binário e retrato de diálogo separado."
+    },
+    {
+      "id": "sabi",
+      "height": 39,
+      "shapes": [
+        {
+          "w": 18,
+          "y": 5,
+          "h": 39,
+          "x": 11
+        },
+        {
+          "w": 14,
+          "y": 5,
+          "h": 39,
+          "x": 13
+        },
+        {
+          "w": 18,
+          "y": 5,
+          "h": 39,
+          "x": 11
+        }
+      ],
+      "palette": 161,
+      "name": "Sabi",
+      "group": "bosque",
+      "poses": [
+        "Frente",
+        "Perfil",
+        "Costas"
+      ],
+      "file": "sabi.png",
+      "status": "arte integrada",
+      "source": "Imagem original gerada com ImageGen para o projeto. Recorte na grade nativa, alfa binário e retrato de diálogo separado."
     }
   ],
   "renderizador": "src/render/npc-sprites.ts",
@@ -1904,5 +1974,37 @@
     "alpha": "binário",
     "feet": [41, 72],
     "source": "ImageGen. Estela em pixel art com oferendas e lanternas de pedra, adaptada à grade do Campo de Treino."
+  },
+  "florestaDeKonohaV0536": {
+    "atlas": "../konoha-forest-atlas.png",
+    "size": [368, 168],
+    "grid": { "columns": 4, "rows": 2, "cell": [92, 84] },
+    "sprites": [
+      { "id": "carvalho", "size": [67, 74] },
+      { "id": "cedro", "size": [49, 80] },
+      { "id": "bordo", "size": [68, 55] },
+      { "id": "laje-e-flores", "size": [42, 27] },
+      { "id": "abrigo", "size": [82, 65] },
+      { "id": "ponte", "size": [76, 43] },
+      { "id": "samambaias", "size": [49, 33] },
+      { "id": "juncos-e-pedras", "size": [47, 30] }
+    ],
+    "anchor": "Base central dos objetos. A arte da ponte é alinhada ao retângulo navegável por baixo do personagem.",
+    "alpha": "binário",
+    "maxColorsPerSprite": 52,
+    "technical_checks_passed": true,
+    "source": "Atlas original gerado com ImageGen integrado. Referências de perspectiva e acabamento foram tree-a.png e waves-road-map.png do próprio projeto. Recorte independente, redução e quantização na grade nativa. Arte gerada para uso neste projeto.",
+    "brief": "Atlas transparente de ambientação em pixel art GBA, em perspectiva ortográfica 3/4, com carvalho, cedro, bordo, lajes floridas, abrigo de madeira com telhas musgosas, ponte horizontal de corda, samambaias e pedras de margem com juncos. Luz no alto à esquerda, verdes de dia e madeira âmbar."
+  },
+  "florestaDeKonohaCenario": {
+    "image": "../konoha-forest-map-sharp.png",
+    "baseImage": "../konoha-forest-map.png",
+    "size": [688, 416],
+    "camera": "Vista alta 3/4, em pixels nativos. A cena inclui a vegetação, o riacho, as duas pontes e o abrigo.",
+    "alpha": "totalmente opaco",
+    "detail": "Acabamento na mesma grade de 688 × 416, com contraste local limitado e recuperação de detalhes da imagem original.",
+    "technical_checks_passed": true,
+    "source": "Pintura original feita com ImageGen integrado. Guias de estilo waves-road-map.png e death-forest-map.png do projeto, sobre um esquema do circuito da floresta. Edição localizada na borda sudeste e redução para a grade nativa. Arte gerada para uso neste projeto.",
+    "brief": "Cenário completo de RPG GBA. Trilha de terra úmida com sulcos, raízes e rochas nas margens, riacho verde-azulado com espuma, duas pontes e um abrigo rústico em luz filtrada. Preservar entrada oeste e circuito jogável."
   }
 }

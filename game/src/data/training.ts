@@ -7,6 +7,7 @@ export const TRAINING = {
   arrancadas: { name: 'Arrancadas entre estacas', station: 'Circuito de treino', stats: ['Velocidade', 'Resistência'], cost: 4 },
   folego: { name: 'Ritmo de fôlego', station: 'Circuito de treino', stats: ['Vitalidade', 'Resistência'], cost: 3 },
   resistencia: { name: 'Voltas de resistência', station: 'Circuito de treino', stats: ['Resistência', 'Vitalidade'], cost: 5 },
+  rastreio: { name: 'Leitura de rastros', station: 'Clareira de rastreio', stats: ['Percepção', 'Inteligência'], cost: 2 },
   leitura: { name: 'Leitura tática', station: 'Mesa de estudos', stats: ['Inteligência', 'Percepção'], cost: 2 },
   ilusao: { name: 'Reconhecer ilusões', station: 'Mesa de estudos', stats: ['Genjutsu', 'Inteligência'], cost: 2 },
   moldagem: { name: 'Moldagem de chakra', station: 'Mesa de estudos', stats: ['Ninjutsu', 'Controle de chakra'], cost: 3 },

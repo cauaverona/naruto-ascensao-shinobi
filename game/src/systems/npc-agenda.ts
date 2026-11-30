@@ -5,6 +5,8 @@ import { MAKI_SPOT } from '../data/genin-assignments';
 import { SUNA_SENSEI, SUNA_TEAM } from '../data/sand-frontier-map';
 import { ROAD_SENSEI, ROAD_TEAM } from '../data/waves-road-map';
 import { VILLAGE_SENSEI, VILLAGE_TEAM } from '../data/waves-village-map';
+import { WOODS_TENTEN } from '../data/konoha-forest';
+import { woodsPatrolClosed } from './konoha-forest';
 import { MEMORIAL_GUIDE, MEMORIAL_VISITOR } from '../data/memorial';
 import { memorialGuidePresent, memorialVisitorPresent } from './memorial';
 import type { Campaign } from '../state/campaign';
@@ -123,6 +125,8 @@ export function npcAgenda(c: Campaign, inClass = false, period: Period = c.perio
       spot = { map: 'campo', x: 352 + member * 30, y: 287, dir: 'down' };
     } else if (rally && !deferred && member >= 0) {
       spot = { ...rally, x: rally.x + (member === 0 ? -30 : 30), y: rally.y + 12 };
+    } else if (id === 'tenten' && !isTeam && stage === 'concluida' && period === 1 && c.day % 3 === 1 && !woodsPatrolClosed(c)) {
+      spot = WOODS_TENTEN;
     } else spot = (c.day === 1 && period === 0 ? FIRST_MORNING[id] : undefined) ?? def.schedule[period];
 
     if (!spot || (spot.map === 'sala' && !inClass) || !followsRoutine(c, id, spot.map, phase)) continue;

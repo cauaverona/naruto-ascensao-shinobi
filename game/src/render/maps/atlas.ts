@@ -31,7 +31,7 @@ interface AtlasInput {
   paint(g: CanvasRenderingContext2D, area: GameMap): void;
 }
 
-const KONOHA: MapId[] = ['rua', 'campo', 'sala', 'torre', 'hospital'];
+const KONOHA: MapId[] = ['rua', 'campo', 'sala', 'torre', 'hospital', 'bosque'];
 const LEGEND: Record<MarkerKind, string> = {
   player: 'Você', objective: 'Objetivo', exit: 'Passagem', place: 'Local', mission: 'Missão',
 };

@@ -1,7 +1,7 @@
 # Acompanhamento permanente da Etapa 4
 
 **Escopo:** concluir Naruto Clássico sobre a campanha existente. A Etapa 5 permanece fora do planejamento de execução.
-**Base auditada:** v0.5.13. **Versão local verificada:** v0.5.34.
+**Base auditada:** v0.5.13. **Versão local verificada:** v0.5.39.
 **Referências:** [Projeto Mestre 2.0](Projeto_Mestre.md), *Expansão e consolidação da Etapa 4* (4.1–4.15) e *Sistemas fundamentais, liberdade narrativa e conclusão de Naruto Clássico* (4.16–4.37), enviados como planejamento oficial.
 
 ## Como ler e atualizar
@@ -66,7 +66,7 @@ Depende do calendário de A e dos contratos e condições de B. A governança e 
 | Subetapa | Estado e evidência | Critério para concluir |
 | --- | --- | --- |
 | 4.2 Torre e governança | **Parcial.** A fachada circular na Rua da Academia leva à recepção de Aki, ao balcão de Daizen, à guarda de Itsuki e ao gabinete. A campanha determina quem atende e quando o acesso é suspenso. Daizen gerencia as ordens de rank D e recebe três entregas com a mesma conclusão do sensei. Aki consulta o arquivo da equipe, e o relatório da evacuação libera uma ordem opcional de reposição. | Expandir as missões especiais e os efeitos dos relatórios na recuperação da vila. Aprofundar as consequências da transição e as alternativas políticas quando a campanha as registrar. |
-| 4.3 Serviços e estruturas | **Parcial.** Ichiraku recupera recursos e oferece uma encomenda jogável com recompensa própria. O posto de socorro oferece atendimento diário, com horário que muda conforme a história e recuperação que melhora com a entrega de suprimentos. O Hospital de Konoha tem atendimento, a missão Primeiros Cuidados e formação supervisionada que ensina Palma de Cura. A casa recebeu fachada própria, acesso pavimentado e iluminação noturna. Ela permite descansar, e o mercado vende itens. O Memorial no Campo de Treino oferece registros que mudam com a história, a missão de Maki e treino de cobertura. | Aprofundar a progressão médica, ampliar os registros do Memorial quando a narrativa confirmar os acontecimentos e implantar a Floresta de Konoha. Os bairros de clã usam o sistema comum de 4.17. |
+| 4.3 Serviços e estruturas | **Parcial.** Ichiraku recupera recursos e oferece uma encomenda jogável com recompensa própria. O posto de socorro oferece atendimento diário, com horário que muda conforme a história e recuperação que melhora com a entrega de suprimentos. O Hospital de Konoha tem atendimento, a missão Primeiros Cuidados e formação supervisionada que ensina Palma de Cura. A casa recebeu fachada própria, acesso pavimentado e iluminação noturna. Ela permite descansar, e o mercado vende itens. O Memorial no Campo de Treino oferece registros que mudam com a história, a missão de Maki e treino de cobertura. | Aprofundar a progressão médica, ampliar os registros do Memorial quando a narrativa confirmar os acontecimentos e ampliar a exploração da Floresta de Konoha. A área tem trilhas, um treino repetível, uma coleta ligada ao Hospital e uma missão de investigação e resgate com duas formas de lidar com o encontro. Os bairros de clã usam o sistema comum de 4.17. |
 | 4.27 Facções | **Ausente.** Aldeias e grupos aparecem como origem e elenco, e há reputação geral. | Persistir relações por facção e lealdade, aplicar acesso, missões e reações políticas e testar a validade de rotas oferecidas. |
 | 4.32 Economia e armas | **Parcial.** Ryō, recompensas, compras, comida e equipamento utilizável existem. | Adicionar venda e inventários contextuais, ajustar preços e modelar propriedade única. Testar compra, venda, recompensa e inexistência de duplicidade de um item único em save e combate. |
 | 4.33 Derrota e recuperação | **Parcial.** Duelos podem terminar por rendição, derrota e nova tentativa. A graduação tem repescagem. | Diferenciar consequências entre treino, exame e missão, com retirada, ferimento, tratamento e continuidade. Testar custo e recuperação sem bloqueio permanente. |
@@ -268,4 +268,36 @@ Apoia A–G desde o início. A rodada final depende de todas as funcionalidades 
 - **Verificação.** 175 testes, TypeScript e build offline. O Chrome confirmou a caminhada, os registros, a recusa, o erro recuperável, o cancelamento, a aprovação, a recarga do save, a recompensa única, o treino repetível e a visita de Kakashi. A casa, o hospital e o uso de Palma de Cura em combate passaram novamente.
 - **Pendente.** O registro nominal de Hiruzen depende de a campanha confirmar seu destino na rota canônica. O encerramento de seu mandato na Torre não determina esse registro.
 
-**Próxima prioridade.** Abrir a Floresta de Konoha para exploração e ligá-la às atividades da vila. A progressão médica avançada, as missões especiais do gabinete e as consequências políticas das rotas alternativas continuam pendentes.
+### v0.5.35 — Floresta de Konoha
+
+- Uma trilha sinalizada no oeste do Campo de Treino leva à Floresta de Konoha. A área tem duas pontes sobre o riacho, uma clareira, um abrigo e um circuito com retorno à vila. A patrulha fecha a entrada durante a evacuação ou escolta.
+- A clareira oferece Leitura de rastros. O treino usa quatro rodadas de identificação visual e desenvolve Percepção e Inteligência. Cada sessão concluída custa 1 ação e 2 RES. Tenten ensina o exercício em algumas tardes quando está disponível. Interromper o exercício preserva a ação e o fôlego.
+- Após Primeiros Cuidados, Kaede oferece O canteiro depois da chuva. O jogador consulta as anotações, identifica duas amostras em margens diferentes e volta ao Hospital. A recompensa é concedida uma vez e inclui duas compressas que recuperam até 18 PV fora de combate.
+- **Verificação.** 178 testes, TypeScript e build offline. No Chrome, foram verificados os acessos nos dois sentidos, as duas pontes, o cancelamento e conclusão do treino, a coleta errada recuperável, a recarga no meio da coleta, a entrega única, o uso da compressa e o bloqueio durante o alarme. O Memorial passou novamente.
+
+### v0.5.36 — Arte da Floresta de Konoha
+
+- A Floresta de Konoha ganhou um atlas em pixel art com carvalhos, cedros, bordos, samambaias, pedras com juncos, pontes de corda e um abrigo de madeira. O chão tem cascalho, variação de luz e água rasa nas margens.
+- As copas foram posicionadas para liberar a visão das entradas das pontes. A arte do abrigo e das pontes acompanha o piso que o jogador percorre. As trilhas, os pontos de coleta, o abrigo e a clareira têm a mesma posição nos saves e no mapa.
+- **Verificação.** O atlas de 368 × 168 pixels passou no recorte, no alinhamento e na validação de transparência binária. Passaram 178 testes, TypeScript e build offline. No Chrome, foram revistos o mapa, o abrigo de dia e à noite, as duas travessias, a coleta de Kaede com recarga, o treino de rastreio e o retorno ao Campo.
+
+### v0.5.37 — Cenário integrado da Floresta de Konoha
+
+- A floresta recebeu uma pintura completa em pixel art, com sulcos na terra, margens rochosas, espuma no riacho, raízes e vegetação integradas ao terreno. A Estrada do Riacho e a Floresta da Morte serviram de referência para perspectiva e detalhe. A trilha extra na borda sul termina entre um tronco e a vegetação.
+- As colisões seguem o piso da nova pintura. A área continua acessível pelo Campo de Treino. As amostras, o treino e o abrigo mantêm o progresso existente. Ao carregar um save com a posição em terreno bloqueado, o jogo busca um ponto próximo antes de usar a entrada.
+- **Verificação.** 179 testes, TypeScript e build offline. Inspeção das colisões sobre a pintura. No Chrome, o circuito completo foi percorrido no teclado a partir da entrada, pelas duas pontes e pelo retorno à clareira. A coleta, a recarga de saves, a entrega à Kaede e o rastreio também passaram.
+
+### v0.5.38 — Nitidez e câmera da Floresta de Konoha
+
+- A imagem de 688 × 416 mantém a pintura da v0.5.37 e recupera o detalhe das bordas da trilha, da madeira e das pedras, com reforço local de luminosidade limitado.
+- Em tela horizontal, a floresta abre com um nível a menos de aproximação quando a escala padrão é 3× ou maior. O zoom do menu continua disponível. A câmera mantém escala inteira e o mapa usa o traçado e os pontos da v0.5.37.
+- **Verificação.** 179 testes, TypeScript e build offline. O Chrome conferiu as escalas em 1366 × 768, 1440 × 900, 1920 × 1080 e em tela vertical, o botão de câmera e a transição de volta ao Campo. Também foram verificados o circuito, a coleta da Kaede e o treino de rastreio.
+
+### v0.5.39 — O Shinobi Desaparecido
+
+- Aki oferece a busca na recepção da Torre depois da ronda da equipe. O jogador examina dois pontos da floresta e interpreta o que encontra. O Diário indica o progresso e o atlas mostra as pistas ainda disponíveis.
+- O encontro na trilha sul pode ser resolvido com combate ou um exercício de distração. Rendição, derrota, interpretação incorreta e interrupção deixam o objetivo disponível. O resgate exige encontrar Iori, escoltá-lo pela saída oeste e entregar o relato.
+- Iori e Sabi têm sprites em três vistas e retratos de diálogo próprios. O movimento da escolta e as poses de combate usam o sistema de animação existente. A entrega concede uma vez 90 XP, 80 ryō, 3 de reputação e um Pergaminho de rastreio. O pergaminho amplia de 1,65 s para 2,2 s a observação das pegadas na clareira.
+- **Verificação.** 183 testes, TypeScript e build offline. No Chrome, passaram a recusa, a coleta das pistas, a rendição, o cancelamento, a distração, a vitória em combate, a escolta após recarregar, a entrega única e o efeito do pergaminho. A coleta da Kaede também passou novamente.
+
+**Próxima prioridade.** Consolidar a exploração opcional da Floresta de Konoha e a ligação entre as atividades da vila. Os detalhes dos encontros secretos ficam reservados à descoberta na campanha.

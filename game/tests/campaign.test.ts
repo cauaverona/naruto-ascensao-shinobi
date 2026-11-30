@@ -1,3 +1,10 @@
+import { SEARCH_CLUES, SEARCH_IORI, SEARCH_THREAT, TRACKING_SCROLL } from '../src/data/woods-search';
+import { finishWoodsEscort, finishWoodsSearch, passWoodsThreat, recordSearchClue, startWoodsEscort,
+  startWoodsSearch, woodsSearch, woodsSearchSpots } from '../src/systems/woods-search';
+import { onWoodsFloor, RANGER_SHELTER, SHELTER_WALL, TRACKING_GLADE, WOODS_BOUNDS, WOODS_ENTRY, WOODS_EXIT,
+  WOODS_HERBS, WOODS_TENTEN, woodsRecoveryPoint } from '../src/data/konoha-forest';
+import { finishHerbMission, gatherWoodsHerb, herbMission, startHerbMission, useWoodsCompress,
+  WOODS_COMPRESS, woodsPatrolClosed } from '../src/systems/konoha-forest';
 import { describe, it, expect } from 'vitest';
 import { newCampaign, type Campaign, type Profile } from '../src/state/campaign';
 import { deleteSlot, decode, importSlot, readSlot, writeSlot, memoryStore, slotKey, LAST_SLOT_KEY } from '../src/state/save';
@@ -2159,5 +2166,166 @@ describe('Memorial de Konoha', () => {
     expect(memorialOpen(c)).toBe(false);
     c.flags['akatsuki-seguro'] = true;
     expect(readLegacyStone(c)).toBe(true);
+  });
+});
+
+
+describe('Floresta de Konoha', () => {
+  it('liga a entrada à clareira e às duas margens pelas duas pontes', () => {
+    const walk = (point: { x: number; y: number }, skip?: (y: number) => boolean) => {
+      const queue: [number, number][] = [[WOODS_ENTRY.x, WOODS_ENTRY.y]];
+      const visited = new Set([queue[0].join(',')]);
+      for (const [x, y] of queue) {
+        if (Math.hypot(x - point.x, y - point.y) < 4) return true;
+        for (const [dx, dy] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) {
+          const px = x + dx, py = y + dy, key = `${px},${py}`;
+          if (visited.has(key) || px < WOODS_BOUNDS.x || px > WOODS_BOUNDS.x + WOODS_BOUNDS.w
+            || py < WOODS_BOUNDS.y || py > WOODS_BOUNDS.y + WOODS_BOUNDS.h
+            || !onWoodsFloor(px, py) || (skip?.(py) && px >= 405 && px <= 465)
+            || (px > SHELTER_WALL.x - 3 && px < SHELTER_WALL.x + SHELTER_WALL.w + 3
+              && py > SHELTER_WALL.y - 1 && py < SHELTER_WALL.y + SHELTER_WALL.h + 1)) continue;
+          visited.add(key);
+          queue.push([px, py]);
+        }
+      }
+      return false;
+    };
+    expect(walk({x: WOODS_EXIT.x + WOODS_EXIT.w, y: WOODS_ENTRY.y})).toBe(true);
+    expect(walk(TRACKING_GLADE)).toBe(true);
+    expect(walk(RANGER_SHELTER, y => y > 250)).toBe(true);
+    expect(walk(RANGER_SHELTER, y => y < 200)).toBe(true);
+    for (const herb of WOODS_HERBS) expect(walk(herb)).toBe(true);
+    expect(onWoodsFloor(441, 212)).toBe(false);
+  });
+
+  it('recupera um save antigo no trecho próximo quando o novo piso mudou de lugar', () => {
+    expect(onWoodsFloor(284, 100)).toBe(false);
+    const point = woodsRecoveryPoint(284, 100, onWoodsFloor);
+    expect(onWoodsFloor(point.x, point.y)).toBe(true);
+    expect(Math.hypot(point.x - 284, point.y - 100)).toBeLessThan(35);
+    expect(woodsRecoveryPoint(443, 206, onWoodsFloor)).toEqual(WOODS_ENTRY);
+  });
+
+  it('salva as duas amostras e só entrega a recompensa uma vez', () => {
+    const c = fresh();
+    const herbs = WOODS_HERBS.map(({ id }) => id);
+    c.map = 'hospital';
+    c.period = 1;
+    expect(startHerbMission(c)).toBe(false);
+    c.flags['hospital-primeiros-cuidados'] = 'concluida';
+    expect(startHerbMission(c)).toBe(true);
+    expect(gatherWoodsHerb(c, herbs[0])).toBe(false);
+    expect(finishHerbMission(c)).toBe(false);
+    c.map = 'bosque';
+    expect(gatherWoodsHerb(c, herbs[1])).toBe(true);
+    const saved = decode(JSON.stringify(c));
+    expect(saved.map).toBe('bosque');
+    expect(gatherWoodsHerb(saved, herbs[1])).toBe(false);
+    expect(gatherWoodsHerb(saved, herbs[0])).toBe(true);
+    expect(herbMission(saved)).toBe('entrega');
+    expect(finishHerbMission(saved)).toBe(false);
+    saved.map = 'hospital';
+    saved.period = 2;
+    expect(finishHerbMission(saved)).toBe(false);
+    saved.period = 0;
+    expect(finishHerbMission(saved)).toBe(true);
+    expect(finishHerbMission(saved)).toBe(false);
+    expect(saved).toMatchObject({ xp: c.xp + 55, ryo: c.ryo + 40, actions: c.actions, inventory: { [WOODS_COMPRESS.id]: 2 } });
+    expect(useWoodsCompress(saved)).toBe(0);
+    saved.hp = maxVitals(saved.stats).hp - 7;
+    expect(useWoodsCompress(saved)).toBe(7);
+    expect(saved.inventory[WOODS_COMPRESS.id]).toBe(1);
+    expect(saved.hp).toBe(maxVitals(saved.stats).hp);
+    expect(useWoodsCompress(saved)).toBe(0);
+    expect(herbMission(decode(JSON.stringify(saved)))).toBe('concluida');
+  });
+
+  it('suspende a coleta durante a evacuação e a escolta, e mantém as rotinas da equipe', () => {
+    const c = fresh();
+    c.map = 'hospital';
+    c.rank = 'Genin';
+    c.day = 19;
+    c.period = 1;
+    Object.assign(c.flags, { 'academia-concluida': true, 'genin-etapa': 'concluida', 'patrulha-concluida': true,
+      'ondas-acampamento': true, 'ondas-partida': true, 'hospital-primeiros-cuidados': 'concluida',
+      'classico-capitulo': 11, equipe: 'sasuke,sakura' });
+    expect(startHerbMission(c)).toBe(true);
+    c.map = 'bosque';
+    expect(npcAgenda(c).find(npc => npc.id === 'tenten')).toMatchObject(WOODS_TENTEN);
+    c.flags.equipe = 'tenten,sakura';
+    expect(npcAgenda(c).find(npc => npc.id === 'tenten')?.map).not.toBe('bosque');
+    c.flags['classico-capitulo'] = 10;
+    expect(woodsPatrolClosed(c)).toBe(true);
+    expect(gatherWoodsHerb(c, WOODS_HERBS[0].id)).toBe(false);
+    c.flags['classico-capitulo'] = 13;
+    c.flags['akatsuki-escolta'] = true;
+    expect(woodsPatrolClosed(c)).toBe(true);
+    c.flags['akatsuki-seguro'] = true;
+    expect(gatherWoodsHerb(c, WOODS_HERBS[0].id)).toBe(true);
+  });
+});
+
+
+describe('O Shinobi Desaparecido', () => {
+  const ready = () => {
+    const c = fresh();
+    c.map = 'torre'; c.rank = 'Genin';
+    Object.assign(c.flags, { 'academia-concluida': true, 'genin-etapa': 'concluida', 'patrulha-concluida': true });
+    return c;
+  };
+  const beforeEncounter = () => {
+    const c = ready();
+    expect(startWoodsSearch(c)).toBe(true);
+    c.map = 'bosque';
+    for (const clue of SEARCH_CLUES) expect(recordSearchClue(c, clue.id)).toBe(true);
+    return c;
+  };
+  it('abre a busca após a patrulha e revela o encontro só depois das duas pistas', () => {
+    expect(startWoodsSearch(fresh())).toBe(false);
+    const c = ready();
+    expect(startWoodsSearch(c)).toBe(true);
+    expect(startWoodsSearch(c)).toBe(false);
+    expect(recordSearchClue(c, SEARCH_CLUES[0].id)).toBe(false);
+    c.map = 'bosque';
+    expect(woodsSearchSpots(c)).toEqual(SEARCH_CLUES);
+    expect(startWoodsEscort(c)).toBe(false);
+    expect(recordSearchClue(c, SEARCH_CLUES[1].id)).toBe(true);
+    const loaded = decode(JSON.stringify(c));
+    expect(woodsSearchSpots(loaded)).toEqual([SEARCH_CLUES[0]]);
+    expect(recordSearchClue(loaded, SEARCH_CLUES[1].id)).toBe(false);
+    expect(recordSearchClue(loaded, SEARCH_CLUES[0].id)).toBe(true);
+    expect(woodsSearchSpots(loaded)).toEqual([SEARCH_THREAT]);
+  });
+  it('mantém a missão reabrível depois de render-se ou falhar na distração', () => {
+    const c = beforeEncounter();
+    expect(passWoodsThreat(c, { kind: 'enfrentou', won: false })).toBe(false);
+    expect(passWoodsThreat(c, { kind: 'despistou', score: 0.49 })).toBe(false);
+    expect(passWoodsThreat(c, { kind: 'despistou', score: Infinity })).toBe(false);
+    expect(woodsSearch(c)).toBe('abordagem');
+    expect(passWoodsThreat(c, { kind: 'enfrentou', won: true })).toBe(true);
+    expect(woodsSearchSpots(c)).toEqual([SEARCH_IORI]);
+  });
+  it('salva a escolta, exige chegar à saída e valida a recompensa única', () => {
+    const c = beforeEncounter();
+    expect(passWoodsThreat(c, { kind: 'despistou', score: 0.75 })).toBe(true);
+    expect(startWoodsEscort(c)).toBe(true);
+    const loaded = decode(JSON.stringify(c));
+    expect(woodsSearch(loaded)).toBe('escolta');
+    loaded.x = SEARCH_IORI.x; loaded.y = SEARCH_IORI.y;
+    expect(finishWoodsEscort(loaded)).toBe(false);
+    loaded.x = WOODS_EXIT.x + WOODS_EXIT.w; loaded.y = WOODS_ENTRY.y;
+    expect(finishWoodsEscort(loaded)).toBe(true);
+    expect(finishWoodsSearch(loaded)).toBe(false);
+    loaded.map = 'torre';
+    expect(finishWoodsSearch(loaded)).toBe(true);
+    expect(finishWoodsSearch(loaded)).toBe(false);
+    expect(loaded).toMatchObject({ xp: c.xp + 90, ryo: c.ryo + 80, reputation: c.reputation + 3,
+      inventory: { [TRACKING_SCROLL.id]: 1 }, actions: c.actions });
+    expect(woodsSearch(decode(JSON.stringify(loaded)))).toBe('concluida');
+  });
+  it('mantém as pistas e os personagens no piso da Floresta de Konoha', () => {
+    for (const { x, y } of [...SEARCH_CLUES, SEARCH_IORI, SEARCH_THREAT]) {
+      expect(onWoodsFloor(x, y)).toBe(true);
+    }
   });
 });

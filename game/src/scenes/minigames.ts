@@ -265,9 +265,10 @@ export class ObservationGame implements Minigame {
   private elapsed = 0;
   private earned = 0;
 
-  constructor(private illusion: boolean, private rand: () => number, private previewSeconds = 1.2) {
-    this.title = illusion ? 'Reconhecer ilusões' : 'Leitura tática';
-    this.help = illusion ? 'Memorize o selo verdadeiro, marcado com dois anéis. Depois aponte a posição.' :
+  constructor(private illusion: boolean, private rand: () => number, private previewSeconds = 1.2, private mode?: 'rastro') {
+    this.title = mode === 'rastro' ? 'Leitura de rastros' : illusion ? 'Reconhecer ilusões' : 'Leitura tática';
+    this.help = mode === 'rastro' ? 'Memorize a trilha com duas pegadas viradas para o mesmo lado.' :
+      illusion ? 'Memorize o selo verdadeiro, marcado com dois anéis. Depois aponte a posição.' :
       'Memorize a passagem livre entre os bloqueios. Depois aponte a posição.';
     this.next();
   }
@@ -307,7 +308,16 @@ export class ObservationGame implements Minigame {
       panel(g, tx, ty, 35, 27);
       if (!visible) continue;
       const correct = i === this.target;
-      if (this.illusion) {
+      if (this.mode === 'rastro') {
+        px(g, tx + 3, ty + 4, 29, 19, '#b69e6e');
+        for (const [dx, dy, forward] of [[9, 15, true], [21, 9, correct]] as const) {
+          const y = ty + dy;
+          const x = tx + dx;
+          px(g, x, y, 4, 3, '#63523c');
+          px(g, forward ? x + 3 : x - 1, y - 1, 2, 2, '#63523c');
+          px(g, forward ? x - 1 : x + 4, y + 1, 1, 2, '#847153');
+        }
+      } else if (this.illusion) {
         ovalpx(g, tx + 17, ty + 14, 10, 8, correct ? '#7ab3af' : '#8f789a');
         if (correct) ovalpx(g, tx + 17, ty + 14, 6, 4, '#e3dcae');
         px(g, tx + 15, ty + 12, 4, 4, '#51465f');
