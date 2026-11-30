@@ -155,6 +155,8 @@ function lastPlayedSlot() {
 }
 
 // Menu principal navegável por teclado, mouse e toque.
+const titleFooter = $('title-footer');
+titleFooter.prepend(`v${GAME_VERSION} · `);
 let menuIndex = 0;
 function menuButtons(box: HTMLElement) { return [...box.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')]; }
 function setCurrent(box: HTMLElement, i: number) {
