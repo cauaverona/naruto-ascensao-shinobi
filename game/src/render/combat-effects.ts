@@ -1,8 +1,11 @@
 import { px } from './gfx';
 
-export type EffectKind = 'impact' | 'smoke' | 'log' | 'chakra' | 'guard' | 'fizzle' | 'slash' | 'fire' | 'ice' | 'frost'
-  | 'sand' | 'sand-guard' | 'water-shark' | 'heavy-slash' | 'serpent' | 'rasengan' | 'scalpel' | 'illusion' | 'stone' | 'web' | 'twin' | 'recovery';
-export const PROJECTILE_EFFECTS: ReadonlySet<EffectKind> = new Set(['fire', 'ice', 'sand', 'water-shark', 'serpent', 'rasengan', 'stone', 'web', 'twin']);
+export type EffectKind = 'impact' | 'smoke' | 'log' | 'chakra' | 'guard' | 'fizzle' | 'slash' | 'fire' | 'ice' | 'ice-guard' | 'frost'
+  | 'sand' | 'sand-guard' | 'water-shark' | 'heavy-slash' | 'serpent' | 'rasengan' | 'scalpel' | 'illusion' | 'stone' | 'web' | 'twin' | 'recovery'
+  | 'shadow' | 'expansion' | 'seal' | 'swarm' | 'hound' | 'bone' | 'hydration' | 'returning-shuriken' | 'sharingan' | 'watchfire';
+export const PROJECTILE_EFFECTS: ReadonlySet<EffectKind> = new Set([
+  'fire', 'ice', 'sand', 'water-shark', 'serpent', 'rasengan', 'stone', 'web', 'twin', 'swarm', 'hound', 'returning-shuriken', 'watchfire',
+]);
 export interface CombatEffect {
   kind: EffectKind;
   side: number;
@@ -24,7 +27,91 @@ export function drawCombatEffect(g: CanvasRenderingContext2D, effect: CombatEffe
 
   g.save();
   g.globalAlpha = (reduced ? 0.65 : 1) * Math.min(1, (1 - t) * 2.4);
-  if (kind === 'recovery') {
+  if (kind === 'watchfire') {
+    for (let i = 0; i < 3; i++) {
+      const dx = 6 - i * 9;
+      const dy = -12 - i * 3 - Math.sin((t + i * 0.18) * Math.PI) * (reduced ? 3 : 8);
+      span(dx - 5, dy + 4, 13, 4, '#934536');
+      span(dx - 2, dy + 1, 9, 4, '#e17e46');
+      span(dx + 1, dy - 1, 5, 5, '#f5ba63');
+      span(dx + 3, dy + 1, 3, 2, '#ffe9ac');
+      span(dx - 8 - ramp * 5, dy - 4, 2, 2, '#f29055');
+    }
+  } else if (kind === 'sharingan') {
+    const width = (reduced ? 8 : 5 + ramp * 9);
+    for (let i = 0; i < 14; i++) {
+      const angle = i * Math.PI / 7;
+      pixel(Math.cos(angle) * width, -35 + Math.sin(angle) * 5, 2, 2, i % 2 ? '#9a303c' : '#f28975');
+    }
+    pixel(-2, -36, 5, 3, '#e16963');
+    pixel(0, -36, 2, 2, '#fff1ca');
+  } else if (kind === 'bone') {
+    const length = 13 + Math.round(Math.sin(t * Math.PI) * (reduced ? 7 : 17));
+    span(5, -26, length, 5, '#ad9c86');
+    span(6, -27, length - 3, 3, '#ece0ca');
+    span(length + 4, -26, 5, 3, '#f8f0d8');
+    span(length + 8, -26, 2, 1, '#fff6e2');
+  } else if (kind === 'hydration') {
+    const width = 6 + ramp * (reduced ? 4 : 9);
+    for (let i = 0; i < 18; i++) {
+      const angle = i * 2.399;
+      const dx = Math.cos(angle) * width;
+      const dy = -18 + Math.sin(angle) * ramp * 20;
+      pixel(dx, dy, 3, 2, i % 2 ? '#548da7' : '#b7edf0');
+    }
+  } else if (kind === 'returning-shuriken') {
+    const dy = -26 - Math.sin(t * Math.PI) * (reduced ? 4 : 17);
+    const angle = (reduced ? 0 : t * 11) * Math.PI;
+    for (let i = 0; i < 4; i++) {
+      for (let step = 1; step <= 5; step++) {
+        const a = angle + i * Math.PI / 2;
+        pixel(Math.cos(a) * step, dy + Math.sin(a) * step, 2, 2, step === 5 ? '#e8dbcc' : '#66677b');
+      }
+    }
+    pixel(-2, dy - 1, 4, 3, '#34333f');
+  } else if (kind === 'swarm') {
+    for (let i = 0; i < 18; i++) {
+      const angle = i * 2.399 + (reduced ? 0 : t * 5);
+      const dx = Math.cos(angle) * (9 + (i % 4) * 4);
+      const dy = -21 + Math.sin(angle) * (6 + i % 5);
+      pixel(dx, dy, 3, 2, '#322c42');
+      pixel(dx + 1, dy - 1, 1, 1, '#b7a5c5');
+    }
+  } else if (kind === 'hound') {
+    const stride = reduced ? 0 : Math.round(Math.sin(t * Math.PI * 6) * 3);
+    span(-13, -9, 19, 8, '#4b3328');
+    span(-11, -8, 16, 5, '#b78c62');
+    span(3, -13, 9, 8, '#74583f');
+    span(9, -9, 6, 4, '#ddbd8c');
+    span(4, -16, 3, 6, '#382921');
+    span(9, -15, 3, 5, '#513a2d');
+    span(11, -10, 2, 2, '#231c1b');
+    span(-15, -11, 5, 3, '#74583f');
+    span(-10 + stride, -3, 3, 3, '#534033');
+    span(3 - stride, -4, 4, 4, '#6b4d39');
+  } else if (kind === 'shadow') {
+    for (let i = 0; i < 12; i++) {
+      const reach = i * (reduced ? 2 : 1 + ramp * 4);
+      const sway = Math.round(Math.sin(i * 0.71) * 4);
+      span(reach, -2 + sway, 6, 5, '#252033');
+      span(reach + 1, sway - 2, 4, 1, '#74658c');
+    }
+  } else if (kind === 'expansion') {
+    const reach = 11 + Math.sin(t * Math.PI) * (reduced ? 9 : 21);
+    span(3, -28, reach, 10, '#9b633e');
+    span(5, -27, reach - 2, 5, '#edaa6e');
+    span(reach + 3, -32, 11, 16, '#754530');
+    span(reach + 5, -31, 8, 12, '#f2c387');
+    for (const dy of [-29, -25, -21]) span(reach + 8, dy, 4, 1, '#ba794a');
+  } else if (kind === 'seal') {
+    const radius = 9 + ramp * (reduced ? 3 : 9);
+    for (let i = 0; i < 16; i++) {
+      const angle = i * Math.PI / 8;
+      pixel(Math.cos(angle) * radius, -21 + Math.sin(angle) * radius, 3, 2, i % 2 ? '#954a5f' : '#f0b38d');
+    }
+    pixel(-1,-27,3,13,'#ffe2ad');
+    pixel(-6,-22,13,3,'#ffe2ad');
+  } else if (kind === 'recovery') {
     const radius = 10 + ramp * (reduced ? 3 : 8);
     for (let i = 0; i < 16; i++) {
       const angle = i * Math.PI / 8;
@@ -44,6 +131,15 @@ export function drawCombatEffect(g: CanvasRenderingContext2D, effect: CombatEffe
     pixel(3, -12 - lift, 6, 9, '#dab37e');
     pixel(4, -10 - lift, 3, 5, '#906244');
     pixel(-5, -10 - lift, 8, 1, '#e1a770');
+  } else if (kind === 'ice-guard') {
+    for (let i = 0; i < 5; i++) {
+      const dx = 10 + Math.abs(i - 2) * 2;
+      const height = (reduced ? 32 : 14 + ramp * 20) - Math.abs(i - 2) * 3;
+      const dy = -4 - i * 2 - height;
+      span(dx + i * 3, dy, 7, height, '#407da7');
+      span(dx + i * 3, dy - 2, 5, height - 1, '#81c5e3');
+      span(dx + i * 3 + 1, dy - 3, 2, height - 4, '#d6f2f7');
+    }
   } else if (kind === 'ice' || kind === 'frost') {
     const travel = kind === 'ice';
     for (let i = 0; i < (travel ? 5 : 9); i++) {

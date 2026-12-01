@@ -4,8 +4,15 @@ import { chooseAction, duelIntent } from '../src/combat/ai';
 import { CHARACTERS } from '../src/data/characters';
 import { STORY_OPPONENTS } from '../src/data/classic';
 import { baseStats } from '../src/data/stats';
-import { ENCOUNTER_JUTSUS, HYOTON, MEDICAL_PALM, SAND_SURGE, WATER_SHARK } from '../src/data/jutsus';
+import {
+  ENCOUNTER_JUTSUS, GUARD_BREAK, HYOTON, HYOTON_GUARD, MEDICAL_PALM, SAND_SURGE, SHARINGAN_FOCUS, SHARINGAN_READING, WATER_SHARK,
+} from '../src/data/jutsus';
+import {
+  ABURAME_SWARM, AKIMICHI_EXPANSION, CHINOIKE_GAZE, FUMA_RETURN, HOZUKI_WATER, INUZUKA_DASH, KAGUYA_SPUR,
+  KURAMA_VEIL, NARA_SHADOW, SARUTOBI_EMBERS, SENJU_BREATH, UZUMAKI_SEAL, YAMANAKA_PULSE,
+} from '../src/data/clan-techniques';
 import { Rng } from '../src/core/rng';
+import { UCHIHA_WATCHFIRE } from '../src/data/uchiha-legacy';
 
 function duel(seed = 1): Battle {
   const a = makeFighter({ id: 'p', name: 'Jogador', role: 'player', stats: baseStats(4), jutsus: { bunshin: 100, kawarimi: 100, henge: 100 } }, 0);
@@ -15,6 +22,314 @@ function duel(seed = 1): Battle {
 }
 
 describe('combate', () => {
+  function clanDuel(id: string, distance: Battle['distance']) {
+    const battle = duel(5);
+    battle.distance = distance;
+    const [player, rival] = battle.fighters;
+    player.jutsus[id] = 100;
+    player.stats['Controle de chakra'] = 15;
+    player.stats.Velocidade = 12;
+    rival.stats.Velocidade = 3;
+    return { battle, player, rival, move: { type: 'jutsu', id } as const };
+  }
+
+  it('a Chama de Vigília consome chakra e dissipa uma cópia em média distância antes de atacar', () => {
+    const { battle, player, rival, move } = clanDuel(UCHIHA_WATCHFIRE, 2);
+    const chakra = player.chakra;
+    rival.status.clones = 1;
+    const defend = { type: 'defend' } as const;
+    resolveRound(battle, [move, defend]);
+    expect(rival.status.clones).toBe(1);
+    expect(player.chakra).toBe(chakra);
+    battle.distance = 1;
+    battle.rng = 5;
+    const events = resolveRound(battle, [move, defend]);
+    expect(events).toContainEqual({ t: 'technique', who: 0, jutsu: UCHIHA_WATCHFIRE });
+    expect(events).toContainEqual({ t: 'clone-pop', who: 1 });
+    expect(rival.status.clones).toBe(0);
+    expect(player.chakra).toBe(chakra - 9);
+  });
+
+  it('confirma a abertura do primeiro tomoe só quando o golpe acerta o rival', () => {
+    const { battle, player, move } = clanDuel(SHARINGAN_READING, 1);
+    resolveRound(battle, [move, { type: 'defend' }]);
+    expect(player.readingLanded).toBe(true);
+    const substituted = clanDuel(SHARINGAN_READING, 1);
+    substituted.rival.status.substitution = true;
+    resolveRound(substituted.battle, [substituted.move, { type: 'defend' }]);
+    expect(substituted.player.readingLanded).toBe(false);
+  });
+
+  it('mantém a visão ativa por duas rodadas seguintes e registra ataques observados', () => {
+    const { battle, player, move } = clanDuel(SHARINGAN_FOCUS, 1);
+    const { chakra } = player;
+    player.sharinganTier = 2;
+    expect(resolveRound(battle, [move, { type: 'kunai' }])).toContainEqual({ t: 'technique', who: 0, jutsu: move.id });
+    expect(player.chakra).toBe(chakra - 7);
+    expect(player.status.sharingan?.tomoe).toBe(2);
+    expect(player.sawAttack).toBe(true);
+    expect(available(battle, 0).find(item => item.action.type === 'jutsu' && item.action.id === move.id)?.why).toBe('Já está ativo');
+    resolveRound(battle, [{ type: 'defend' }, { type: 'defend' }]);
+    expect(player.status.sharingan).toBeDefined();
+    resolveRound(battle, [{ type: 'defend' }, { type: 'defend' }]);
+    expect(player.status.sharingan).toBeUndefined();
+  });
+
+  it('o terceiro tomoe registra selos públicos permitidos enquanto a visão está ativa', () => {
+    const { battle, player, rival, move } = clanDuel(SHARINGAN_FOCUS, 1);
+    player.sharinganTier = 3;
+    rival.stats['Controle de chakra'] = 15;
+    Object.assign(rival.jutsus, { gokakyu: 100, kawarimi: 100 });
+    const events = resolveRound(battle, [move, { type: 'jutsu', id: 'gokakyu' }]);
+    expect(events).toContainEqual({ t: 'observe-jutsu', who: 0, id: 'gokakyu' });
+    expect(player.observedTechniques).toEqual(['gokakyu']);
+    resolveRound(battle, [{ type: 'defend' }, { type: 'jutsu', id: 'kawarimi' }]);
+    expect(rival.status.substitution).toBe(true);
+    expect(player.observedTechniques).toEqual(['gokakyu']);
+  });
+
+  it('o terceiro tomoe resiste à interferência do genjutsu sem zerar o dano', () => {
+    const { battle, player, rival, move } = clanDuel(SHARINGAN_FOCUS, 1);
+    player.sharinganTier = 3;
+    player.stats.Velocidade = 20;
+    rival.stats.Velocidade = 15;
+    rival.stats.Percepção = 12;
+    rival.stats['Controle de chakra'] = 15;
+    rival.jutsus[KURAMA_VEIL] = 100;
+    const second = structuredClone(battle);
+    second.fighters[0].sharinganTier = 2;
+    const actions = [move, { type: 'jutsu', id: KURAMA_VEIL }] as const;
+    expect(resolveRound(battle, [...actions])).toContainEqual({ t: 'resist-illusion', who: 0 });
+    expect(player.hp).toBeLessThan(player.hpMax);
+    expect(player.status.blurredUntil).toBeUndefined();
+    expect(resolveRound(second, [...actions])).toContainEqual({ t: 'blur', who: 0 });
+  });
+
+  it('a sombra Nara prende o rival que tenta recuar e solta depois da rodada seguinte', () => {
+    const { battle, player, rival, move } = clanDuel(NARA_SHADOW, 1);
+    const chakra = player.chakra;
+    expect(resolveRound(battle, [move, { type: 'retreat' }])).toContainEqual({ t: 'root', who: 1 });
+    expect(battle.distance).toBe(1);
+    expect(player.chakra).toBe(chakra - 7);
+    expect(available(battle, 1).find(item => item.action.type === 'advance')?.ok).toBe(false);
+    expect(rival.status.rootedUntil).toBe(2);
+    const ai = chooseAction(battle, 1, new Rng(1));
+    expect(['advance', 'retreat', 'taijutsu']).not.toContain(ai.type);
+    resolveRound(battle, [{ type: 'defend' }, { type: 'defend' }]);
+    expect(rival.status.rootedUntil).toBeUndefined();
+  });
+
+  it('a expansão Akimichi gasta os dois recursos e empurra um alvo sem guarda', () => {
+    const { battle, player, move } = clanDuel(AKIMICHI_EXPANSION, 0);
+    const { stamina, chakra } = player;
+    expect(resolveRound(battle, [move, { type: 'focus' }])).toContainEqual({ t: 'move', who: 1, distance: 1 });
+    expect(battle.distance).toBe(1);
+    expect(player.stamina).toBe(stamina - 7);
+    expect(player.chakra).toBe(chakra - 4);
+    const guarded = clanDuel(AKIMICHI_EXPANSION, 0);
+    resolveRound(guarded.battle, [guarded.move, { type: 'defend' }]);
+    expect(guarded.battle.distance).toBe(0);
+  });
+
+  it('o pulso Yamanaka interrompe técnicas de chakra e expõe o usuário até o fim da rodada seguinte', () => {
+    const { battle, player, rival, move } = clanDuel(YAMANAKA_PULSE, 0);
+    rival.jutsus.bunshin = 100;
+    const chakra = rival.chakra;
+    const events = resolveRound(battle, [move, { type: 'jutsu', id: 'bunshin' }]);
+    expect(events).toContainEqual({ t: 'silence', who: 1 });
+    expect(events).toContainEqual({ t: 'exposed', who: 0 });
+    expect(rival.chakra).toBe(chakra);
+    expect(rival.status.clones).toBe(0);
+    const unexposed = structuredClone(battle);
+    delete unexposed.fighters[0].status.exposedUntil;
+    const actions = [{ type: 'defend' }, { type: 'taijutsu' }] as const;
+    resolveRound(battle, [...actions]);
+    resolveRound(unexposed, [...actions]);
+    expect(player.hp).toBeLessThan(unexposed.fighters[0].hp);
+    expect(player.status.exposedUntil).toBeUndefined();
+    expect(rival.status.silencedUntil).toBeUndefined();
+  });
+
+  it('o selo Uzumaki desfaz truques visíveis sem revelar a substituição preparada', () => {
+    const { battle, player, rival, move } = clanDuel(UZUMAKI_SEAL, 2);
+    const option = () => available(battle, 0).find(item => item.action.type === 'jutsu' && item.action.id === move.id);
+    rival.status.substitution = true;
+    expect(option()?.ok).toBe(false);
+    rival.status.clones = 3;
+    rival.status.disguised = true;
+    expect(option()?.ok).toBe(true);
+    const chakra = player.chakra;
+    expect(resolveRound(battle, [move, { type: 'defend' }])).toContainEqual({ t: 'dispel', who: 1 });
+    expect(player.chakra).toBe(chakra - 6);
+    expect(rival.status).toMatchObject({ clones: 0, disguised: false, substitution: true });
+    expect(option()?.ok).toBe(false);
+  });
+  it('a colônia Aburame consome enxame, transfere chakra e pode ser reagrupada mesmo com chakra cheio', () => {
+    const { battle, player, rival, move } = clanDuel(ABURAME_SWARM, 1);
+    player.insects = 1;
+    const chakra = player.chakra;
+    const rivalChakra = rival.chakra;
+    resolveRound(battle, [move, { type: 'kunai' }]);
+    expect(player.chakra).toBe(chakra - 1);
+    expect(rival.chakra).toBe(rivalChakra - 5);
+    expect(player.insects).toBe(0);
+    expect(available(battle, 0).find(item => item.action.type === 'jutsu' && item.action.id === move.id)?.why).toBe('Reagrupe o enxame');
+    player.chakra = player.chakraMax;
+    expect(available(battle, 0).find(item => item.action.type === 'focus')?.ok).toBe(true);
+    expect(resolveRound(battle, [{ type: 'focus' }, { type: 'defend' }])).toContainEqual({ t: 'swarm-regroup', who: 0 });
+    expect(player.insects).toBe(1);
+  });
+
+  it('a dupla Inuzuka fecha a distância e causa mais dano com vínculo maior', () => {
+    const { battle, player, rival, move } = clanDuel(INUZUKA_DASH, 1);
+    const option = () => available(battle, 0).find(item => item.action.type === 'jutsu' && item.action.id === move.id);
+    expect(option()?.why).toBe('Companheiro indisponível');
+    player.companion = { name: 'Sumi', bond: 20 };
+    const practiced = structuredClone(battle);
+    practiced.fighters[0].companion!.bond = 100;
+    expect(resolveRound(battle, [move, { type: 'kunai' }])).toContainEqual({ t: 'move', who: 0, distance: 0, dash: true });
+    resolveRound(practiced, [move, { type: 'kunai' }]);
+    expect(practiced.fighters[1].hp).toBeLessThan(rival.hp);
+    expect(battle.distance).toBe(0);
+    expect(option()?.why).toBe('Fora do alcance');
+  });
+
+  it('o Segundo Fôlego Senju recupera RES uma vez e só quando necessário', () => {
+    const { battle, player, move } = clanDuel(SENJU_BREATH, 2);
+    const option = () => available(battle, 0).find(item => item.action.type === 'jutsu' && item.action.id === move.id);
+    expect(option()?.why).toBe('Fôlego cheio');
+    player.stamina = 8;
+    expect(resolveRound(battle, [move, { type: 'defend' }])).toContainEqual({ t: 'stamina-recovery', who: 0, amount: 12 });
+    expect(player.stamina).toBe(21);
+    expect(option()?.why).toBe('Já usada neste duelo');
+  });
+
+  it('a brasa Sarutobi reduz a reserva física do rival', () => {
+    const { battle, rival, move } = clanDuel(SARUTOBI_EMBERS, 1);
+    const stamina = rival.stamina;
+    expect(resolveRound(battle, [move, { type: 'focus' }])).toContainEqual({ t: 'text', text: 'Sasuke perdeu 6 RES com a brasa.' });
+    expect(rival.stamina).toBe(stamina - 3);
+  });
+
+  it('a espora Kaguya cobra PV e fôlego sem permitir que o custo derrube o usuário', () => {
+    const { battle, player, move } = clanDuel(KAGUYA_SPUR, 0);
+    const option = () => available(battle, 0).find(item => item.action.type === 'jutsu' && item.action.id === move.id);
+    player.hp = 4;
+    expect(option()?.why).toBe('PV insuficientes');
+    resolveRound(battle, [move, { type: 'defend' }]);
+    expect(player.hp).toBe(4);
+    player.hp = 5;
+    const before = player.stamina;
+    resolveRound(battle, [move, { type: 'focus' }]);
+    expect(player.hp).toBe(1);
+    expect(player.stamina).toBe(before - 4);
+  });
+
+  it('a hidratação Hōzuki fica ativa após um ninjutsu e amortece só o primeiro golpe físico', () => {
+    const { battle, player, rival, move } = clanDuel(HOZUKI_WATER, 1);
+    rival.jutsus.gokakyu = 100;
+    rival.stats['Controle de chakra'] = 15;
+    const cast = resolveRound(battle, [move, { type: 'jutsu', id: 'gokakyu' }]);
+    expect(cast).not.toContainEqual({ t: 'liquid-impact', who: 0 });
+    expect(player.status.liquefiedUntil).toBe(2);
+    rival.stats.Velocidade = 15;
+    rival.stats.Percepção = 15;
+    battle.rng = 5;
+    const dry = structuredClone(battle);
+    delete dry.fighters[0].status.liquefiedUntil;
+    const actions = [{ type: 'defend' }, { type: 'kunai' }] as const;
+    resolveRound(dry, [...actions]);
+    expect(resolveRound(battle, [...actions])).toContainEqual({ t: 'liquid-impact', who: 0 });
+    expect(player.hp).toBeGreaterThan(dry.fighters[0].hp);
+    expect(player.status.liquefiedUntil).toBeUndefined();
+  });
+
+  it('o véu Kurama deixa a próxima tentativa de acerto sob efeito de genjutsu', () => {
+    const { battle, rival, move } = clanDuel(KURAMA_VEIL, 1);
+    expect(resolveRound(battle, [move, { type: 'focus' }])).toContainEqual({ t: 'blur', who: 1 });
+    expect(rival.status.blurredUntil).toBe(2);
+    resolveRound(battle, [{ type: 'defend' }, { type: 'kunai' }]);
+    expect(rival.status.blurredUntil).toBeUndefined();
+  });
+
+  it('o olhar Chinoike só abre quando o rival chega ao limite de PV', () => {
+    const { battle, rival, move } = clanDuel(CHINOIKE_GAZE, 1);
+    const option = () => available(battle, 0).find(item => item.action.type === 'jutsu' && item.action.id === move.id);
+    rival.hp = Math.floor(rival.hpMax * 0.55) + 1;
+    expect(option()?.why).toBe('O rival ainda tem PV demais');
+    rival.hp -= 1;
+    expect(option()?.ok).toBe(true);
+    expect(resolveRound(battle, [move, { type: 'focus' }])).toContainEqual({ t: 'disrupt', who: 1 });
+  });
+
+  it('a shuriken Fūma requer munição e só retorna depois de acertar um alvo aberto', () => {
+    const { battle, player, move } = clanDuel(FUMA_RETURN, 2);
+    player.items.shuriken = 0;
+    const option = () => available(battle, 0).find(item => item.action.type === 'jutsu' && item.action.id === move.id);
+    expect(option()?.why).toBe('Sem shuriken');
+    player.items.shuriken = 1;
+    const guarded = structuredClone(battle);
+    expect(resolveRound(battle, [move, { type: 'focus' }])).toContainEqual({ t: 'text', text: 'A shuriken voltou para Jogador.' });
+    expect(player.items.shuriken).toBe(1);
+    resolveRound(guarded, [move, { type: 'defend' }]);
+    expect(guarded.fighters[0].items.shuriken).toBe(0);
+  });
+  it('faz a barreira Yuki absorver um golpe uma vez, sem renovar a barreira ativa', () => {
+    const battle = duel(5);
+    const [me, rival] = battle.fighters;
+    rival.stats.Velocidade = 12;
+    rival.stats.Taijutsu = 10;
+    me.jutsus[HYOTON_GUARD] = 60;
+    const move = { type: 'jutsu', id: HYOTON_GUARD } as const;
+    const defend = { type: 'defend' } as const;
+    const strike = { type: 'taijutsu' } as const;
+    const { chakra, hp } = me;
+    expect(resolveRound(battle, [move, defend])).toContainEqual({ t: 'technique', who: 0, jutsu: HYOTON_GUARD });
+    expect(me.chakra).toBe(chakra - 8);
+    expect(me.status.iceGuard?.capacity).toBe(13);
+    expect(available(battle, 0).find(option => option.action.type === 'jutsu' && option.action.id === HYOTON_GUARD))
+      .toMatchObject({ ok: false, why: 'Já está ativo' });
+
+    const expiring = structuredClone(battle);
+    resolveRound(expiring, [defend, defend]);
+    expect(expiring.fighters[0].status.iceGuard).toBeUndefined();
+
+    const exposed = structuredClone(battle);
+    delete exposed.fighters[0].status.iceGuard;
+    resolveRound(exposed, [defend, strike]);
+    expect(resolveRound(battle, [defend, strike])).toContainEqual({
+      t: 'ice-block', who: 0, amount: Math.min(13, hp - exposed.fighters[0].hp),
+    });
+    expect(me.hp).toBe(Math.min(hp, exposed.fighters[0].hp + 13));
+    expect(me.status.iceGuard).toBeUndefined();
+  });
+
+  it('cobra fôlego pela técnica de Guy, respeita alcance e preserva 80% do dano sob guarda', () => {
+    const battle = duel(5);
+    const [me, rival] = battle.fighters;
+    me.jutsus[GUARD_BREAK] = 40;
+    me.stats.Taijutsu = 5;
+    me.stats.Velocidade = 12;
+    me.stats.Percepção = 8;
+    me.chakra = 0;
+    const move = { type: 'jutsu', id: GUARD_BREAK } as const;
+    const option = () => available(battle, 0).find(({ action }) => action.type === 'jutsu' && action.id === GUARD_BREAK);
+    battle.distance = 1;
+    expect(option()).toMatchObject({ ok: false, why: 'Fora do alcance' });
+    battle.distance = 0;
+    me.stamina = 6;
+    expect(option()).toMatchObject({ ok: false, why: 'Fôlego insuficiente' });
+    expect(resolveRound(battle, [move, { type: 'defend' }]).some(event => event.t === 'technique')).toBe(false);
+    expect(me.stamina).toBe(7);
+    expect(option()?.ok).toBe(true);
+    const events = resolveRound(battle, [move, { type: 'defend' }]);
+    expect(events).toContainEqual({ t: 'technique', who: 0, jutsu: GUARD_BREAK });
+    expect(events).not.toContainEqual({ t: 'seals', who: 0 });
+    expect(rival.hpMax - rival.hp).toBe(Math.round((9 + 5 + 2) * 0.8));
+    expect(me.stamina).toBe(1);
+    expect(me.chakra).toBe(0);
+  });
+
   it('cura o próprio usuário em qualquer zona, conserva a iniciativa e cobra chakra uma vez por duelo', () => {
     const battle = duel();
     const [me, opponent] = battle.fighters;

@@ -1,12 +1,14 @@
-import { SEARCH_CLUES, SEARCH_IORI, SEARCH_THREAT, TRACKING_SCROLL, WOODS_SEARCH_TITLE, type SearchClue } from '../data/woods-search';
+import { SEARCH_BYPASS, SEARCH_CLUES, SEARCH_IORI, SEARCH_THREAT, TRACKING_SCROLL, WOODS_SEARCH_TITLE, type SearchClue } from '../data/woods-search';
 import { WOODS_EXIT } from '../data/konoha-forest';
 import type { Spot } from '../render/maps/types';
 import { addLog, type Campaign } from '../state/campaign';
 import { geninStage } from './genin';
+import { BYAKUGAN_SCAN_COST, knowsByakuganScan } from './heritage';
 import { woodsPatrolClosed } from './konoha-forest';
 
 const KEY = 'bosque-iori';
 const OUTCOME = 'bosque-iori-abordagem';
+const SCOUTED = 'bosque-iori-visao';
 const STAGES = ['pistas', 'localizado', 'escolta', 'relato', 'concluida'] as const;
 export const WOODS_SEARCH_REWARD = { xp: 90, ryo: 80, reputation: 3 };
 export const DIVERSION_PASS = 0.5;
@@ -25,7 +27,7 @@ export function woodsSearchSpots(c: Campaign): Spot[] {
   if (woodsPatrolClosed(c)) return [];
   switch (woodsSearch(c)) {
     case 'pistas': return pendingSearchClues(c);
-    case 'abordagem': return [SEARCH_THREAT];
+    case 'abordagem': return knowsByakuganScan(c) && c.flags[SCOUTED] === true ? [SEARCH_THREAT, SEARCH_BYPASS] : [SEARCH_THREAT];
     case 'localizado': return [SEARCH_IORI];
     default: return [];
   }
@@ -50,12 +52,24 @@ export function recordSearchClue(c: Campaign, id: SearchClue) {
   return true;
 }
 
-type Approach = { kind: 'enfrentou'; won: boolean } | { kind: 'despistou'; score: number };
+type Approach = { kind: 'enfrentou'; won: boolean } | { kind: 'despistou'; score: number } | { kind: 'contornou' };
+
+export function scoutWoodsThreat(c: Campaign) {
+  if (c.map !== 'bosque' || woodsPatrolClosed(c) || woodsSearch(c) !== 'abordagem' || !knowsByakuganScan(c)
+    || c.flags[SCOUTED] === true || c.chakra < BYAKUGAN_SCAN_COST
+    || Math.hypot(c.x - SEARCH_THREAT.x, c.y - SEARCH_THREAT.y) >= SEARCH_THREAT.r) return false;
+  c.chakra -= BYAKUGAN_SCAN_COST;
+  c.flags[SCOUTED] = true;
+  addLog(c, 'O Byakugan revelou onde a vigia de Sabi perde a trilha atrás das pedras.');
+  return true;
+}
 
 export function passWoodsThreat(c: Campaign, approach: Approach) {
   if (c.map !== 'bosque' || woodsPatrolClosed(c) || woodsSearch(c) !== 'abordagem') return false;
-  const success = approach.kind === 'enfrentou' ? approach.won
-    : Number.isFinite(approach.score) && approach.score >= DIVERSION_PASS && approach.score <= 1;
+  const success = approach.kind === 'enfrentou' ? approach.won : approach.kind === 'despistou'
+    ? Number.isFinite(approach.score) && approach.score >= DIVERSION_PASS && approach.score <= 1
+    : knowsByakuganScan(c) && c.flags[SCOUTED] === true
+      && Math.hypot(c.x - SEARCH_BYPASS.x, c.y - SEARCH_BYPASS.y) < SEARCH_BYPASS.r;
   if (!success) return false;
   c.flags[OUTCOME] = approach.kind;
   c.flags[KEY] = 'localizado';
@@ -84,9 +98,9 @@ export function finishWoodsSearch(c: Campaign) {
   c.ryo += WOODS_SEARCH_REWARD.ryo;
   c.reputation += WOODS_SEARCH_REWARD.reputation;
   c.inventory[TRACKING_SCROLL.id] = 1;
-  addLog(c, c.flags[OUTCOME] === 'despistou'
-    ? 'Iori voltou. O relatório registrou que a busca evitou um confronto na trilha.'
-    : 'Iori voltou. O relatório registrou que a trilha foi liberada após o confronto.');
+  addLog(c, c.flags[OUTCOME] === 'enfrentou'
+    ? 'Iori voltou. O relatório registrou que a trilha foi liberada após o confronto.'
+    : 'Iori voltou. O relatório registrou que a busca evitou um confronto na trilha.');
   return true;
 }
 
@@ -97,7 +111,8 @@ export function woodsSearchLabel(c: Campaign) {
   if (woodsPatrolClosed(c)) return 'Aguarde a patrulha reabrir a Floresta de Konoha';
   switch (stage) {
     case 'pistas': return `Floresta de Konoha · ${SEARCH_CLUES.length - pendingSearchClues(c).length}/${SEARCH_CLUES.length} pistas`;
-    case 'abordagem': return 'Siga as pistas até a trilha da ponte sul';
+    case 'abordagem': return knowsByakuganScan(c) && c.flags[SCOUTED] === true
+      ? 'Ponte sul · Procure a faixa baixa a leste da vigia' : 'Siga as pistas até a trilha da ponte sul';
     case 'localizado': return 'Procure Iori na subida a leste da ponte sul';
     case 'escolta': return 'Leve Iori para o Campo de Treino pela saída oeste';
     case 'relato': return 'Apresente o relatório a Aki, na Torre do Hokage';

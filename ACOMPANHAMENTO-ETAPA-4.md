@@ -1,7 +1,7 @@
 # Acompanhamento permanente da Etapa 4
 
 **Escopo:** concluir Naruto Clássico sobre a campanha existente. A Etapa 5 permanece fora do planejamento de execução.
-**Base auditada:** v0.5.13. **Versão local verificada:** v0.5.44.
+**Base auditada:** v0.5.13. **Versão local verificada:** v0.5.51.
 **Referências:** [Projeto Mestre 2.0](Projeto_Mestre.md), *Expansão e consolidação da Etapa 4* (4.1–4.15) e *Sistemas fundamentais, liberdade narrativa e conclusão de Naruto Clássico* (4.16–4.37), enviados como planejamento oficial.
 
 ## Como ler e atualizar
@@ -52,7 +52,7 @@ Depende de A. Começar reutilizando uma missão já completa. Migrar outras apen
 
 | Subetapa | Estado e evidência | Critério para concluir |
 | --- | --- | --- |
-| 4.5 Missões modulares | **Parcial.** As quatro missões D compartilham oferta, objetivos, pausa, retomada e recompensa. As encomendas do Ichiraku e da ponte rodam em paralelo e respeitam o estado narrativo. A remessa da ponte tem etapas e recompensas condicionadas a uma decisão anterior. | Unificar requisitos, oferta, aceitação, adiamento, etapas, sucesso, falha, invalidação, descoberta e recompensa. Testar uma missão do começo ao fim e salvar entre estados sem duplicar prêmio. |
+| 4.5 Missões modulares | **Parcial.** As quatro missões D compartilham oferta, objetivos, pausa, retomada e recompensa. As encomendas do Ichiraku e da ponte rodam em paralelo. A investigação Uchiha reutiliza o sistema de missões locais com pistas em dois mapas, conferência e decisão persistente. | Unificar descoberta e consequências em mais missões. Testar sobreposição de objetivos, retomada e recompensas em campanhas completas. |
 | 4.26 Patentes e mérito | **Parcial.** XP, poder, reputação e patente são distintos. Graduação e promoção Chūnin têm critérios próprios. Há missões D e uma escolta C. | Integrar regras de acesso a missões e avaliação por mérito. Habilitar atividades por patente e preparar funções clássicas. Testar disponibilidade e promoção sem depender só de nível. |
 | 4.6 Rotina e condições de NPC | **Parcial.** A agenda comum mantém a equipe no destino da expedição, alterna postos e diálogos durante a emergência e informa locais conhecidos em Relações. Treinos com Lee e Guy consultam a mesma presença. | Unificar agenda, presença, conversas e serviços em condições reutilizáveis. Testar NPC em missão, ausência, transição de horário e reaparição válida. |
 | 4.20 Simulação de NPC | **Parcial.** A agenda orienta treino próprio, expedições e apoio. Os NPCs têm atributos e técnicas que evoluem por dia, resultados de duelo e repescagem independente que pode alterar a patente. | Persistir objetivos, saúde, localização, facção e histórico de ações. Dar evolução com treinos, missões, promoções e interações próprias. Testar avanço sem encontro com o protagonista. |
@@ -77,10 +77,10 @@ Depende das condições de A e B. Distritos reaproveitam estruturas de C. Primei
 
 | Subetapa | Estado e evidência | Critério para concluir |
 | --- | --- | --- |
-| 4.16 Clãs e linhagens | **Parcial.** Bônus de origem e treinos de todos os atributos, com provas jogáveis iniciais de Hyōton, Sharingan e Byakugan. Outras origens têm principalmente dados. | Definir talentos, técnicas herdadas e ensinadas, custos, fases, restrições, vínculos e missões. Testar escolhas de clã e sem clã com progressão e estilos competitivos. Explicar origens e informar limitações ao selecionar uma rota incompleta. |
+| 4.16 Clãs e linhagens | **Parcial.** Os 16 clãs e a origem sem clã têm caminhos próprios. Uchiha evolui o Sharingan até três tomoe e tem uma investigação sobre a família que libera treino de Katon. Hyūga usa a visão no mapa, Yuki tem duas técnicas, Inuzuka tem companheiro e Aburame gerencia a colônia. | Ampliar os efeitos em exploração e combate, integrar mais missões e residências de clã e testar os perfis ao longo da campanha. |
 | 4.17 Residências | **Ausente.** Integrantes dos clãs já têm presença e conversas em locais compartilhados. | Integrar distritos e áreas familiares aos mapas existentes, com pessoas, treinamento e acesso condicionado. Testar morador, visitante e reputação. |
-| 4.22 Mentoria | **Parcial.** Senseis ensinam em cenas próprias. A série jogável de Lee desbloqueia o condicionamento com Guy. A Floresta de Konoha tem uma mentoria opcional com duas provas e progresso que pode ser retomado em outra tarde. | Mestres compartilharem especialidades, disponibilidade, requisitos, desafios e especializações. Testar requisitos incompletos, progressão, mudança de mentor e persistência. |
-| 4.23 Jutsus e maestria | **Parcial.** Catálogo, domínio limitado, treinamento e repertório de combate montado automaticamente a partir das técnicas aprendidas. | Catalogar aquisição, alcance, preparo, custos e efeitos. Integrar modos de aprendizagem, maestria, variações, limites e configuração persistente do repertório. Testar efeitos no combate e restrições antes e após equipar. |
+| 4.22 Mentoria | **Parcial.** Senseis ensinam em cenas próprias. Guy ensina a especialização sem clã e Neji ensina visão de campo. As lições de clã usam instrutores do Campo, do Hospital e da Torre, com exercícios, requisitos e recursos. A Floresta de Konoha mantém a mentoria opcional retomável. | Ampliar especialidades, desafios e mentores. Testar mudança de mentor e progressão em campanhas completas. |
+| 4.23 Jutsus e maestria | **Parcial.** Catálogo, domínio, treinamento e repertório montado automaticamente. O domínio de Estilhaços de Gelo libera uma segunda prova Yuki. O posto de técnicas oferece treino físico ou de selos conforme a técnica e cobra fôlego ou chakra. | Ampliar aquisição, preparo, custos e efeitos. Integrar variações, limites e configuração persistente do repertório. Testar restrições e efeitos em combate. |
 | 4.12 Recompensas e progressão | **Parcial.** Há XP, reputação, bônus condicionais, equipamentos e jutsus aprendidos em ações. | Usar 4.5 para recompensas, 4.32 para propriedade e D para desbloqueio de treino. Verificar recompensa coerente com participação, única, utilizável e preservada no save. |
 
 ### E. Equipes e combate estratégico
@@ -90,7 +90,7 @@ Depende dos atores de B e da progressão de D. Preserva os turnos e o esquema de
 | Subetapa | Estado e evidência | Critério para concluir |
 | --- | --- | --- |
 | 4.21 Equipes e senseis | **Parcial.** Sorteio estável, Time Guy, prova dos sinos, diálogos, vínculos e bônus de apoio em missões. | Treinos coletivos, exames em equipe, substituição, evolução dos integrantes e combate com suporte, cura, proteção, foco de alvo e ataques combinados. Testar composições e aliados indisponíveis. |
-| 4.24 Turnos e IA | **Parcial.** Iniciativa, distância, recursos, alcance, estados, defesa, clones, substituição e padrões de IA são jogáveis. | Integrar terreno, elementos, contramedidas de genjutsu, interrupções, combate cooperativo e gestão de recursos. Testar estratégias alternativas, legibilidade e inteligência sem uso de informação oculta. |
+| 4.24 Turnos e IA | **Parcial.** Iniciativa, alcance, recursos, defesa, clones, substituição e padrões de IA são jogáveis. As técnicas de clã adicionam bloqueio de deslocamento e concentração, rompimento de truques visíveis, ajustes de distância, proteção situacional e recursos específicos. A IA usa as ações disponíveis quando afetada pela sombra ou interrupção de chakra. | Integrar terreno, interações elementais, mais contramedidas de genjutsu e combate cooperativo. Testar estratégias em campanhas completas e informação legível. |
 | 4.28 Invocações | **Ausente.** Há encontros e técnicas de personagens, sem contrato ou criatura invocável pelo jogador. | Adquirir e dominar contratos com custos e restrições. Fazer a criatura atuar em combate e persistir o vínculo. Testar limites e combinação com aliados. |
 
 ### F. Transformações e fases de chefe
@@ -103,7 +103,7 @@ Depende de D e E. O sistema de combate deve expor ativações, duração, gatilh
 | 4.8 Chefes multifásicos | **Ausente.** Há IA própria, guarda e aberturas em duelos de Gaara, Sasuke e outros. | Ligar fases reutilizáveis a gatilhos de HP, turno ou evento, com mudança de repertório, avisos e IA. Testar uma única transição por condição e reinício após derrota. |
 | 4.9 Marca da Maldição | **Parcial.** Tem encontro, registro e decisão na história. Falta evolução, ativação com custo e consequências em batalha. | Usar 4.7 e 4.8 para estados distintos, riscos e efeitos visuais próprios. Testar gatilhos, dose, restrições e ritmo do duelo. |
 | 4.29 Bijū no Clássico | **Parcial.** Ataque, guarda e contra-ataque de areia funcionam para Gaara. Faltam manifestações progressivas integradas ao sistema. | Testar as manifestações compatíveis de Naruto e Gaara em seus confrontos, com custos, controle, efeitos e fases pertinentes. |
-| 4.30 Portões e formas clássicas | **Parcial.** Dōjutsus iniciais têm efeitos em combate. Portões e aplicações oculares de exploração não estão disponíveis. | Usar 4.7 para treinar, ativar, limitar e cobrar consequências dos Portões e das formas oculares. Testar o benefício e a exaustão e uma aplicação real de percepção no mapa. |
+| 4.30 Portões e formas clássicas | **Parcial.** O Byakugan de campo revela uma rota na floresta. O Sharingan ativo antecipa o tipo de ação do rival, melhora a percepção e, no terceiro tomoe, resiste à interferência de genjutsu e registra selos compatíveis. Portões ainda pendentes. | Usar 4.7 para treinar, ativar, limitar e cobrar consequências dos Portões e de outras formas. Ampliar aplicações de percepção no mapa. |
 
 ### G. Campanha, exploração e encerramento
 
@@ -332,4 +332,53 @@ Apoia A–G desde o início. A rodada final depende de todas as funcionalidades 
 - O [atlas de materiais](game/src/assets/woods-cistern-materials.png), de 576 × 384 pixels, foi gerado com o ImageGen integrado e empacotado sem interpolação. O prompt pediu seis texturas ortográficas em pixel art para lajes, estratos de rocha, água, alvenaria, leito úmido e cedro. A pintura da Floresta de Konoha serviu de referência de escala e acabamento. As referências externas informaram a rocha e a arquitetura. [Camadas de calcário em Mammoth Cave](https://www.nps.gov/maca/learn/nature/rocks-of-mammoth-cave.htm) · [Basílica Cisterna](https://yerebatansarnici.gov.tr/en/about-us/).
 - **Verificação.** 197 testes, TypeScript, build offline e validação do atlas PNG. No Chrome, foram inspecionados a entrada e os dois níveis de água com o personagem em escala de jogo. Passaram a travessia pelo teclado, a recarga dentro da cisterna, os mecanismos, o descanso e o atlas do jogo.
 
-**Próxima prioridade.** Retomar o pacote de linhagens e mentoria da etapa 4, começando pela revisão da primeira trilha de clã e da alternativa sem clã.
+### v0.5.45 — Linhagem Yuki e especialização sem clã
+
+- A maestria dos Estilhaços de Gelo libera uma segunda prova no caderno da família. A recompensa entra no repertório e sustenta uma defesa de uso imediato, com custo em chakra, absorção no primeiro impacto e duração limitada.
+- A série de Lee e o condicionamento de Guy levam a uma prova física para personagens sem clã. A técnica usa fôlego, só funciona corpo a corpo e conserva mais dano contra a guarda. O posto de técnicas permite aperfeiçoar os dois caminhos.
+- Os desbloqueios usam o domínio e o progresso de mentoria já registrados. A versão aceita saves anteriores e preserva a afinidade elemental do jogador Yuki.
+- **Verificação automatizada.** 201 testes, incluindo requisitos, tentativas malsucedidas, saves antigos, recarga, custos, alcance, duração da barreira e dano contra a guarda. TypeScript e build offline concluídos.
+- **Verificação no Chrome.** Salvamentos da v0.5.44 abriram o Campo de Treino. A prova Yuki pôde ser cancelada sem custo e, numa nova tentativa, ensinou a barreira, usada em duelo após recarregar. O condicionamento e a prova com Guy foram concluídos. Após recarregar, a técnica apareceu com o custo em fôlego, ficou indisponível a média distância e pôde ser usada corpo a corpo.
+
+### v0.5.46 — Byakugan em campo
+
+- A Palma do Jūken abre uma lição com Neji quando chega a 45% de domínio. A prova de leitura do fluxo exige três acertos em quatro passagens. A tentativa completa custa uma ação e 6 CH. A interrupção preserva os recursos.
+- A visão permite descobrir um caminho no mapa ao usar 5 CH em um encontro da floresta. O reconhecimento fica no save e o personagem precisa percorrer o caminho revelado para resolver o objetivo. O benefício também pode ser usado no treino de rastreio após encerrar a missão.
+- A criação avisa que parte das origens oferece bônus iniciais. A ficha informa quando o treinamento específico da origem sorteada ainda está em desenvolvimento. O sorteio e os saves anteriores continuam compatíveis.
+- **Verificação automatizada.** 202 testes, TypeScript e build offline. Os testes cobrem os requisitos da lição, o consumo de recursos, o resultado insuficiente, a recarga, o alcance da leitura e a entrega única após contornar a vigia.
+- **Verificação no Chrome.** Um save da v0.5.45 abriu no Campo de Treino. O cancelamento preservou chakra e ações. A prova completada com Neji desbloqueou a visão. O reconhecimento na floresta revelou a passagem, que permaneceu disponível após recarregar. O percurso pelo teclado concluiu a abordagem.
+
+### v0.5.47 — Sombras, expansão, mente e selamento
+
+- Nara, Akimichi, Yamanaka e Uzumaki receberam lições próprias. Os efeitos impedem deslocamento, empurram após a expansão, interrompem o chakra em troca de exposição ou desfazem truques visíveis, respectivamente. Os quatro são aprendidos por exercício e registrados no save.
+- **Verificação.** 210 testes, TypeScript e build offline. O Chrome confirmou o aprendizado, a recarga e o catálogo para Nara e Uzumaki. Os testes de combate conferiram os quatro efeitos, seus limites e o comportamento da IA sob restrição.
+
+### v0.5.48 — Enxame e companheiro
+
+- Shino ensina a drenar chakra com o enxame, que pode ser reagrupado durante o duelo. Kiba ensina a investida coordenada com um companheiro nomeado. O vínculo salvo aumenta o dano em dupla e ajuda no treino de rastreio.
+- **Verificação.** 214 testes, TypeScript e build offline. O Chrome confirmou os dois treinos, a persistência e o catálogo. Os testes de combate cobriram a drenagem, o reagrupar e a aproximação em dupla.
+
+### v0.5.49 — Primeiras técnicas para todas as origens
+
+- Senju, Sarutobi, Kaguya, Hōzuki, Kurama, Chinoike e Fūma ganharam lições integradas ao Campo de Treino, à Torre ou ao Hospital. Os efeitos foram testados no combate com suas condições de PV, chakra, fôlego, guarda, distância ou munição.
+- Com os três blocos, as 13 origens antes limitadas aos atributos passaram a ter treinos e técnicas. A etapa de clãs segue parcial, com evoluções avançadas, distritos e missões específicas a aprofundar.
+- **Verificação automatizada.** 230 testes, TypeScript e build offline. A suíte cobre a disponibilidade dos instrutores, falhas recuperáveis, registro no save e efeitos no combate.
+- **Verificação no Chrome.** Os caminhos de aprendizagem, recarga e exibição no catálogo foram exercitados para as 13 novas origens ao longo dos três blocos, com saves de versões anteriores. Campo de Treino, Hospital e Torre foram testados pelos diálogos normais. No duelo da v0.5.49, a interface mostrou o consumo de uma porção da colônia Aburame e a reposição ao concentrar.
+
+### v0.5.50 — Evolução do Sharingan
+
+- O primeiro tomoe mantém o ataque de abertura. Acertos confirmados e padrões observados em duelos concluídos alimentam a progressão. O estudo posterior exige domínio, passa por provas canceláveis na Pedra de meditação e conserva o progresso no save.
+- A Leitura de Padrões custa chakra e antecipa a categoria da ação rival por duas rodadas seguintes. O efeito melhora a percepção e a leitura de clones. No terceiro tomoe, a visão resiste a interferências do genjutsu enquanto está ativa. A resistência preserva o dano do ataque.
+- Selos de técnicas compatíveis são registrados após a execução bem-sucedida do adversário. Aprender a técnica requer prática de selos, atributos e afinidade quando aplicável. Linhagens e técnicas privadas permanecem ligadas às suas origens.
+- **Verificação automatizada.** 236 testes, TypeScript e build offline. A suíte cobre acerto e substituição, duração, resistência, técnicas observadas, recursos, duelos distintos, recarga e cópia.
+- **Verificação no Chrome.** Um save da v0.5.49 registrou a leitura em duelo e desbloqueou a prova de dois tomoe. Cancelar a prova preservou chakra e ações. Com os padrões registrados, a prova de três tomoe passou. A recarga manteve a forma e a leitura antecipou a ação em duelo. Um selo classificado como observado pôde ser reproduzido na Pedra de meditação e salvo na ficha.
+
+### v0.5.51 — A assinatura na margem
+
+- O Uchiha pode aceitar uma investigação opcional com Aki. Dois registros físicos são consultados no Campo de Treino e na Floresta de Konoha. As anotações ficam no Diário. Os pontos disponíveis aparecem no atlas dos mapas visitados.
+- O jogador compara os registros na Torre e pode deixar a decisão sobre a cópia para outra visita. A escolha final muda o que aparece no arquivo e garante 65 XP e 55 ryō uma única vez. Há uma conversa de vínculo com Sasuke quando ele estiver disponível.
+- O fim da investigação oferece treino de uma técnica de Katon no posto de jutsus. Praticar custa chakra e uma ação ou treino extra. A técnica funciona a média distância, dissipa uma cópia ao ser executada e tenta acertar o rival.
+- **Verificação automatizada.** 240 testes, TypeScript e build offline. Casos novos cobrem bloqueio pelo estado narrativo, pistas em ordem livre, resposta incorreta, escolhas persistentes, prêmio único e os custos e efeitos da técnica.
+- **Verificação no Chrome.** Com um save da v0.5.50, foram verificados a recusa da oferta, o atlas, as aproximações pelo teclado, a coleta e a recarga. A tentativa errada preservou as pistas. A decisão adiada pôde ser retomada e apareceu no arquivo após a entrega. O Katon foi aprendido na prova cancelável e usado em duelo após recarregar.
+
+**Próxima prioridade.** Integrar uma missão Hyūga com uma aplicação de percepção em campo e continuar expandindo as histórias próprias dos clãs.

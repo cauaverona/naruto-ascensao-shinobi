@@ -3,7 +3,8 @@ import { Rng } from '../core/rng';
 import { available, resolveRound, type Action, type Battle, type Ev } from '../combat/engine';
 import { DUEL_STYLES } from '../combat/styles';
 import { chooseAction, duelIntent } from '../combat/ai';
-import { JUTSUS } from '../data/jutsus';
+import { JUTSUS, techniqueCost } from '../data/jutsus';
+import { INSECT_LIMIT } from '../data/clan-techniques';
 import { drawActor, drawDialoguePortrait, type Actor, type CombatPose } from '../render/sprites';
 import { px } from '../render/gfx';
 import { audio } from '../audio';
@@ -12,6 +13,23 @@ import { drawCombatEffect, PROJECTILE_EFFECTS, type CombatEffect, type EffectKin
 type G = CanvasRenderingContext2D;
 const ease = (t: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+const INTENT_READS: Record<Action['type'], string> = {
+  taijutsu: 'O rival prepara um golpe físico.',
+  kunai: 'O rival prepara um arremesso.',
+  shuriken: 'O rival prepara um arremesso.',
+  advance: 'O rival vai mudar de distância.',
+  retreat: 'O rival vai mudar de distância.',
+  defend: 'O rival fecha a postura.',
+  focus: 'O rival faz uma pausa para recuperar chakra.',
+  jutsu: 'O rival começa a moldar chakra.',
+  yield: 'O rival abandona a postura de combate.',
+};
+
+function readIntent(action: Action) {
+  if (action.type === 'jutsu' && !JUTSUS[action.id]?.chakraCost) return 'O rival prepara uma técnica física.';
+  return INTENT_READS[action.type];
+}
 
 interface Pose { dx: number; dy: number; alpha: number; frame: number; motion?: CombatPose }
 interface Floater { x: number; y: number; text: string; color: string; age: number; big: boolean }
@@ -218,6 +236,15 @@ export class BattleScene {
       if (side === 0 && f.status.substitution) tags.push('substituição pronta');
       if (f.status.behind) tags.push('nas costas do rival');
       if (f.status.chilled) tags.push('próxima iniciativa −2');
+      if (f.status.iceGuard) tags.push(`barreira de gelo · ${f.status.iceGuard.capacity} PV`);
+      if (f.status.rootedUntil) tags.push('preso pela sombra');
+      if (f.status.silencedUntil) tags.push('chakra interrompido');
+      if (f.status.exposedUntil) tags.push('vulnerável');
+      if (f.status.liquefiedUntil) tags.push('hidratação ativa');
+      if (f.status.blurredUntil) tags.push('precisão reduzida');
+      if (f.status.sharingan) tags.push(`Sharingan · ${f.status.sharingan.tomoe} tomoe`);
+      if (f.insects !== undefined) tags.push(`enxame ${f.insects}/${INSECT_LIMIT}`);
+      if (f.companion) tags.push(f.companion.name);
       panel.querySelector('.tags')!.textContent = tags.join(' · ');
     }
     this.el('.dist').textContent = ['Corpo a corpo', 'Distância média', 'Longa distância'][this.displayDistance];
@@ -246,20 +273,21 @@ export class BattleScene {
     if (sub === 'main') {
       const dist = this.b.distance;
       const taijutsu = dist === 2 && !me.status.behind ? 'Só aproxima · 2 RES' : dist ? 'Avança e golpeia · 4 RES' : 'Golpe corpo a corpo · 4 RES';
-      mk('Taijutsu', taijutsu, true, () => pick({ type: 'taijutsu' }));
+      mk('Taijutsu', find('taijutsu').ok ? taijutsu : find('taijutsu').why!, find('taijutsu').ok, () => pick({ type: 'taijutsu' }));
       mk('Kunai', `${me.items.kunai} restantes`, find('kunai').ok, () => pick({ type: 'kunai' }));
       mk('Shuriken', `${me.items.shuriken} restantes`, find('shuriken').ok, () => pick({ type: 'shuriken' }));
       const jut = opts.filter((o) => o.action.type === 'jutsu');
-      mk('Técnicas', jut.length ? `${jut.length} conhecidas` : 'Nenhuma ainda', jut.some((o) => o.ok), () => this.menu('jutsu'));
-      mk('Avançar', 'Encurta a distância', find('advance').ok, () => pick({ type: 'advance' }));
-      mk('Recuar', 'Abre distância', find('retreat').ok, () => pick({ type: 'retreat' }));
+      mk('Técnicas', jut.length ? `${jut.length} conhecidas` : 'Nenhuma ainda', jut.length > 0, () => this.menu('jutsu'));
+      mk('Avançar', find('advance').ok ? 'Encurta a distância' : find('advance').why!, find('advance').ok, () => pick({ type: 'advance' }));
+      mk('Recuar', find('retreat').ok ? 'Abre distância' : find('retreat').why!, find('retreat').ok, () => pick({ type: 'retreat' }));
       mk('Defender', 'Guarda imediata · +4 RES', true, () => pick({ type: 'defend' }));
-      mk('Concentrar', 'Recupera chakra, fica exposto', find('focus').ok, () => pick({ type: 'focus' }));
+      const focus = me.insects !== undefined && me.insects < INSECT_LIMIT ? 'Recupera chakra e reagrupa o enxame' : 'Recupera chakra, fica exposto';
+      mk('Concentrar', find('focus').ok ? focus : find('focus').why!, find('focus').ok, () => pick({ type: 'focus' }));
       mk('Render-se', 'Encerra a luta', true, () => pick({ type: 'yield' }));
     } else {
       for (const o of opts.filter((x) => x.action.type === 'jutsu')) {
         const id = (o.action as { id: string }).id, j = JUTSUS[id];
-        mk(j.name.replace(' no Jutsu', ''), `${j.chakraCost} CH · ${o.ok ? `domínio ${Math.round(me.jutsus[id])}%` : o.why}`, o.ok, () => pick(o.action));
+        mk(j.name.replace(' no Jutsu', ''), `${techniqueCost(j)} · ${o.ok ? `domínio ${Math.round(me.jutsus[id])}%` : o.why}`, o.ok, () => pick(o.action));
       }
       mk('Voltar', '', true, () => this.menu('main'));
     }
@@ -291,8 +319,9 @@ export class BattleScene {
     await wait(1700);
     while (!this.b.over) {
       const intent = duelIntent(this.b, 1);
-      const mine = await this.choose(intent?.cue);
       const theirs = intent?.action ?? chooseAction(this.b, 1, this.rng);
+      const cue = a.status.sharingan ? `Sharingan · ${readIntent(theirs)}` : intent?.cue;
+      const mine = await this.choose(cue);
       const ev = resolveRound(this.b, [mine, theirs]);
       await this.play(ev);
       this.displayHp = this.b.fighters.map((f) => f.hp);
@@ -458,11 +487,24 @@ export class BattleScene {
           await wait(590);
           this.poses[e.who].motion = undefined;
           break;
+        case 'stamina-recovery':
+          this.effect('recovery', e.who, 0.64);
+          this.float(e.who, `+${e.amount} RES`, '#a5e2ac');
+          this.say(`${name(e.who)} recuperou ${e.amount} RES com Segundo Fôlego.`);
+          this.renderPanels();
+          await wait(460);
+          break;
         case 'focus':
           this.poses[e.who].motion = 'seals';
           this.effect('chakra', e.who, 0.48); this.float(e.who, `+${e.amount} CH`, '#8fd3e8'); this.renderPanels();
           await wait(380);
           this.poses[e.who].motion = undefined;
+          break;
+        case 'swarm-regroup':
+          this.effect('swarm', e.who, 0.42);
+          this.float(e.who, 'Enxame +1', '#d8c7e3');
+          this.renderPanels();
+          await wait(260);
           break;
         case 'defend':
           this.guards[e.who] = true;
@@ -473,11 +515,55 @@ export class BattleScene {
           await wait(300);
           break;
         case 'technique': {
-          this.poses[e.who].motion = 'throw';
-          const kind = JUTSUS[e.jutsu]?.visual ?? 'fire';
-          this.effect(kind, kind === 'illusion' ? 1 - e.who : e.who, 0.55); audio.sfx('strike');
+          const technique = JUTSUS[e.jutsu];
+          const kind = technique?.visual ?? 'fire';
+          const guarding = kind === 'ice-guard' || kind === 'hydration' || kind === 'sharingan';
+          this.poses[e.who].motion = guarding ? 'seals' : technique?.effect === 'guard-break' || kind === 'expansion' ? 'strike' : 'throw';
+          this.effect(kind, kind === 'illusion' || kind === 'seal' ? 1 - e.who : e.who, 0.55);
+          audio.sfx(guarding ? 'guard' : 'strike');
           await wait(440);
           this.poses[e.who].motion = undefined;
+          break;
+        }
+        case 'ice-block':
+          this.effect('frost', e.who, 0.58);
+          audio.sfx('guard');
+          this.float(e.who, `Gelo · ${e.amount} PV absorvidos`, '#b4e4f0');
+          this.say(`A barreira de ${name(e.who)} se quebrou após absorver ${e.amount} PV.`);
+          await wait(340);
+          break;
+        case 'liquid-impact':
+          this.effect('hydration', e.who, 0.58);
+          this.float(e.who, 'Impacto amortecido', '#b7edf0');
+          this.say(`A hidratação protegeu ${name(e.who)} do impacto físico.`);
+          await wait(300);
+          break;
+        case 'resist-illusion':
+          this.effect('sharingan', e.who, 0.48);
+          this.say(`${name(e.who)} resistiu à interferência do genjutsu com o Sharingan.`);
+          this.float(e.who, 'Ilusão reconhecida', '#f28975');
+          await wait(340);
+          break;
+        case 'observe-jutsu':
+          this.float(e.who, 'Selos observados', '#f8d299');
+          this.say(`O Sharingan memorizou os selos de ${JUTSUS[e.id].name}.`);
+          await wait(340);
+          break;
+        case 'root':
+        case 'silence':
+        case 'exposed':
+        case 'blur':
+        case 'dispel': {
+          const label = { root: 'Preso pela sombra', silence: 'Chakra interrompido', exposed: 'Guarda aberta', blur: 'Precisão reduzida', dispel: 'Truque dissipado' }[e.t];
+          if (e.t === 'dispel') {
+            this.clones[e.who] = 0;
+            this.disguises[e.who] = false;
+            this.effect('smoke', e.who, 0.48);
+          }
+          this.say(`${name(e.who)} · ${label}.`);
+          this.float(e.who, label, '#ead0e5');
+          this.renderPanels();
+          await wait(300);
           break;
         }
         case 'disrupt':

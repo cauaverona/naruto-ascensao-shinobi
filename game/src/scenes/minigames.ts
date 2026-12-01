@@ -267,9 +267,10 @@ export class ObservationGame implements Minigame {
   private elapsed = 0;
   private earned = 0;
 
-  constructor(private illusion: boolean, private rand: () => number, private previewSeconds = 1.2, private mode?: 'rastro') {
-    this.title = mode === 'rastro' ? 'Leitura de rastros' : illusion ? 'Reconhecer ilusões' : 'Leitura tática';
-    this.help = mode === 'rastro' ? 'Memorize a trilha com duas pegadas viradas para o mesmo lado.' :
+  constructor(private illusion: boolean, private rand: () => number, private previewSeconds = 1.2, private mode?: 'rastro' | 'fluxo') {
+    this.title = mode === 'fluxo' ? 'Byakugan · Visão de campo' : mode === 'rastro' ? 'Leitura de rastros' : illusion ? 'Reconhecer ilusões' : 'Leitura tática';
+    this.help = mode === 'fluxo' ? 'Memorize a fenda por onde o chakra cruza a pedra, do ponto de baixo até o topo.' :
+      mode === 'rastro' ? 'Memorize a trilha com duas pegadas viradas para o mesmo lado.' :
       illusion ? 'Memorize o selo verdadeiro, marcado com dois anéis. Depois aponte a posição.' :
       'Memorize a passagem livre entre os bloqueios. Depois aponte a posição.';
     this.next();
@@ -318,6 +319,17 @@ export class ObservationGame implements Minigame {
           px(g, x, y, 4, 3, '#63523c');
           px(g, forward ? x + 3 : x - 1, y - 1, 2, 2, '#63523c');
           px(g, forward ? x - 1 : x + 4, y + 1, 1, 2, '#847153');
+        }
+      } else if (this.mode === 'fluxo') {
+        px(g, tx + 3, ty + 4, 29, 19, '#3f4255');
+        px(g, tx + 3, ty + 11, 29, 4, '#6d6c82');
+        px(g, tx + 9, ty + 19, 4, 3, '#99cbe0');
+        px(g, tx + 13, ty + 17, 6, 2, '#78a8c8');
+        if (correct) {
+          px(g, tx + 18, ty + 6, 2, 13, '#a8e2ef');
+          px(g, tx + 19, ty + 5, 6, 2, '#f0e8fb');
+        } else {
+          px(g, tx + 18, ty + 14, 6, 4, '#7c7fa3');
         }
       } else if (this.illusion) {
         ovalpx(g, tx + 17, ty + 14, 10, 8, correct ? '#7ab3af' : '#8f789a');
@@ -377,7 +389,7 @@ export class JutsuPracticeGame extends SealsGame {
           burst('smoke', x + offset);
         }
       } else if (effect === 'damage') burst(this.technique.visual ?? 'fire', x + 24 + (this.reducedMotion ? 0 : this.elapsed * 30));
-      else burst(effect === 'recovery' ? 'recovery' : 'smoke', x);
+      else burst(this.technique.visual ?? 'smoke', x);
     }
   }
 }

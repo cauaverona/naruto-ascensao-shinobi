@@ -125,6 +125,9 @@ export function npcAgenda(c: Campaign, inClass = false, period: Period = c.perio
       spot = { map: 'campo', x: 352 + member * 30, y: 287, dir: 'down' };
     } else if (rally && !deferred && member >= 0) {
       spot = { ...rally, x: rally.x + (member === 0 ? -30 : 30), y: rally.y + 12 };
+    } else if (period === 1 && c.era === 'classico' && ((id === 'asuma' && c.profile.clan === 'Sarutobi')
+      || (id === 'kurenai' && c.profile.clan === 'Kurama'))) {
+      spot = { map: 'campo', x: id === 'asuma' ? 429 : 405, y: 217, dir: 'down' };
     } else if (id === 'tenten' && !isTeam && stage === 'concluida' && period === 1 && c.day % 3 === 1 && !woodsPatrolClosed(c)) {
       spot = WOODS_TENTEN;
     } else spot = (c.day === 1 && period === 0 ? FIRST_MORNING[id] : undefined) ?? def.schedule[period];

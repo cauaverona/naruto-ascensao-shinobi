@@ -15,6 +15,7 @@ export const SEARCH_CLUES = [
 ] as const;
 export type SearchClue = typeof SEARCH_CLUES[number]['id'];
 export const SEARCH_THREAT = { id: 'busca-iori-encontro', x: 501, y: 312, r: 24, label: 'Alguém na trilha sul' } satisfies Spot;
+export const SEARCH_BYPASS = { id: 'busca-iori-passagem', x: 544, y: 308, r: 17, label: 'Faixa baixa junto às pedras' } satisfies Spot;
 export const SEARCH_IORI = { id: 'busca-iori-localizado', x: 573, y: 271, r: 25, label: 'Iori · Shinobi da patrulha' } satisfies Spot;
 
 export const IORI_ID = 'iori';

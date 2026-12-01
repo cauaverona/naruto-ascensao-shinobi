@@ -1,7 +1,7 @@
 {
   "name": "naruto-ascensao-shinobi",
   "private": true,
-  "version": "0.5.44",
+  "version": "0.5.51",
   "type": "module",
   "scripts": {
     "dev": "vite",

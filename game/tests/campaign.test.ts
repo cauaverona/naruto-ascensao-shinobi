@@ -1,9 +1,9 @@
-import { SEARCH_CLUES, SEARCH_IORI, SEARCH_THREAT, TRACKING_SCROLL } from '../src/data/woods-search';
+import { SEARCH_BYPASS, SEARCH_CLUES, SEARCH_IORI, SEARCH_THREAT, TRACKING_SCROLL } from '../src/data/woods-search';
 import { CISTERN_DRAIN, CISTERN_ENTRY, CISTERN_EXIT, CISTERN_MOUTH, CISTERN_RECORD, CISTERN_REST, CISTERN_RETURN,
   CISTERN_SIZE, CISTERN_TABLET, CISTERN_WHEEL, onCisternFloor } from '../src/data/woods-cistern';
 import { canEnterCistern, cisternDrained, cisternDrainOpen, cisternJournal, lowerCisternWater,
   openCisternDrain, readCisternRecord, restInCistern } from '../src/systems/woods-cistern';
-import { finishWoodsEscort, finishWoodsSearch, passWoodsThreat, recordSearchClue, startWoodsEscort,
+import { finishWoodsEscort, finishWoodsSearch, passWoodsThreat, recordSearchClue, scoutWoodsThreat, startWoodsEscort,
   startWoodsSearch, woodsSearch, woodsSearchSpots } from '../src/systems/woods-search';
 import { attemptWoodsSubstitution, passWoodsObservation, startWoodsMentorship, WOODS_MENTOR,
   woodsMentorPresent, woodsMentorship, woodsMentorshipLabel } from '../src/systems/woods-mentorship';
@@ -20,9 +20,16 @@ import { train, statCost, applyTraining, learn } from '../src/systems/progressio
 import { PATROL_POSTS, SEAL_CLUES } from '../src/data/genin-assignments';
 import { EXAM_DAY, graduationGrade } from '../src/data/academy';
 import { ACADEMY_STATS, combatPower, maxVitals } from '../src/data/stats';
-import { HYOTON, MEDICAL_PALM } from '../src/data/jutsus';
+import { GUARD_BREAK, HYOTON, HYOTON_GUARD, JUTSUS, MEDICAL_PALM, SHARINGAN_FOCUS, SHARINGAN_READING } from '../src/data/jutsus';
+import { completeSharinganCopy, completeSharinganTrial, sharinganBattle, sharinganCopies, sharinganStage, sharinganTrial } from '../src/systems/sharingan';
+import {
+  ABURAME_SWARM, AKIMICHI_EXPANSION, CHINOIKE_GAZE, FUMA_RETURN, HOZUKI_WATER, INUZUKA_DASH, KAGUYA_SPUR,
+  KURAMA_VEIL, NARA_SHADOW, SARUTOBI_EMBERS, SENJU_BREATH, UZUMAKI_SEAL, YAMANAKA_PULSE,
+} from '../src/data/clan-techniques';
+import { clanLesson, completeClanLesson, inuzukaCompanion, localClanLesson, practiceWithCompanion } from '../src/systems/clan-training';
 import { trainingFor } from '../src/data/training';
-import { awakenHyoton, awakenOcular, ocularTrial, yukiTrial } from '../src/systems/heritage';
+import { attemptYukiGuard, awakenHyoton, awakenOcular, byakuganLesson, completeByakuganLesson,
+  knowsByakuganScan, ocularTrial, yukiGuardTrial, yukiTrial } from '../src/systems/heritage';
 import { CHAPTERS } from '../src/data/classic';
 import { GROUP_IDS } from '../src/data/invasion';
 import { FOREST_AMBUSH, ITACHI_ENCOUNTER, SOUND_FOUR, TSUNADE_CONTACTS } from '../src/data/classic-encounters';
@@ -33,6 +40,11 @@ import { canReconcile, classicChapter, recordForestAmbush, resolveChapter } from
 import { followsRoutine, ichirakuService, worldPhase } from '../src/systems/narrative';
 import { fileTowerAssignmentReport, towerAdministration, towerFieldArchive, towerMissionDesk } from '../src/systems/hokage-tower';
 import { TOWER_ENTRY } from '../src/data/hokage-tower';
+import { UCHIHA_CLUES, UCHIHA_WATCHFIRE } from '../src/data/uchiha-legacy';
+import {
+  UCHIHA_RECORD_REWARD, attemptWatchfire, beginUchihaRecord, compareUchihaRecord, finishUchihaRecord, offerUchihaRecord,
+  recordUchihaClue, uchihaClueSpots, uchihaRecordLabel, uchihaRecordNotes, uchihaRecordPlacement, uchihaRecordStage, watchfireTrial,
+} from '../src/systems/uchiha-legacy';
 import { MEMORIAL_GUIDE, MEMORIAL_VISITOR } from '../src/data/memorial';
 import { finishLegacy, legacyStage, memorialOpen, memorialRecords, readLegacyStone, recordLegacyPractice, startLegacy } from '../src/systems/memorial';
 import { HOSPITAL_ENTRY } from '../src/data/hospital';
@@ -47,7 +59,7 @@ import { finishSparringReview, friendlyBattleResult, recordSparring, sparringRev
 import { chooseAction } from '../src/combat/ai';
 import { available, makeFighter, resolveRound, startBattle } from '../src/combat/engine';
 import { Rng } from '../src/core/rng';
-import { completeFieldDrill, fieldDrill } from '../src/systems/field-mentoring';
+import { completeCounterstepDrill, completeFieldDrill, counterstepDrill, fieldDrill } from '../src/systems/field-mentoring';
 import { talk } from '../src/content/dialogue';
 import {
   advanceLocalMission, bridgeShipment, canAdvanceLocalMission, ICHIRAKU_MISSION, ichirakuCourtesy,
@@ -1505,6 +1517,37 @@ describe('Mentoria do Time Guy', () => {
     c.npcs.guy.alive = false;
     expect(fieldDrill(c, 'guy')).toBeUndefined();
   });
+
+  it('liga a preparação com Guy à especialização sem clã, permitindo falhar, voltar e praticar depois', () => {
+    let c = fieldSession();
+    c.flags['cadencia-lee'] = true;
+    c.era = 'classico';
+    c.rank = 'Genin';
+    expect(counterstepDrill(c)).toBeUndefined();
+    expect(completeFieldDrill(c, 'guy', 1)?.passed).toBe(true);
+    c.stats.Taijutsu = 4;
+    expect(counterstepDrill(c)?.missing).toContain('Taijutsu 4/5');
+    c.stats.Taijutsu = 5;
+    c.stats.Resistência = 4;
+    c.profile.clan = 'Yuki';
+    expect(counterstepDrill(c)).toBeUndefined();
+    c.profile.clan = 'Sem clã';
+    const { stamina, chakra, actions } = c;
+    expect(completeCounterstepDrill(c, NaN)).toBeUndefined();
+    expect(c).toMatchObject({ stamina, chakra, actions });
+    expect(completeCounterstepDrill(c, 0.5)).toEqual({ passed: false, nightfall: false });
+    expect(c).toMatchObject({ stamina: stamina - 7, chakra, actions: actions - 1 });
+    expect(c.jutsus[GUARD_BREAK]).toBeUndefined();
+    c = decode(JSON.stringify(c));
+    expect(completeCounterstepDrill(c, 0.67)).toEqual({ passed: true, nightfall: true });
+    c = decode(JSON.stringify(c));
+    expect(c.jutsus[GUARD_BREAK]).toBe(40);
+    applyTraining(c, JUTSUS[GUARD_BREAK].trains, 0.9, 0.2, GUARD_BREAK);
+    expect(c.jutsus[GUARD_BREAK]).toBeGreaterThan(40);
+    sleep(c);
+    startAfternoon(c);
+    expect(completeCounterstepDrill(c, 1)).toBeUndefined();
+  });
 });
 
 describe('polimento da campanha', () => {
@@ -1759,6 +1802,138 @@ describe('salvamento', () => {
 });
 
 describe('treinos e herança de clã', () => {
+  function uchiha() {
+    const c = fresh();
+    Object.assign(c, { version: '0.5.49', era: 'classico', rank: 'Genin', map: 'campo' });
+    c.profile.clan = 'Uchiha';
+    c.flags['classico-capitulo'] = 13;
+    c.jutsus[SHARINGAN_READING] = 50;
+    c.chakra = 30;
+    startAfternoon(c);
+    return decode(JSON.stringify(c));
+  }
+
+  function completedFight(c: Campaign, rival: string) {
+    const player = makeFighter({ id: 'player', name: c.profile.name, role: 'player', stats: c.stats, jutsus: c.jutsus }, 0);
+    const opponent = makeFighter({ id: rival, name: rival, role: 'gen', stats: c.stats, jutsus: {} }, 1);
+    const battle = startBattle(player, opponent, 5);
+    battle.over = { winner: 0, reason: 'time' };
+    return battle;
+  }
+
+  it('evolui o Sharingan de um save antigo com leitura confirmada, rivais distintos e avanço na campanha', () => {
+    let c = uchiha();
+    expect(sharinganStage(c)).toBe(1);
+    expect(completeSharinganTrial(c, 1)).toBeUndefined();
+    const reading = completedFight(c, 'neji');
+    reading.fighters[0].readingLanded = true;
+    reading.over = { winner: 1, reason: 'yield' };
+    sharinganBattle(c, reading, false);
+    expect(sharinganTrial(c)?.notes.length).toBe(1);
+    reading.over = { winner: 0, reason: 'time' };
+    sharinganBattle(c, reading, false);
+    expect(completeSharinganTrial(c, 0.5)).toEqual({ passed: false, nightfall: false });
+    expect(sharinganStage(c)).toBe(1);
+    expect(completeSharinganTrial(c, 0.75)?.passed).toBe(true);
+    c = decode(JSON.stringify(c));
+    expect(sharinganStage(c)).toBe(2);
+    c.jutsus[SHARINGAN_FOCUS] = 50;
+    const neji = completedFight(c, 'neji');
+    neji.fighters[0].sawAttack = true;
+    sharinganBattle(c, neji, false);
+    sharinganBattle(c, neji, false);
+    expect(sharinganTrial(c)?.notes).toEqual([
+      expect.stringContaining('(1/2)'), expect.stringContaining('Avance na campanha'),
+    ]);
+    const lee = completedFight(c, 'rock-lee');
+    lee.fighters[0].sawAttack = true;
+    sharinganBattle(c, lee, false);
+    expect(completeSharinganTrial(c, 1)).toBeUndefined();
+    c.flags['classico-final'] = 'conversou';
+    expect(completeSharinganTrial(c, 1)).toEqual({ passed: true, nightfall: true });
+    expect(sharinganStage(decode(JSON.stringify(c)))).toBe(3);
+    expect(completeSharinganTrial(c, 1)).toBeUndefined();
+  });
+
+  it('copia somente uma técnica compatível observada com três tomoe e após praticar os selos', () => {
+    const c = uchiha();
+    expect(sharinganCopies(c)).toEqual([]);
+    c.jutsus[SHARINGAN_FOCUS] = 60;
+    c.flags['sharingan-terceiro-tomoe'] = true;
+    const evidence = completedFight(c, 'sasuke');
+    evidence.fighters[0].observedTechniques = ['gokakyu', HYOTON];
+    sharinganBattle(c, evidence, true);
+    expect(sharinganCopies(c).map(option => option.technique.id)).toEqual(['gokakyu']);
+    expect(completeSharinganCopy(c, 'gokakyu', 1)).toBeUndefined();
+    Object.assign(c.stats, { Ninjutsu: 6, Chakra: 6 });
+    c.profile.element = 'Água';
+    expect(sharinganCopies(c)[0].missing).toEqual(['Afinidade Fogo']);
+    c.profile.element = 'Fogo';
+    expect(completeSharinganCopy(c, 'gokakyu', 0.6)?.passed).toBe(false);
+    expect(c.jutsus.gokakyu).toBeUndefined();
+    const restored = decode(JSON.stringify(c));
+    expect(completeSharinganCopy(restored, 'gokakyu', 0.7)?.passed).toBe(true);
+    expect(restored.jutsus.gokakyu).toBe(25);
+    expect(sharinganCopies(restored)).toEqual([]);
+  });
+  it.each([
+    ['Nara', 'shikamaru', 'campo', NARA_SHADOW],
+    ['Akimichi', 'choji', 'campo', AKIMICHI_EXPANSION],
+    ['Yamanaka', 'ino', 'campo', YAMANAKA_PULSE],
+    ['Uzumaki', 'aki', 'torre', UZUMAKI_SEAL],
+    ['Aburame', 'shino', 'campo', ABURAME_SWARM],
+    ['Senju', 'kaede', 'hospital', SENJU_BREATH],
+    ['Sarutobi', 'asuma', 'campo', SARUTOBI_EMBERS],
+    ['Kaguya', 'kaede', 'hospital', KAGUYA_SPUR],
+    ['Hōzuki', 'aki', 'torre', HOZUKI_WATER],
+    ['Kurama', 'kurenai', 'campo', KURAMA_VEIL],
+    ['Chinoike', 'aki', 'torre', CHINOIKE_GAZE],
+    ['Fūma', 'tenten', 'campo', FUMA_RETURN],
+  ] as const)('oferece, ensina e salva a técnica de %s pelo instrutor certo', (clan, coach, location, id) => {
+    const c = fresh();
+    c.profile.clan = clan;
+    expect(clanLesson(c)).toBeUndefined();
+    c.rank = 'Genin'; c.era = 'classico';
+    c.map = location;
+    startAfternoon(c);
+    expect(localClanLesson(c, 'neji')).toBeUndefined();
+    expect(localClanLesson(c, coach)?.missing.length).toBeGreaterThan(0);
+    Object.assign(c.stats, JUTSUS[id].requirements);
+    const lesson = localClanLesson(c, coach)!;
+    const { chakra, stamina } = c;
+    expect(completeClanLesson(c, coach, 0.5)).toEqual({ passed: false, nightfall: false });
+    expect(c.jutsus[id]).toBeUndefined();
+    expect(c).toMatchObject({ chakra: chakra - lesson.chakra, stamina: stamina - lesson.stamina, actions: 2 });
+    expect(completeClanLesson(c, coach, 0.75)?.passed).toBe(true);
+    const loaded = decode(JSON.stringify(c));
+    expect(loaded.jutsus[id]).toBe(35);
+    expect(completeClanLesson(loaded, coach, 1)).toBeUndefined();
+  });
+  it.each([['Kurama', 'kurenai'], ['Sarutobi', 'asuma']] as const)(
+    'agenda a mentoria %s sem depender do sorteio da equipe', (clan, coach) => {
+      const c = fresh();
+      c.profile.clan = clan;
+      c.map = 'campo'; c.era = 'classico'; c.rank = 'Genin';
+      expect(npcAgenda(c, false, 0).some(npc => npc.id === coach)).toBe(false);
+      expect(npcAgenda(c, false, 1)).toContainEqual(expect.objectContaining({ id: coach, map: 'campo' }));
+    },
+  );
+  it('o Inuzuka escolhe um nome válido e mantém o vínculo depois de recarregar', () => {
+    const c = fresh();
+    c.profile.clan = 'Inuzuka';
+    c.rank = 'Genin'; c.era = 'classico'; c.map = 'campo';
+    Object.assign(c.stats, JUTSUS[INUZUKA_DASH].requirements);
+    startAfternoon(c);
+    expect(completeClanLesson(c, 'kiba', 1, 'fora da lista')).toBeUndefined();
+    expect(c.actions).toBe(3);
+    expect(completeClanLesson(c, 'kiba', 0.5, 'Sumi')?.passed).toBe(false);
+    expect(inuzukaCompanion(c)).toBeUndefined();
+    expect(completeClanLesson(c, 'kiba', 1, 'Kumo')?.passed).toBe(true);
+    expect(inuzukaCompanion(c)).toEqual({ name: 'Kumo', bond: 20 });
+    const loaded = decode(JSON.stringify(c));
+    practiceWithCompanion(loaded, 3);
+    expect(inuzukaCompanion(decode(JSON.stringify(loaded)))).toEqual({ name: 'Kumo', bond: 26 });
+  });
   it('oferece um treino com ganho para cada atributo exibido na ficha', () => {
     const c = fresh();
     for (const stat of ACADEMY_STATS) {
@@ -1795,6 +1970,38 @@ describe('treinos e herança de clã', () => {
     const other = fresh();
     Object.assign(other, { rank: c.rank, era: c.era, flags: c.flags, stats: c.stats });
     expect(awakenHyoton(other, 1)).toBe(false);
+  });
+
+  it('reconhece Estilhaços de Gelo em saves antigos e salva a segunda técnica Yuki após uma nova prova', () => {
+    const old = fresh();
+    old.version = '0.5.44';
+    old.profile.clan = 'Yuki';
+    old.rank = 'Genin';
+    old.era = 'classico';
+    old.map = 'campo';
+    Object.assign(old.flags, { 'academia-concluida': true, 'genin-etapa': 'concluida', 'patrulha-concluida': true });
+    old.stats['Controle de chakra'] = 6;
+    old.jutsus[HYOTON] = 54.9;
+    startAfternoon(old);
+    const c = decode(JSON.stringify(old));
+    expect(yukiGuardTrial(c)?.missing).toEqual(['domínio de Estilhaços de Gelo 54/55%']);
+    expect(attemptYukiGuard(c, 1)).toBeUndefined();
+    applyTraining(c, JUTSUS[HYOTON].trains, 1, 0.2, HYOTON);
+    expect(yukiGuardTrial(c)?.missing).toEqual([]);
+    c.actions = 1;
+    const chakra = c.chakra;
+    expect(attemptYukiGuard(c, Infinity)).toBeUndefined();
+    expect(c).toMatchObject({ actions: 1, chakra });
+    expect(attemptYukiGuard(c, 0.6)).toEqual({ learned: false, nightfall: true });
+    expect(c).toMatchObject({ actions: 0, period: 2, chakra: chakra - 8 });
+    expect(c.jutsus[HYOTON_GUARD]).toBeUndefined();
+    const loaded = decode(JSON.stringify(c));
+    expect(attemptYukiGuard(loaded, 0.7)).toEqual({ learned: true, nightfall: false });
+    expect(extraTrainingLeft(loaded)).toBe(1);
+    expect(loaded.chakra).toBe(chakra - 16);
+    const restored = decode(JSON.stringify(loaded));
+    expect(restored.jutsus[HYOTON_GUARD]).toBe(35);
+    expect(attemptYukiGuard(restored, 1)).toBeUndefined();
   });
 });
 
@@ -2318,6 +2525,54 @@ describe('O Shinobi Desaparecido', () => {
     expect(passWoodsThreat(c, { kind: 'enfrentou', won: true })).toBe(true);
     expect(woodsSearchSpots(c)).toEqual([SEARCH_IORI]);
   });
+  it('liga a mentoria Hyūga ao reconhecimento e exige percorrer a rota descoberta', () => {
+    let c = beforeEncounter();
+    c.era = 'classico';
+    c.profile.clan = 'Hyūga';
+    c.map = 'campo';
+    startAfternoon(c);
+    expect(byakuganLesson(c)).toBeUndefined();
+    c.jutsus['juken-inicial'] = 44.9;
+    expect(byakuganLesson(c)?.ready).toBe(false);
+    expect(completeByakuganLesson(c, 1)).toBeUndefined();
+    c.jutsus['juken-inicial'] = 45;
+    const { actions, chakra } = c;
+    expect(completeByakuganLesson(c, Infinity)).toBeUndefined();
+    expect(completeByakuganLesson(c, 0.5)).toEqual({ passed: false, nightfall: false });
+    expect(c).toMatchObject({ actions: actions - 1, chakra: chakra - 6 });
+    expect(knowsByakuganScan(c)).toBe(false);
+    c = decode(JSON.stringify(c));
+    expect(completeByakuganLesson(c, 0.75)?.passed).toBe(true);
+    expect(byakuganLesson(c)).toBeUndefined();
+    c.map = 'bosque'; c.x = SEARCH_THREAT.x; c.y = SEARCH_THREAT.y;
+    expect(woodsSearchSpots(c)).toEqual([SEARCH_THREAT]);
+    expect(passWoodsThreat(c, { kind: 'contornou' })).toBe(false);
+    c.chakra = 4;
+    expect(scoutWoodsThreat(c)).toBe(false);
+    c.chakra = 8;
+    c.x = SEARCH_BYPASS.x;
+    expect(scoutWoodsThreat(c)).toBe(false);
+    c.x = SEARCH_THREAT.x;
+    c.profile.clan = 'Uchiha';
+    expect(scoutWoodsThreat(c)).toBe(false);
+    c.profile.clan = 'Hyūga';
+    expect(scoutWoodsThreat(c)).toBe(true);
+    expect(scoutWoodsThreat(c)).toBe(false);
+    expect(c.chakra).toBe(3);
+    c = decode(JSON.stringify(c));
+    expect(woodsSearchSpots(c)).toEqual([SEARCH_THREAT, SEARCH_BYPASS]);
+    expect(passWoodsThreat(c, { kind: 'contornou' })).toBe(false);
+    c.x = SEARCH_BYPASS.x; c.y = SEARCH_BYPASS.y;
+    expect(passWoodsThreat(c, { kind: 'contornou' })).toBe(true);
+    expect(woodsSearchSpots(c)).toEqual([SEARCH_IORI]);
+    expect(startWoodsEscort(c)).toBe(true);
+    c.x = WOODS_EXIT.x + WOODS_EXIT.w; c.y = WOODS_ENTRY.y;
+    expect(finishWoodsEscort(c)).toBe(true);
+    c.map = 'torre';
+    expect(finishWoodsSearch(c)).toBe(true);
+    expect(finishWoodsSearch(c)).toBe(false);
+    expect(c.log.some(line => line.text.includes('evitou um confronto'))).toBe(true);
+  });
   it('salva a escolta, exige chegar à saída e valida a recompensa única', () => {
     const c = beforeEncounter();
     expect(passWoodsThreat(c, { kind: 'despistou', score: 0.75 })).toBe(true);
@@ -2337,9 +2592,88 @@ describe('O Shinobi Desaparecido', () => {
     expect(woodsSearch(decode(JSON.stringify(loaded)))).toBe('concluida');
   });
   it('mantém as pistas e os personagens no piso da Floresta de Konoha', () => {
-    for (const { x, y } of [...SEARCH_CLUES, SEARCH_IORI, SEARCH_THREAT]) {
+    for (const { x, y } of [...SEARCH_CLUES, SEARCH_IORI, SEARCH_THREAT, SEARCH_BYPASS]) {
       expect(onWoodsFloor(x, y)).toBe(true);
     }
+  });
+});
+
+describe('A assinatura na margem', () => {
+  function eligible() {
+    const c = fresh();
+    Object.assign(c, { version: '0.5.50', map: 'torre', era: 'classico', rank: 'Genin', period: 1 });
+    c.profile.clan = 'Uchiha';
+    Object.assign(c.flags, { 'genin-etapa': 'concluida', 'academia-concluida': true, 'patrulha-concluida': true,
+      'ondas-acampamento': true, 'classico-capitulo': 11 });
+    return c;
+  }
+
+  function inspect(c: Campaign, clue: typeof UCHIHA_CLUES[number]) {
+    Object.assign(c, { x: clue.x, y: clue.y, map: clue.map });
+    return recordUchihaClue(c, clue.id);
+  }
+
+  it('oferece a investigação na Torre após o alarme e mantém as pistas separadas das missões principais', () => {
+    const c = eligible();
+    const [memorial, woods] = UCHIHA_CLUES;
+    expect(onWoodsFloor(woods.x, woods.y)).toBe(true);
+    c.flags['classico-capitulo'] = 10;
+    expect(beginUchihaRecord(c)).toBe(false);
+    c.flags['classico-capitulo'] = 11;
+    c.profile.clan = 'Nara';
+    expect(offerUchihaRecord(c)).toBe(false);
+    c.profile.clan = 'Uchiha';
+    expect(uchihaClueSpots(c, 'campo')).toEqual([]);
+    expect(offerUchihaRecord(c)).toBe(true);
+    expect(beginUchihaRecord(c)).toBe(true);
+    expect(uchihaClueSpots(c, 'campo')).toEqual([memorial]);
+    c.map = 'campo';
+    expect(recordUchihaClue(c, memorial.id)).toBe(false);
+    expect(inspect(c, woods)).toBe(true);
+    const saved = decode(JSON.stringify(c));
+    expect(uchihaRecordNotes(saved)).toEqual([woods]);
+    expect(uchihaClueSpots(saved, 'bosque')).toEqual([]);
+    expect(saved.flags['classico-capitulo']).toBe(11);
+    expect(saved.actions).toBe(c.actions);
+    expect(inspect(saved, memorial)).toBe(true);
+    expect(compareUchihaRecord(saved, 'antes', 'abrigo')).toBe(false);
+    saved.map = 'torre';
+    expect(compareUchihaRecord(saved, 'depois', 'abrigo')).toBe(false);
+    expect(compareUchihaRecord(saved, 'antes', 'distrito')).toBe(false);
+    expect(uchihaRecordStage(saved)).toBe('pistas');
+    expect(uchihaRecordLabel(saved)).toContain('Leve as duas anotações');
+    expect(compareUchihaRecord(saved, 'antes', 'abrigo')).toBe(true);
+  });
+
+  it.each(['reservado', 'arquivo'] as const)('salva a escolha %s, paga uma vez e abre uma técnica treinável', result => {
+    let c = eligible();
+    expect(beginUchihaRecord(c)).toBe(true);
+    for (const clue of UCHIHA_CLUES) expect(inspect(c, clue)).toBe(true);
+    c.map = 'torre';
+    expect(compareUchihaRecord(c, 'antes', 'abrigo')).toBe(true);
+    c = decode(JSON.stringify(c));
+    expect(uchihaRecordStage(c)).toBe('registro');
+    expect(watchfireTrial(c)).toBeUndefined();
+    const { xp, ryo } = c;
+    expect(finishUchihaRecord(c, '')).toBe(false);
+    expect(finishUchihaRecord(c, result)).toBe(true);
+    expect(finishUchihaRecord(c, result)).toBe(false);
+    expect(c).toMatchObject({ xp: xp + UCHIHA_RECORD_REWARD.xp, ryo: ryo + UCHIHA_RECORD_REWARD.ryo });
+    c = decode(JSON.stringify(c));
+    expect(uchihaRecordPlacement(c)).toBe(result);
+    expect(watchfireTrial(c)?.technique.id).toBe(UCHIHA_WATCHFIRE);
+    expect(attemptWatchfire(c, 1)).toBeUndefined();
+    c.map = 'campo';
+    c.chakra = 30;
+    expect(attemptWatchfire(c, 1)).toBeUndefined();
+    Object.assign(c.stats, JUTSUS[UCHIHA_WATCHFIRE].requirements);
+    c.actions = 1;
+    expect(attemptWatchfire(c, 0.6)).toEqual({ passed: false, nightfall: true });
+    expect(c.chakra).toBe(21);
+    expect(attemptWatchfire(c, 0.75)).toEqual({ passed: true, nightfall: false });
+    expect(extraTrainingLeft(c)).toBe(1);
+    expect(decode(JSON.stringify(c)).jutsus[UCHIHA_WATCHFIRE]).toBe(30);
+    expect(watchfireTrial(c)).toBeUndefined();
   });
 });
 

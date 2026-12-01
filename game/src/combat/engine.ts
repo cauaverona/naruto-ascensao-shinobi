@@ -4,7 +4,8 @@
 // e armas com estoque. A IA recebe só informação pública (ver ai.ts).
 import { DUEL_STYLES } from './styles';
 import { Rng } from '../core/rng';
-import { JUTSUS, castChance } from '../data/jutsus';
+import { COPYING_ALLOWED, JUTSUS, SHARINGAN_READING, castChance, type Jutsu } from '../data/jutsus';
+import { INSECT_LIMIT } from '../data/clan-techniques';
 import { maxVitals, type StatBlock } from '../data/stats';
 import type { Personality, SpriteRole, Look } from '../data/characters';
 
@@ -22,6 +23,13 @@ export interface Status {
   defending: boolean;
   focused: boolean;
   chilled: boolean;
+  iceGuard?: { capacity: number; expires: number };
+  rootedUntil?: number;
+  silencedUntil?: number;
+  exposedUntil?: number;
+  liquefiedUntil?: number;
+  blurredUntil?: number;
+  sharingan?: { tomoe: 2 | 3; expires: number };
   /** Atrás do adversário depois de uma substituição: próximo golpe é crítico. */
   behind: boolean;
 }
@@ -38,6 +46,12 @@ export interface Fighter {
   stamina: number; staminaMax: number;
   jutsus: Record<string, number>;
   items: { kunai: number; shuriken: number };
+  insects?: number;
+  companion?: { name: string; bond: number };
+  sharinganTier?: 2 | 3;
+  readingLanded: boolean;
+  sawAttack: boolean;
+  observedTechniques: string[];
   damageReduction: number;
   status: Status;
   /** Multiplicador de dano (dificuldade). */
@@ -76,6 +90,13 @@ export type Ev =
   | { t: 'technique'; who: number; jutsu: string }
   | { t: 'fail'; who: number; jutsu: string }
   | { t: 'chill' | 'disrupt'; who: number }
+  | { t: 'ice-block'; who: number; amount: number }
+  | { t: 'root' | 'silence' | 'exposed' | 'dispel'; who: number }
+  | { t: 'swarm-regroup'; who: number }
+  | { t: 'liquid-impact' | 'blur'; who: number }
+  | { t: 'resist-illusion'; who: number }
+  | { t: 'observe-jutsu'; who: number; id: string }
+  | { t: 'stamina-recovery'; who: number; amount: number }
   | { t: 'focus'; who: number; amount: number }
   | { t: 'recover'; who: number; amount: number }
   | { t: 'defend'; who: number }
@@ -91,6 +112,8 @@ export interface FighterInput {
   id: string; name: string; role: SpriteRole; look?: Look; stats: StatBlock; jutsus: Record<string, number>;
   items?: { kunai: number; shuriken: number }; vitals?: { hp: number; chakra: number; stamina: number };
   power?: number; personality?: Personality; damageReduction?: number;
+  companion?: Fighter['companion'];
+  sharinganTier?: 2 | 3;
 }
 
 export function makeFighter(input: FighterInput, side: 0 | 1): Fighter {
@@ -101,6 +124,8 @@ export function makeFighter(input: FighterInput, side: 0 | 1): Fighter {
     hp: input.vitals?.hp ?? m.hp, hpMax: m.hp, chakra: input.vitals?.chakra ?? m.chakra, chakraMax: m.chakra,
     stamina: input.vitals?.stamina ?? m.stamina, staminaMax: m.stamina,
     jutsus: { ...input.jutsus }, items: { ...(input.items ?? { kunai: 6, shuriken: 10 }) }, status: freshStatus(),
+    insects: Object.keys(input.jutsus).some(id => JUTSUS[id]?.insectCost) ? INSECT_LIMIT : undefined, companion: input.companion,
+    sharinganTier: input.sharinganTier, readingLanded: false, sawAttack: false, observedTechniques: [],
     damageReduction: input.damageReduction ?? 0, power: input.power ?? 1, personality: input.personality, knowledge: [], used: {},
   };
 }
@@ -117,24 +142,50 @@ function recoveryUnavailable(me: Fighter, id: string) {
   if (me.hp >= me.hpMax) return 'PV cheios';
 }
 
+function techniqueUnavailable(b: Battle, me: Fighter, j: Jutsu) {
+  if (me.status.silencedUntil && j.chakraCost) return 'Fluxo de chakra interrompido';
+  if (b.distance < j.range[0] || b.distance > j.range[1]) return 'Fora do alcance';
+  if ((j.effect === 'substitution' && me.status.substitution) || (j.effect === 'disguise' && me.status.disguised)
+    || (j.effect === 'ice-guard' && me.status.iceGuard)) return 'Já está ativo';
+  if (me.chakra < j.chakraCost) return 'Chakra insuficiente';
+  if (me.stamina < j.staminaCost) return 'Fôlego insuficiente';
+  if (j.healthCost && me.hp <= j.healthCost) return 'PV insuficientes';
+  if (j.shurikenCost && me.items.shuriken < j.shurikenCost) return 'Sem shuriken';
+  if (j.insectCost && (me.insects ?? 0) < j.insectCost) return 'Reagrupe o enxame';
+  if (j.needsCompanion && !me.companion) return 'Companheiro indisponível';
+  if (j.onHit === 'close' && me.status.rootedUntil) return 'Preso pela sombra';
+  if (j.effect === 'recovery') return recoveryUnavailable(me, j.id);
+  if (j.effect === 'stamina-recovery' && (me.used[j.id] || me.stamina >= me.staminaMax))
+    return me.used[j.id] ? 'Já usada neste duelo' : 'Fôlego cheio';
+  if (j.effect === 'liquefy' && me.status.liquefiedUntil) return 'Já está ativo';
+  if (j.effect === 'sharingan') {
+    if (!me.sharinganTier) return 'Visão de padrões indisponível';
+    if (me.status.sharingan) return 'Já está ativo';
+  }
+  const foe = b.fighters[me.side === 0 ? 1 : 0];
+  if (j.effect === 'dispel' && !foe.status.clones && !foe.status.disguised) return 'Sem clones ou disfarce visível';
+  if (j.targetHpRatio !== undefined && foe.hp / foe.hpMax > j.targetHpRatio) return 'O rival ainda tem PV demais';
+}
+
 export function available(b: Battle, side: 0 | 1): { action: Action; ok: boolean; why?: string }[] {
   const me = b.fighters[side];
   const out: { action: Action; ok: boolean; why?: string }[] = [];
-  out.push({ action: { type: 'taijutsu' }, ok: true });
+  const rooted = !!me.status.rootedUntil;
+  const silenced = !!me.status.silencedUntil;
+  const movementBlocked = 'Preso pela sombra';
+  out.push({ action: { type: 'taijutsu' }, ok: !rooted || b.distance === 0 || me.status.behind, why: movementBlocked });
   out.push({ action: { type: 'kunai' }, ok: me.items.kunai > 0, why: 'Sem kunai' });
   out.push({ action: { type: 'shuriken' }, ok: me.items.shuriken > 0, why: 'Sem shuriken' });
-  out.push({ action: { type: 'advance' }, ok: b.distance > 0, why: 'Já está colado' });
-  out.push({ action: { type: 'retreat' }, ok: b.distance < 2, why: 'Distância máxima' });
+  out.push({ action: { type: 'advance' }, ok: !rooted && b.distance > 0, why: rooted ? movementBlocked : 'Já está colado' });
+  out.push({ action: { type: 'retreat' }, ok: !rooted && b.distance < 2, why: rooted ? movementBlocked : 'Distância máxima' });
   out.push({ action: { type: 'defend' }, ok: true });
-  out.push({ action: { type: 'focus' }, ok: me.chakra < me.chakraMax, why: 'Chakra cheio' });
+  out.push({ action: { type: 'focus' }, ok: !silenced && (me.chakra < me.chakraMax || (me.insects !== undefined && me.insects < INSECT_LIMIT)),
+    why: silenced ? 'Fluxo de chakra interrompido' : me.insects === undefined ? 'Chakra cheio' : 'Chakra e enxame completos' });
   for (const id of Object.keys(me.jutsus)) {
     const j = JUTSUS[id];
     if (!j || !['academia', 'classico'].includes(j.era)) continue;
-    const active = (j.effect === 'substitution' && me.status.substitution) || (j.effect === 'disguise' && me.status.disguised);
-    const inRange = b.distance >= j.range[0] && b.distance <= j.range[1];
-    const recoveryBlocked = j.effect === 'recovery' ? recoveryUnavailable(me, id) : undefined;
-    out.push({ action: { type: 'jutsu', id }, ok: me.chakra >= j.chakraCost && !active && inRange && !recoveryBlocked,
-      why: recoveryBlocked ?? (active ? 'Já está ativo' : !inRange ? 'Fora do alcance' : 'Chakra insuficiente') });
+    const why = techniqueUnavailable(b, me, j);
+    out.push({ action: { type: 'jutsu', id }, ok: !why, why });
   }
   return out;
 }
@@ -165,7 +216,7 @@ export function resolveRound(b: Battle, actions: [Action, Action]): Ev[] {
   const order: (0 | 1)[] = init[0] >= init[1] ? [0, 1] : [1, 0];
   if (actions[order[1]].type === 'defend' && actions[order[0]].type !== 'defend') order.reverse();
   b.fighters.forEach((f, i) => {
-    f.status.focused = actions[i].type === 'focus';
+    f.status.focused = actions[i].type === 'focus' && !f.status.silencedUntil;
     f.status.chilled = false;
   });
 
@@ -176,6 +227,11 @@ export function resolveRound(b: Battle, actions: [Action, Action]): Ev[] {
   for (const f of b.fighters) {
     f.status.focused = false;
     f.status.defending = false;
+    if (f.status.iceGuard && b.round >= f.status.iceGuard.expires) delete f.status.iceGuard;
+    if (f.status.sharingan && b.round >= f.status.sharingan.expires) delete f.status.sharingan;
+    for (const status of ['rootedUntil', 'silencedUntil', 'exposedUntil', 'liquefiedUntil', 'blurredUntil'] as const) {
+      if ((f.status[status] ?? Infinity) <= b.round) delete f.status[status];
+    }
     f.stamina = Math.min(f.staminaMax, f.stamina + 1);
   }
   if (!b.over && b.round >= b.maxRounds) {
@@ -193,6 +249,15 @@ function act(b: Battle, side: 0 | 1, a: Action, rng: Rng, ev: Ev[]) {
   const approach = a.type === 'taijutsu' && b.distance === 2 && !me.status.behind;
   const label = approach ? 'Aproximação' : a.type === 'taijutsu' ? DUEL_STYLES[me.id]?.strike ?? actionLabel(a) : actionLabel(a);
   ev.push({ t: 'act', who: side, label });
+  if (me.status.rootedUntil && (a.type === 'advance' || a.type === 'retreat'
+    || (a.type === 'taijutsu' && b.distance > 0 && !me.status.behind))) {
+    ev.push({ t: 'text', text: `${me.name} está preso pela sombra.` });
+    return;
+  }
+  if (me.status.silencedUntil && a.type === 'focus') {
+    ev.push({ t: 'text', text: `${me.name} perdeu a concentração de chakra.` });
+    return;
+  }
   if ((a.type === 'advance' && b.distance === 0) || (a.type === 'retreat' && b.distance === 2)) {
     ev.push({ t: 'text', text: a.type === 'advance' ? 'Os lutadores já estão frente a frente.' : 'Os lutadores já estão na distância máxima.' });
     b.lastPublic[side] = '';
@@ -226,10 +291,14 @@ function act(b: Battle, side: 0 | 1, a: Action, rng: Rng, ev: Ev[]) {
       b.lastPublic[side] = 'defend';
       return;
     case 'focus': {
-      const amount = Math.max(3, Math.round(me.chakraMax * 0.28));
-      me.chakra = Math.min(me.chakraMax, me.chakra + amount);
+      const amount = Math.min(me.chakraMax - me.chakra, Math.max(3, Math.round(me.chakraMax * 0.28)));
+      me.chakra += amount;
       me.stamina = Math.min(me.staminaMax, me.stamina + 2);
-      ev.push({ t: 'focus', who: side, amount });
+      if (amount > 0) ev.push({ t: 'focus', who: side, amount });
+      if (me.insects !== undefined && me.insects < INSECT_LIMIT) {
+        me.insects++;
+        ev.push({ t: 'swarm-regroup', who: side });
+      }
       b.lastPublic[side] = 'focus';
       return;
     }
@@ -276,17 +345,34 @@ function act(b: Battle, side: 0 | 1, a: Action, rng: Rng, ev: Ev[]) {
 
 function castJutsu(b: Battle, side: 0 | 1, id: string, rng: Rng, ev: Ev[]) {
   const me = b.fighters[side];
+  const foe = b.fighters[side === 0 ? 1 : 0];
   const j = JUTSUS[id];
   const mastery = me.jutsus[id];
   if (!j || mastery === undefined) return;
-  if (me.chakra < j.chakraCost) { ev.push({ t: 'text', text: `${me.name} não tem chakra suficiente.` }); return; }
-  if (b.distance < j.range[0] || b.distance > j.range[1]) {
-    ev.push({ t: 'text', text: `${j.name} está fora de alcance.` });
+  const blocked = techniqueUnavailable(b, me, j);
+  if (blocked) { ev.push({ t: 'text', text: `${j.name} · ${blocked}.` }); return; }
+  me.chakra -= j.chakraCost;
+  me.stamina -= j.staminaCost;
+  me.hp -= j.healthCost ?? 0;
+  me.items.shuriken -= j.shurikenCost ?? 0;
+  if (j.insectCost && me.insects !== undefined) me.insects -= j.insectCost;
+  me.used[id] = (me.used[id] ?? 0) + 1;
+  if (j.exposesUser) {
+    me.status.exposedUntil = b.round + 1;
+    ev.push({ t: 'exposed', who: side });
+  }
+  if (j.effect === 'guard-break') {
+    ev.push({ t: 'technique', who: side, jutsu: id });
+    attack(b, side, 'taijutsu', (j.power ?? 9) + me.stats[j.attackStat ?? 'Taijutsu'] + Math.floor(mastery / 20), 0.84, rng, ev, undefined, 0.8);
+    b.lastPublic[side] = 'attack';
     return;
   }
-  if (j.effect === 'recovery' && recoveryUnavailable(me, id)) return;
-  me.chakra -= j.chakraCost;
-  me.used[id] = (me.used[id] ?? 0) + 1;
+  if (j.shurikenCost) {
+    ev.push({ t: 'technique', who: side, jutsu: id });
+    attack(b, side, 'shuriken', (j.power ?? 9) + me.stats.Bukijutsu + Math.floor(mastery / 25), 0.83, rng, ev, j.onHit);
+    b.lastPublic[side] = 'attack';
+    return;
+  }
   ev.push({ t: 'seals', who: side });
   b.lastPublic[side] = 'seals';
   if (j.effect === 'recovery') {
@@ -296,9 +382,41 @@ function castJutsu(b: Battle, side: 0 | 1, id: string, rng: Rng, ev: Ev[]) {
     ev.push({ t: 'recover', who: side, amount });
     return;
   }
+  if (j.effect === 'stamina-recovery') {
+    const amount = Math.min(7 + Math.floor(mastery / 20), me.staminaMax - me.stamina);
+    me.stamina += amount;
+    ev.push({ t: 'stamina-recovery', who: side, amount });
+    return;
+  }
+  if (j.effect === 'ice-guard') {
+    me.status.iceGuard = { capacity: 10 + Math.floor(mastery / 20), expires: b.round + 1 };
+    ev.push({ t: 'technique', who: side, jutsu: id });
+    return;
+  }
+  if (j.effect === 'liquefy') {
+    me.status.liquefiedUntil = b.round + 1;
+    ev.push({ t: 'technique', who: side, jutsu: id });
+    return;
+  }
+  if (j.effect === 'sharingan' && me.sharinganTier) {
+    me.status.sharingan = { tomoe: me.sharinganTier, expires: b.round + 2 };
+    ev.push({ t: 'technique', who: side, jutsu: id });
+    return;
+  }
+  if (j.effect === 'dispel') {
+    foe.status.clones = 0;
+    foe.status.disguised = false;
+    ev.push({ t: 'technique', who: side, jutsu: id }, { t: 'dispel', who: foe.side });
+    return;
+  }
   if (!rng.chance(castChance(mastery, me.stats['Controle de chakra'], j.rank))) {
     ev.push({ t: 'fail', who: side, jutsu: id });
     return;
+  }
+  if (foe.status.sharingan?.tomoe === 3 && COPYING_ALLOWED.has(id)
+    && !Object.hasOwn(foe.jutsus, id) && !foe.observedTechniques.includes(id)) {
+    foe.observedTechniques.push(id);
+    ev.push({ t: 'observe-jutsu', who: foe.side, id });
   }
   if (j.effect === 'clones') {
     const count = (id === 'kage-bunshin' ? 2 : 1) + (mastery >= 45 ? 1 : 0) + (mastery >= 80 ? 1 : 0);
@@ -314,7 +432,14 @@ function castJutsu(b: Battle, side: 0 | 1, id: string, rng: Rng, ev: Ev[]) {
     b.lastPublic[side] = 'disguise';
   } else if (j.effect === 'damage') {
     ev.push({ t: 'technique', who: side, jutsu: id });
-    attack(b, side, 'jutsu', (j.power ?? 12) + me.stats[j.attackStat ?? 'Ninjutsu'], b.distance === 1 ? 0.8 : 0.68, rng, ev, j.onHit);
+    if (j.scattersClone && foe.status.clones > 0) {
+      foe.status.clones--;
+      ev.push({ t: 'clone-pop', who: foe.side });
+    }
+    const cooperation = j.needsCompanion && me.companion ? Math.floor(me.companion.bond / 20) : 0;
+    const stat = j.attackStat === 'Percepção' ? perception(me) : me.stats[j.attackStat ?? 'Ninjutsu'];
+    const hit = attack(b, side, 'jutsu', (j.power ?? 12) + stat + cooperation, b.distance === 1 ? 0.8 : 0.68, rng, ev, j.onHit, 0.5, j.visual === 'illusion');
+    if (hit && id === SHARINGAN_READING) me.readingLanded = true;
     b.lastPublic[side] = 'attack';
   }
 }
@@ -323,9 +448,17 @@ function learnTech(f: Fighter, tech: string) {
   if (!f.knowledge.includes(tech)) f.knowledge.push(tech);
 }
 
-function attack(b: Battle, side: 0 | 1, kind: 'taijutsu' | 'kunai' | 'shuriken' | 'jutsu', raw: number, baseHit: number, rng: Rng, ev: Ev[], onHit?: 'chill' | 'drain' | 'slow') {
+function perception(f: Fighter) {
+  return f.stats.Percepção + (f.status.sharingan ? f.status.sharingan.tomoe === 3 ? 4 : 2 : 0);
+}
+
+function attack(b: Battle, side: 0 | 1, kind: 'taijutsu' | 'kunai' | 'shuriken' | 'jutsu', raw: number, baseHit: number, rng: Rng, ev: Ev[],
+  onHit?: Jutsu['onHit'], guardFactor = 0.5, illusion = false) {
   const me = b.fighters[side];
   const foe = b.fighters[side === 0 ? 1 : 0];
+  if (foe.status.sharingan) foe.sawAttack = true;
+  const blurred = !!me.status.blurredUntil;
+  delete me.status.blurredUntil;
   let crit = false;
   if (me.status.behind || me.status.disguised) {
     crit = true;
@@ -335,7 +468,7 @@ function attack(b: Battle, side: 0 | 1, kind: 'taijutsu' | 'kunai' | 'shuriken' 
   }
   // Clones: o atacante pode acertar uma ilusão.
   if (foe.status.clones > 0) {
-    const pierce = clamp((me.stats.Percepção - foe.stats['Controle de chakra']) * 0.07 + (me.knowledge.includes('bunshin') ? 0.12 : 0), 0, 0.7);
+    const pierce = clamp((perception(me) - foe.stats['Controle de chakra']) * 0.07 + (me.knowledge.includes('bunshin') ? 0.12 : 0), 0, 0.7);
     const odds = (foe.status.clones / (foe.status.clones + 1)) * (1 - pierce);
     if (rng.chance(odds)) {
       foe.status.clones -= 1;
@@ -344,9 +477,10 @@ function attack(b: Battle, side: 0 | 1, kind: 'taijutsu' | 'kunai' | 'shuriken' 
       return;
     }
   }
-  let hit = baseHit + (me.stats.Velocidade - foe.stats.Velocidade) * 0.03 + (kind === 'taijutsu' ? 0 : (me.stats.Percepção - 3) * 0.015);
+  let hit = baseHit + (me.stats.Velocidade - foe.stats.Velocidade) * 0.03 + (kind === 'taijutsu' ? 0 : (perception(me) - 3) * 0.015);
   if (foe.status.disguised) hit -= 0.35;
   if (foe.status.defending) hit -= 0.08;
+  if (blurred) hit -= 0.22;
   if (crit) hit += 0.25;
   if (!rng.chance(clamp(hit, 0.1, 0.97))) {
     ev.push({ t: 'miss', who: foe.side });
@@ -363,34 +497,92 @@ function attack(b: Battle, side: 0 | 1, kind: 'taijutsu' | 'kunai' | 'shuriken' 
   }
   let dmg = raw * me.power;
   if (crit) dmg *= 1.6;
-  if (foe.status.defending) dmg *= 0.5;
+  if (foe.status.defending) dmg *= guardFactor;
   if (foe.status.focused) dmg *= 1.25;
+  if (foe.status.exposedUntil) dmg *= 1.2;
   if (kind === 'shuriken') dmg = dmg * (b.distance === 2 ? 1.1 : 1);
-  const amount = Math.max(1, Math.round(dmg * (1 - foe.damageReduction)));
+  const amount = incomingDamage(foe, dmg, kind !== 'jutsu', ev);
+  if (!amount) {
+    maybeCounter(b, foe, me, kind, rng, ev);
+    return;
+  }
   foe.hp = Math.max(0, foe.hp - amount);
   if (foe.status.disguised) { foe.status.disguised = false; ev.push({ t: 'reveal', who: foe.side }); }
   ev.push({ t: 'hit', who: foe.side, amount, crit, guarded: foe.status.defending });
+  if (onHit === 'return-shuriken' && !foe.status.defending) {
+    me.items.shuriken++;
+    ev.push({ t: 'text', text: `A shuriken voltou para ${me.name}.` });
+  }
   if (foe.hp <= 0) {
     b.over = { winner: side, reason: 'ko' };
     ev.push({ t: 'end', winner: side, reason: 'ko' });
-    return;
+    return true;
+  }
+  if (illusion && onHit && !foe.status.defending && foe.status.sharingan?.tomoe === 3) {
+    ev.push({ t: 'resist-illusion', who: foe.side });
+    onHit = undefined;
   }
   if ((onHit === 'chill' || onHit === 'slow') && !foe.status.defending) {
     foe.status.chilled = true;
     ev.push({ t: onHit === 'slow' ? 'disrupt' : 'chill', who: foe.side });
   }
-  if (onHit === 'drain' && !foe.status.defending && foe.chakra > 0) {
+  if ((onHit === 'drain' || onHit === 'siphon') && !foe.status.defending && foe.chakra > 0) {
     const drained = Math.min(5, foe.chakra);
     foe.chakra -= drained;
     ev.push({ t: 'text', text: `${foe.name} perdeu ${drained} CH com o golpe.` });
+    if (onHit === 'siphon') {
+      const recovered = Math.min(3, drained, me.chakraMax - me.chakra);
+      me.chakra += recovered;
+      if (recovered > 0) ev.push({ t: 'focus', who: side, amount: recovered });
+    }
+  }
+  if (!foe.status.defending) {
+    if (onHit === 'root') {
+      foe.status.rootedUntil = b.round + 1;
+      ev.push({ t: 'root', who: foe.side });
+    } else if (onHit === 'silence') {
+      foe.status.silencedUntil = b.round + 1;
+      foe.status.focused = false;
+      ev.push({ t: 'silence', who: foe.side });
+    } else if (onHit === 'push' && b.distance < 2) {
+      b.distance = (b.distance + 1) as Zone;
+      ev.push({ t: 'move', who: foe.side, distance: b.distance });
+    } else if (onHit === 'close' && b.distance > 0) {
+      b.distance = (b.distance - 1) as Zone;
+      ev.push({ t: 'move', who: side, distance: b.distance, dash: true });
+    } else if (onHit === 'scorch' && foe.stamina > 0) {
+      const lost = Math.min(6, foe.stamina);
+      foe.stamina -= lost;
+      ev.push({ t: 'text', text: `${foe.name} perdeu ${lost} RES com a brasa.` });
+    } else if (onHit === 'blur') {
+      foe.status.blurredUntil = b.round + 1;
+      ev.push({ t: 'blur', who: foe.side });
+    }
   }
   maybeCounter(b, foe, me, kind, rng, ev);
+  return true;
+}
+
+function incomingDamage(fighter: Fighter, raw: number, physical: boolean, ev: Ev[]) {
+  if (physical && fighter.status.liquefiedUntil) {
+    raw *= 0.35;
+    delete fighter.status.liquefiedUntil;
+    ev.push({ t: 'liquid-impact', who: fighter.side });
+  }
+  const amount = Math.max(1, Math.round(raw * (1 - fighter.damageReduction)));
+  if (!fighter.status.iceGuard) return amount;
+  const absorbed = Math.min(amount, fighter.status.iceGuard.capacity);
+  delete fighter.status.iceGuard;
+  ev.push({ t: 'ice-block', who: fighter.side, amount: absorbed });
+  return amount - absorbed;
 }
 
 function maybeCounter(b: Battle, defender: Fighter, attacker: Fighter, kind: string, rng: Rng, ev: Ev[]) {
   if (!defender.status.defending || kind !== 'taijutsu' || b.over || b.distance !== 0) return;
   if (defender.stats.Taijutsu < attacker.stats.Taijutsu - 1 || !rng.chance(0.35)) return;
-  const amount = Math.max(1, Math.round((2 + defender.stats.Taijutsu * 0.8) * defender.power * (1 - attacker.damageReduction)));
+  const damage = (2 + defender.stats.Taijutsu * 0.8) * defender.power;
+  const amount = incomingDamage(attacker, damage, true, ev);
+  if (!amount) return;
   attacker.hp = Math.max(0, attacker.hp - amount);
   ev.push({ t: 'counter', who: defender.side, amount });
   if (attacker.hp <= 0) {

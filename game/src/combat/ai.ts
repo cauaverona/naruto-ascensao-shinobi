@@ -20,6 +20,7 @@ const ENCOUNTER_CUES: Record<keyof typeof ENCOUNTER_JUTSUS, string> = {
 /** A interface anuncia as ações preparadas e executa o mesmo plano. */
 export function duelIntent(b: Battle, side: 0 | 1): { action: Action; cue: string } | undefined {
   const me = b.fighters[side];
+  if (me.status.rootedUntil || me.status.silencedUntil) return;
   if (Object.hasOwn(ENCOUNTER_JUTSUS, me.id)) {
     const id = me.id as keyof typeof ENCOUNTER_JUTSUS;
     const technique = ENCOUNTER_JUTSUS[id];
