@@ -15,7 +15,7 @@ export interface Minigame {
   score: number;
   /** Opções clicáveis (minijogo de selos). */
   options?: { label: string; sub: string; detail?: string }[];
-  presentation?: 'woods-tracks' | 'woods-kawarimi';
+  presentation?: 'woods-tracks' | 'woods-kawarimi' | 'nara-crossing' | 'hyuga-dojo' | 'akimichi-track' | 'yamanaka-signal';
   actionLabel?: string;
   update(dt: number): void;
   render(g: G, w: number, h: number): void;

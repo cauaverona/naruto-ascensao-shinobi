@@ -8,11 +8,12 @@ import {
   ENCOUNTER_JUTSUS, GUARD_BREAK, HYOTON, HYOTON_GUARD, MEDICAL_PALM, SAND_SURGE, SHARINGAN_FOCUS, SHARINGAN_READING, WATER_SHARK,
 } from '../src/data/jutsus';
 import {
-  ABURAME_SWARM, AKIMICHI_EXPANSION, CHINOIKE_GAZE, FUMA_RETURN, HOZUKI_WATER, INUZUKA_DASH, KAGUYA_SPUR,
+  ABURAME_SWARM, AKIMICHI_EXPANSION, AKIMICHI_ROLL, CHINOIKE_GAZE, FUMA_RETURN, HOZUKI_WATER, INUZUKA_DASH, KAGUYA_SPUR,
   KURAMA_VEIL, NARA_SHADOW, SARUTOBI_EMBERS, SENJU_BREATH, UZUMAKI_SEAL, YAMANAKA_PULSE,
 } from '../src/data/clan-techniques';
 import { Rng } from '../src/core/rng';
 import { UCHIHA_WATCHFIRE } from '../src/data/uchiha-legacy';
+import { HYUGA_KAITEN, HYUGA_PALMS } from '../src/data/hyuga-patrol';
 
 function duel(seed = 1): Battle {
   const a = makeFighter({ id: 'p', name: 'Jogador', role: 'player', stats: baseStats(4), jutsus: { bunshin: 100, kawarimi: 100, henge: 100 } }, 0);
@@ -32,6 +33,132 @@ describe('combate', () => {
     rival.stats.Velocidade = 3;
     return { battle, player, rival, move: { type: 'jutsu', id } as const };
   }
+
+  it('limita a colônia em combate às porções que ficaram com o Aburame durante o reconhecimento', () => {
+    const base = duel(5);
+    const player = makeFighter({ id: 'p', name: 'Jogador', role: 'player', stats: baseStats(7),
+      jutsus: { [ABURAME_SWARM]: 100 }, insectCapacity: 1 }, 0);
+    const battle = startBattle(player, base.fighters[1], 5, 1);
+    expect(player).toMatchObject({ insects: 1, insectCapacity: 1 });
+    resolveRound(battle, [{ type: 'jutsu', id: ABURAME_SWARM }, { type: 'defend' }]);
+    expect(player.insects).toBe(0);
+    expect(resolveRound(battle, [{ type: 'focus' }, { type: 'defend' }])).toContainEqual({ t: 'swarm-regroup', who: 0 });
+    expect(player.insects).toBe(1);
+    expect(resolveRound(battle, [{ type: 'focus' }, { type: 'defend' }]).some(e => e.t === 'swarm-regroup')).toBe(false);
+
+    const away = makeFighter({ id: 'p', name: 'Jogador', role: 'player', stats: baseStats(7),
+      jutsus: { [ABURAME_SWARM]: 100 }, insectCapacity: 0 }, 0);
+    const alone = startBattle(away, base.fighters[1], 5, 1);
+    expect(available(alone, 0).find(option => option.action.type === 'jutsu' && option.action.id === ABURAME_SWARM))
+      .toMatchObject({ ok: false, why: 'Colônia em reconhecimento' });
+    away.chakra -= 5;
+    expect(resolveRound(alone, [{ type: 'focus' }, { type: 'defend' }]).some(e => e.t === 'swarm-regroup')).toBe(false);
+    expect(away.insects).toBe(0);
+  });
+
+  it('ativa o Kaiten antes de um rival mais rápido e afasta um golpe corpo a corpo totalmente absorvido', () => {
+    const { battle, player, rival, move } = clanDuel(HYUGA_KAITEN, 0);
+    player.stats.Velocidade = 2;
+    rival.stats.Velocidade = 15;
+    rival.stats.Força = 2;
+    rival.stats.Taijutsu = 2;
+    const { hp, chakra, stamina } = player;
+    const result = resolveRound(battle, [move, { type: 'taijutsu' }]);
+    expect(result[0]).toEqual({ t: 'act', who: 0, label: 'Oito Trigramas: Kaiten' });
+    expect(result.some(e => e.t === 'kaiten-block' && e.amount > 0)).toBe(true);
+    expect(result).toContainEqual({ t: 'move', who: 1, distance: 1 });
+    expect(player).toMatchObject({ hp, chakra: chakra - 10, stamina: stamina - 4 });
+    expect(player.status.kaiten).toBeUndefined();
+    expect(battle.lastPublic[0]).toBe('defend');
+  });
+
+  it('absorve arremessos sem empurrar, preserva o excesso de dano e expira mesmo sem receber golpe', () => {
+    const { battle, player, rival, move } = clanDuel(HYUGA_KAITEN, 2);
+    player.stats.Velocidade = 2;
+    rival.stats.Velocidade = 15;
+    rival.stats.Bukijutsu = 24;
+    rival.items.shuriken = 2;
+    const result = resolveRound(battle, [move, { type: 'shuriken' }]);
+    expect(result).toContainEqual({ t: 'kaiten-block', who: 0, amount: 20 });
+    expect(result.some(e => e.t === 'hit' && e.who === 0 && e.amount > 0)).toBe(true);
+    expect(battle.distance).toBe(2);
+    resolveRound(battle, [move, { type: 'defend' }]);
+    expect(player.status.kaiten).toBeUndefined();
+    const after = resolveRound(battle, [{ type: 'defend' }, { type: 'shuriken' }]);
+    expect(after.some(e => e.t === 'kaiten-block')).toBe(false);
+  });
+
+  it('absorve menos contra ninjutsu e deixa o genjutsu passar', () => {
+    for (const id of ['gokakyu', KURAMA_VEIL]) {
+      const { battle, player, rival, move } = clanDuel(HYUGA_KAITEN, 1);
+      player.stats.Velocidade = 2;
+      rival.stats.Velocidade = 15;
+      rival.stats['Controle de chakra'] = 15;
+      rival.stats.Genjutsu = 12;
+      rival.stats.Ninjutsu = 16;
+      rival.jutsus[id] = 100;
+      const result = resolveRound(battle, [move, { type: 'jutsu', id }]);
+      expect(result.some(e => e.t === 'hit' && e.who === 0)).toBe(true);
+      if (id === 'gokakyu') expect(result).toContainEqual({ t: 'kaiten-block', who: 0, amount: 10 });
+      else {
+        expect(result.some(e => e.t === 'kaiten-block')).toBe(false);
+        expect(result).toContainEqual({ t: 'blur', who: 0 });
+      }
+    }
+  });
+
+  it('bloqueia o giro sem fôlego, sem chakra ou enquanto estiver preso pela sombra', () => {
+    const { battle, player, move } = clanDuel(HYUGA_KAITEN, 1);
+    const option = () => available(battle, 0).find(item => item.action.type === 'jutsu' && item.action.id === move.id);
+    player.stamina = 4;
+    expect(option()?.why).toBe('Fôlego insuficiente');
+    player.stamina = 15;
+    player.chakra = 9;
+    expect(option()?.why).toBe('Chakra insuficiente');
+    player.chakra = 30;
+    player.status.rootedUntil = 2;
+    expect(option()?.why).toBe('Giro bloqueado pela sombra');
+    resolveRound(battle, [move, { type: 'defend' }]);
+    expect(player.chakra).toBe(30);
+    expect(player.used[HYUGA_KAITEN]).toBeUndefined();
+  });
+
+  it('as Duas Palmas drenam chakra e interrompem a concentração até o fim da próxima rodada', () => {
+    const { battle, rival, move } = clanDuel(HYUGA_PALMS, 0);
+    const chakra = rival.chakra - 5;
+    rival.chakra = chakra;
+    const events = resolveRound(battle, [move, { type: 'focus' }]);
+    expect(events).toContainEqual({ t: 'tenketsu', who: 1, drained: 4 });
+    expect(events.some(event => event.t === 'focus' && event.who === 1)).toBe(false);
+    expect(rival.chakra).toBe(chakra - 4);
+    rival.jutsus.bunshin = 100;
+    expect(available(battle, 1).find(item => item.action.type === 'focus')?.ok).toBe(false);
+    expect(available(battle, 1).find(item => item.action.type === 'jutsu' && item.action.id === 'bunshin')?.ok).toBe(true);
+    resolveRound(battle, [{ type: 'defend' }, { type: 'defend' }]);
+    expect(available(battle, 1).find(item => item.action.type === 'focus')?.ok).toBe(true);
+  });
+
+  it('as Duas Palmas exigem contato e uma defesa evita o bloqueio dos tenketsus', () => {
+    for (const distance of [0, 1] as const) {
+      const { battle, rival, move } = clanDuel(HYUGA_PALMS, distance);
+      const chakra = rival.chakra;
+      expect(available(battle, 0).find(item => item.action.type === 'jutsu' && item.action.id === HYUGA_PALMS)?.ok).toBe(distance === 0);
+      expect(resolveRound(battle, [move, { type: 'defend' }]).some(event => event.t === 'tenketsu')).toBe(false);
+      expect(rival.chakra).toBe(chakra);
+    }
+  });
+
+  it('os tenketsus impedem a IA de anunciar concentração e preservam o restante do estilo do rival', () => {
+    const { battle, rival } = clanDuel(HYUGA_PALMS, 0);
+    rival.id = 'zabuza';
+    battle.round = 1;
+    expect(duelIntent(battle, 1)?.action.type).toBe('focus');
+    rival.status.focusLockedUntil = 4;
+    expect(duelIntent(battle, 1)).toBeUndefined();
+    expect(chooseAction(battle, 1, new Rng(5)).type).not.toBe('focus');
+    battle.round = 3;
+    expect(duelIntent(battle, 1)?.action).toEqual({ type: 'taijutsu', heavy: true });
+  });
 
   it('a Chama de Vigília consome chakra e dissipa uma cópia em média distância antes de atacar', () => {
     const { battle, player, rival, move } = clanDuel(UCHIHA_WATCHFIRE, 2);
@@ -129,6 +256,46 @@ describe('combate', () => {
     const guarded = clanDuel(AKIMICHI_EXPANSION, 0);
     resolveRound(guarded.battle, [guarded.move, { type: 'defend' }]);
     expect(guarded.battle.distance).toBe(0);
+  });
+
+  it('o Tanque Humano ganha potência quando sobram 8 RES e aproxima com um acerto limpo', () => {
+    const withReserve = clanDuel(AKIMICHI_ROLL, 1);
+    const withoutReserve = clanDuel(AKIMICHI_ROLL, 1);
+    withReserve.player.stamina = 18;
+    withoutReserve.player.stamina = 17;
+    const chakra = withReserve.player.chakra;
+    const focus = { type: 'focus' } as const;
+    const strong = resolveRound(withReserve.battle, [withReserve.move, focus]);
+    const weak = resolveRound(withoutReserve.battle, [withoutReserve.move, focus]);
+    const strongHit = strong.find(e => e.t === 'hit');
+    const weakHit = weak.find(e => e.t === 'hit');
+    expect(strongHit?.who).toBe(1);
+    expect(weakHit?.who).toBe(1);
+    expect(strongHit?.amount).toBeGreaterThan(weakHit!.amount);
+    expect(strong.some(e => e.t === 'text' && e.text.includes('fôlego restante'))).toBe(true);
+    expect(weak.some(e => e.t === 'text' && e.text.includes('fôlego restante'))).toBe(false);
+    expect(strong).toContainEqual({ t: 'move', who: 0, distance: 0, dash: true });
+    expect(withReserve.player).toMatchObject({ chakra: chakra - 6, stamina: 9 });
+    expect(withoutReserve.player).toMatchObject({ chakra: chakra - 6, stamina: 8 });
+  });
+
+  it('a guarda impede o avanço do Tanque Humano, que exige distância média, fôlego e movimento livre', () => {
+    const { battle, player, move } = clanDuel(AKIMICHI_ROLL, 1);
+    const option = () => available(battle, 0).find(item => item.action.type === 'jutsu' && item.action.id === move.id);
+    player.stamina = 9;
+    expect(option()?.why).toBe('Fôlego insuficiente');
+    player.stamina = 18;
+    player.status.rootedUntil = 1;
+    expect(option()?.why).toBe('Preso pela sombra');
+    delete player.status.rootedUntil;
+    for (const distance of [0, 2] as const) {
+      battle.distance = distance;
+      expect(option()?.why).toBe('Fora do alcance');
+    }
+    battle.distance = 1;
+    const events = resolveRound(battle, [move, { type: 'defend' }]);
+    expect(events.some(e => e.t === 'hit' && e.who === 1 && e.guarded)).toBe(true);
+    expect(battle.distance).toBe(1);
   });
 
   it('o pulso Yamanaka interrompe técnicas de chakra e expõe o usuário até o fim da rodada seguinte', () => {

@@ -6,6 +6,8 @@ import { SUNA_SENSEI, SUNA_TEAM } from '../data/sand-frontier-map';
 import { ROAD_SENSEI, ROAD_TEAM } from '../data/waves-road-map';
 import { VILLAGE_SENSEI, VILLAGE_TEAM } from '../data/waves-village-map';
 import { WOODS_TENTEN } from '../data/konoha-forest';
+import { HYUGA_HINATA_POST, HYUGA_NEJI_POST } from '../data/hyuga-dojo';
+import { hyugaDojoOpen } from './hyuga-dojo';
 import { woodsPatrolClosed } from './konoha-forest';
 import { MEMORIAL_GUIDE, MEMORIAL_VISITOR } from '../data/memorial';
 import { memorialGuidePresent, memorialVisitorPresent } from './memorial';
@@ -130,6 +132,8 @@ export function npcAgenda(c: Campaign, inClass = false, period: Period = c.perio
       spot = { map: 'campo', x: id === 'asuma' ? 429 : 405, y: 217, dir: 'down' };
     } else if (id === 'tenten' && !isTeam && stage === 'concluida' && period === 1 && c.day % 3 === 1 && !woodsPatrolClosed(c)) {
       spot = WOODS_TENTEN;
+    } else if (period === 0 && (id === 'neji' || id === 'hinata') && hyugaDojoOpen(c) && !inClass) {
+      spot = id === 'neji' ? HYUGA_NEJI_POST : HYUGA_HINATA_POST;
     } else spot = (c.day === 1 && period === 0 ? FIRST_MORNING[id] : undefined) ?? def.schedule[period];
 
     if (!spot || (spot.map === 'sala' && !inClass) || !followsRoutine(c, id, spot.map, phase)) continue;

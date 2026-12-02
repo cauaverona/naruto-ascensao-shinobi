@@ -21,6 +21,7 @@ const ENCOUNTER_CUES: Record<keyof typeof ENCOUNTER_JUTSUS, string> = {
 export function duelIntent(b: Battle, side: 0 | 1): { action: Action; cue: string } | undefined {
   const me = b.fighters[side];
   if (me.status.rootedUntil || me.status.silencedUntil) return;
+  const canFocus = !me.status.focusLockedUntil;
   if (Object.hasOwn(ENCOUNTER_JUTSUS, me.id)) {
     const id = me.id as keyof typeof ENCOUNTER_JUTSUS;
     const technique = ENCOUNTER_JUTSUS[id];
@@ -31,7 +32,7 @@ export function duelIntent(b: Battle, side: 0 | 1): { action: Action; cue: strin
       if (b.distance > technique.range[1]) return { action: { type: 'advance' }, cue: `${me.name} avança para entrar no alcance da técnica.` };
       if (me.chakra >= technique.chakraCost) return { action: { type: 'jutsu', id: technique.id }, cue: ENCOUNTER_CUES[id] };
     }
-    if (phase === 1) return { action: { type: 'focus' }, cue: `${me.name} faz uma pausa para recuperar chakra. É a sua abertura.` };
+    if (phase === 1 && canFocus) return { action: { type: 'focus' }, cue: `${me.name} faz uma pausa para recuperar chakra. É a sua abertura.` };
     if (phase === 2 && id === 'kidomaru' && me.items.shuriken > 0 && b.distance > 0) {
       return { action: { type: 'shuriken' }, cue: 'Kidōmaru leva as mãos às bolsas. Prepare a guarda contra o arremesso.' };
     }
@@ -41,7 +42,7 @@ export function duelIntent(b: Battle, side: 0 | 1): { action: Action; cue: strin
     if (phase === 0 && available(b, side).some(({ action, ok }) => ok && action.type === 'jutsu' && action.id === HYOTON)) {
       return { action: { type: 'jutsu', id: HYOTON }, cue: 'Haku reúne gelo entre as mãos. Use a guarda ou uma substituição.' };
     }
-    if (phase === 1 && me.chakra < me.chakraMax) {
+    if (phase === 1 && canFocus && me.chakra < me.chakraMax) {
       return { action: { type: 'focus' }, cue: 'Haku baixa as mãos para recuperar chakra. É sua chance de atacar.' };
     }
     if (b.distance === 0 && phase !== 1) {
@@ -53,7 +54,7 @@ export function duelIntent(b: Battle, side: 0 | 1): { action: Action; cue: strin
     if (phase === 0 && b.distance !== 2 && me.stamina >= 6) return {
       action: { type: 'taijutsu', heavy: true }, cue: 'Zabuza ergue a lâmina para um corte pesado. Defender reduz muito o impacto.',
     };
-    if (phase === 1) return {
+    if (phase === 1 && canFocus) return {
       action: { type: 'focus' }, cue: 'Zabuza apoia a lâmina no chão para recuperar o fôlego. O flanco está aberto.',
     };
   }
@@ -65,7 +66,7 @@ export function duelIntent(b: Battle, side: 0 | 1): { action: Action; cue: strin
     if (phase === 1 && b.distance > 0 && me.items.shuriken > 0) {
       return { action: { type: 'shuriken' }, cue: 'O batedor procura um ângulo para arremessar. Feche a distância ou use a guarda.' };
     }
-    if (phase === 2) return {
+    if (phase === 2 && canFocus) return {
       action: { type: 'focus' }, cue: 'O batedor desfaz os selos para recuperar chakra. Aproveite a abertura.',
     };
   }
@@ -77,7 +78,7 @@ export function duelIntent(b: Battle, side: 0 | 1): { action: Action; cue: strin
     if (phase === 1 && available(b, side).some(({ action, ok }) => ok && action.type === 'jutsu' && action.id === SAND_SURGE)) {
       return { action: { type: 'jutsu', id: SAND_SURGE }, cue: 'A areia se ergue para uma investida pesada. Defenda ou prepare uma substituição.' };
     }
-    if (phase === 2) return {
+    if (phase === 2 && canFocus) return {
       action: { type: 'focus' }, cue: 'A areia baixa enquanto Gaara recupera o fôlego. Ataque agora, com a defesa aberta.',
     };
   }
@@ -89,7 +90,7 @@ export function duelIntent(b: Battle, side: 0 | 1): { action: Action; cue: strin
     if (phase !== 2 && b.distance > 0 && me.items.shuriken > 0 && me.stamina >= 2) return {
       action: { type: 'shuriken' }, cue: 'O invasor leva a mão à bolsa. Defenda o arremesso ou feche a distância.',
     };
-    if (phase === 2) return {
+    if (phase === 2 && canFocus) return {
       action: { type: 'focus' }, cue: 'O invasor baixa a guarda para recuperar fôlego. Aproveite a abertura.',
     };
   }
@@ -109,7 +110,7 @@ export function duelIntent(b: Battle, side: 0 | 1): { action: Action; cue: strin
     if (phase === 1 && me.stamina >= 6) return {
       action: { type: 'taijutsu', heavy: true }, cue: 'Kisame ergue a lâmina para um golpe pesado. Use a guarda ou deixe uma substituição preparada.',
     };
-    if (phase === 2) return {
+    if (phase === 2 && canFocus) return {
       action: { type: 'focus' }, cue: 'Kisame apoia a lâmina no chão para recuperar chakra. Aproveite a abertura.',
     };
   }
@@ -128,7 +129,7 @@ export function duelIntent(b: Battle, side: 0 | 1): { action: Action; cue: strin
     if (phase === 1 && b.distance > 0 && me.items.shuriken > 0 && me.stamina >= 2) return {
       action: { type: 'shuriken' }, cue: 'Sasuke leva a mão à bolsa. Ele vai lançar shuriken para manter a distância.',
     };
-    if (phase === 2) return {
+    if (phase === 2 && canFocus) return {
       action: { type: 'focus' }, cue: 'Sasuke baixa a guarda para recuperar chakra. Aproveite a abertura.',
     };
   }

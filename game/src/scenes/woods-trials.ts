@@ -1,4 +1,5 @@
 import type { Sfx } from '../audio';
+import { NARA_LAST_STEP, naraCastResult, naraInReach, naraUnderCover, type NaraPost } from '../data/nara-crossing';
 import { drawCombatEffect } from '../render/combat-effects';
 import { makeRandom, ovalpx, poly, px, type G } from '../render/gfx';
 import { drawActor, type Actor, type CombatPose } from '../render/sprites';
@@ -37,6 +38,107 @@ function centerText(g: G, text: string, x: number, y: number, size: number, colo
   g.fillStyle = color;
   g.fillText(text, x, y);
   g.restore();
+}
+
+export class NaraCrossingTrial implements Minigame {
+  readonly presentation = 'nara-crossing';
+  readonly title = 'Entre as sombras da ponte';
+  done = false;
+  score = 0;
+  private step = 0;
+  private shown = 0;
+  options: Minigame['options'];
+  private readonly scout: Actor = {
+    role: 'player',
+    look: { skin: 'Bronzeada', hair: 'Prateado', cut: 'Curto', coat: 'Musgo', trim: 'Azul' },
+  };
+
+  constructor(private post: NaraPost, private player: Actor, private reduced: boolean, private canCast: boolean) {
+    this.options = this.choices();
+  }
+
+  get castStep() { return this.step; }
+  get help() {
+    return this.canCast
+      ? 'Avance a travessia no seu ritmo. Lance quando a faixa azul estiver sob um pilar e ao alcance da sua sombra.'
+      : 'Você pode observar a travessia. Recupere chakra antes de estender a sombra.';
+  }
+
+  private choices() {
+    return [
+      { label: this.step === NARA_LAST_STEP ? 'Repetir a travessia' : 'Observar mais um passo', sub: '1 · Sem custo' },
+      ...(this.canCast ? [{ label: 'Estender a sombra', sub: '2 · Executar' }] : []),
+    ];
+  }
+
+  choose(i: number) {
+    if (this.done) return;
+    if (i === 0) {
+      this.step = this.step === NARA_LAST_STEP ? 0 : this.step + 1;
+      if (this.reduced || this.step === 0) this.shown = this.step;
+      this.options = this.choices();
+    } else if (i === 1 && this.canCast) {
+      this.shown = this.step;
+      this.done = true;
+      this.score = naraCastResult(this.post, this.step).passed ? 1 : 0;
+      this.options = undefined;
+    }
+  }
+
+  press() {}
+
+  update(dt: number) {
+    this.shown = Math.min(this.step, this.shown + dt * 5);
+  }
+
+  status() {
+    if (this.done) return this.score ? 'Mensageiro imobilizado sob o pilar' : 'O mensageiro completou o passo';
+    const range = naraInReach(this.post, this.step) ? 'Ao alcance' : 'Fora do alcance';
+    const cover = naraUnderCover(this.step) ? 'Faixa azul sob o pilar' : 'Sem cobertura para abordar';
+    return `${this.post.label} · Passo ${this.step + 1}/${NARA_LAST_STEP + 1} · ${range} · ${cover}`;
+  }
+
+  render(g: G, w: number, h: number) {
+    const frame = fieldFrame(g, w, h, Math.min(116, Math.round(h * .52)));
+    const interval = Math.floor((frame.w - 36) / 7);
+    const left = frame.x + Math.round((frame.w - interval * 6) / 2);
+    const feet = frame.y + frame.h - 27;
+    const x = (step: number) => left + interval * step;
+    px(g, frame.x + 4, feet - 20, frame.w - 8, 37, '#29575b');
+    for (let i = 0; i < 10; i++) {
+      const shimmerX = frame.x + 10 + (i % 5) * Math.floor((frame.w - 22) / 5) + (i >= 5 ? 7 : 0);
+      px(g, shimmerX, feet + (i < 5 ? 10 : -15), 9, 1, '#528787');
+      px(g, shimmerX + 4, feet + (i < 5 ? 12 : -13), 7, 1, '#396b6b');
+    }
+    px(g, x(0) - 10, feet - 8, interval * 6 + 20, 16, '#624731');
+    for (let i = 0; i <= NARA_LAST_STEP; i++) {
+      const cell = x(i);
+      const color = naraUnderCover(i) ? '#49444c' : i % 2 ? '#99704c' : '#af8657';
+      px(g, cell - 9, feet - 7, 18, 13, color);
+      px(g, cell - 8, feet + 4, 16, 1, '#c4a470');
+      if (naraInReach(this.post, i)) {
+        px(g, cell - 9, feet + 7, 18, 2, '#b5a8d6');
+      }
+      if (naraUnderCover(i)) {
+        px(g, cell - 7, feet - 16, 4, 11, '#40362b');
+        px(g, cell + 4, feet - 16, 4, 11, '#40362b');
+      }
+      centerText(g, String(i + 1), cell, feet + 21, 11, '#e3d7bc');
+    }
+    const scoutX = x(this.shown);
+    if (this.done && naraInReach(this.post, this.step)) {
+      const playerX = x(this.post.lane);
+      px(g, Math.min(playerX, scoutX), feet - 3, Math.abs(scoutX - playerX) + 1, 4, '#262138');
+      if (this.score) ovalpx(g, scoutX, feet - 1, 10, 3, '#262138');
+    }
+    drawActor(g, x(this.post.lane), feet - 16, this.player, this.post.lane === 0 ? 'right' : 'left', -1);
+    const moving = !this.reduced && this.shown < this.step;
+    drawActor(g, scoutX, feet, this.scout, 'right', moving ? Math.floor(this.shown * 10) % 4 : -1);
+    if (naraUnderCover(this.step)) {
+      px(g, scoutX + 5, feet - 15, 8, 4, '#9fc9e2');
+      px(g, scoutX + 6, feet - 15, 5, 1, '#e3ebeb');
+    }
+  }
 }
 
 function notches(g: G, x: number, y: number, results: readonly boolean[], count: number) {

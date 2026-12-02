@@ -2,12 +2,14 @@ import type { Jutsu } from './jutsus';
 
 export const NARA_SHADOW = 'nara-sombra-de-imitacao';
 export const AKIMICHI_EXPANSION = 'akimichi-impacto-de-expansao';
+export const AKIMICHI_ROLL = 'akimichi-tanque-humano';
 export const YAMANAKA_PULSE = 'yamanaka-pulso-mental';
 export const UZUMAKI_SEAL = 'uzumaki-selo-de-dissipacao';
 export const ABURAME_SWARM = 'aburame-drenagem';
 export const INUZUKA_DASH = 'inuzuka-investida';
 export const INSECT_LIMIT = 2;
 export const SENJU_BREATH = 'senju-segundo-folego';
+export function senjuBreathRecovery(mastery: number) { return 7 + Math.floor(mastery / 20); }
 export const SARUTOBI_EMBERS = 'sarutobi-brasa-de-cobertura';
 export const KAGUYA_SPUR = 'kaguya-espora';
 export const HOZUKI_WATER = 'hozuki-fluidez';
@@ -31,6 +33,16 @@ export const CLAN_TECHNIQUES: Record<string, Jutsu> = {
     effect: 'damage', power: 13, visual: 'expansion', onHit: 'push', attackStat: 'Força',
     trains: ['Força', 'Resistência'],
     description: 'Com um acerto limpo, o golpe empurra o rival para a distância média. O braço ampliado exige chakra e fôlego.',
+    evolvesTo: [AKIMICHI_ROLL],
+  },
+  [AKIMICHI_ROLL]: {
+    id: AKIMICHI_ROLL, name: 'Tanque Humano', meaning: 'Rolamento de corpo expandido',
+    category: 'Taijutsu', rank: 'C', clan: 'Akimichi', era: 'classico', acquisition: 'Circuito de expansão com Chōji no Campo de Treino',
+    requirements: { Força: 7, Resistência: 6, 'Controle de chakra': 5 }, chakraCost: 6, staminaCost: 10, range: [1, 1],
+    effect: 'damage', power: 14, visual: 'expansion-roll', onHit: 'close', attackStat: 'Força',
+    reservePower: { remaining: 8, bonus: 5 },
+    trains: ['Resistência', 'Força'],
+    description: 'Parte da distância média e se aproxima com um acerto limpo. Se sobrarem pelo menos 8 RES depois do custo, o impulso adiciona 5 de potência.',
   },
   [YAMANAKA_PULSE]: {
     id: YAMANAKA_PULSE, name: 'Pulso Mental', meaning: 'Interferência mental de curta duração',

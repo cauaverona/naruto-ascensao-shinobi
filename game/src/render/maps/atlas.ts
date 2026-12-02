@@ -3,6 +3,7 @@ import type { GameMap, Spot } from './types';
 import { TOWER_DOOR } from '../../data/hokage-tower';
 import { HOSPITAL_DOOR } from '../../data/hospital';
 import { CISTERN_MOUTH } from '../../data/woods-cistern';
+import { HYUGA_DOJO_DOOR } from '../../data/hyuga-dojo';
 
 export interface MapGoal {
   map: MapId;
@@ -32,7 +33,7 @@ interface AtlasInput {
   paint(g: CanvasRenderingContext2D, area: GameMap): void;
 }
 
-const KONOHA: MapId[] = ['rua', 'campo', 'sala', 'torre', 'hospital', 'bosque'];
+const KONOHA: MapId[] = ['rua', 'campo', 'sala', 'torre', 'hospital', 'bosque', 'dojo-hyuga'];
 const LEGEND: Record<MarkerKind, string> = {
   player: 'Você', objective: 'Objetivo', exit: 'Passagem', place: 'Local', mission: 'Missão',
 };
@@ -50,7 +51,7 @@ function markersFor(input: AtlasInput, area: GameMap): Marker[] {
   const exits: Marker[] = area.exits.map(({ rect, label, to }) =>
     ({ id: `saida-${to}`, name: label, kind: 'exit', to, x: rect.x + rect.w / 2, y: rect.y + rect.h / 2 }));
   if (area.id === 'rua') {
-    const indoorDoors = { academia: 'sala', [TOWER_DOOR.id]: 'torre', [HOSPITAL_DOOR.id]: 'hospital' } as const;
+    const indoorDoors = { academia: 'sala', [TOWER_DOOR.id]: 'torre', [HOSPITAL_DOOR.id]: 'hospital', [HYUGA_DOJO_DOOR.id]: 'dojo-hyuga' } as const;
     for (const door of area.spots) {
       const to = indoorDoors[door.id as keyof typeof indoorDoors];
       if (to) exits.push({ id: door.id, name: door.label, kind: 'exit', to, x: door.x, y: door.y });

@@ -23,10 +23,36 @@ import { ACADEMY_STATS, combatPower, maxVitals } from '../src/data/stats';
 import { GUARD_BREAK, HYOTON, HYOTON_GUARD, JUTSUS, MEDICAL_PALM, SHARINGAN_FOCUS, SHARINGAN_READING } from '../src/data/jutsus';
 import { completeSharinganCopy, completeSharinganTrial, sharinganBattle, sharinganCopies, sharinganStage, sharinganTrial } from '../src/systems/sharingan';
 import {
-  ABURAME_SWARM, AKIMICHI_EXPANSION, CHINOIKE_GAZE, FUMA_RETURN, HOZUKI_WATER, INUZUKA_DASH, KAGUYA_SPUR,
+  ABURAME_SWARM, AKIMICHI_EXPANSION, AKIMICHI_ROLL, CHINOIKE_GAZE, FUMA_RETURN, HOZUKI_WATER, INUZUKA_DASH, KAGUYA_SPUR,
   KURAMA_VEIL, NARA_SHADOW, SARUTOBI_EMBERS, SENJU_BREATH, UZUMAKI_SEAL, YAMANAKA_PULSE,
 } from '../src/data/clan-techniques';
 import { clanLesson, completeClanLesson, inuzukaCompanion, localClanLesson, practiceWithCompanion } from '../src/systems/clan-training';
+import { akimichiRollLesson, completeAkimichiRollLesson } from '../src/systems/akimichi-roll';
+import { YAMANAKA_LISTEN_POSTS, YAMANAKA_RETURN_POSTS } from '../src/data/yamanaka-signal';
+import { ABURAME_RETURN, ABURAME_ROUTES } from '../src/data/aburame-scout';
+import { INUZUKA_TRAILS } from '../src/data/inuzuka-patrol';
+import { SENJU_CROSSINGS, SENJU_LOAD, SENJU_SHELTER } from '../src/data/senju-delivery';
+import { SARUTOBI_BEACON, SARUTOBI_POSTS, SARUTOBI_WINDSOCK } from '../src/data/sarutobi-signal';
+import {
+  castSarutobiSignal, confirmSarutobiReply, finishSarutobiSignal, recordSarutobiWind,
+  sarutobiSignalReport, sarutobiSignalSpots, sarutobiSignalStage, sarutobiTailwind, startSarutobiSignal,
+} from '../src/systems/sarutobi-signal';
+import {
+  breatheDuringSenjuDelivery, finishSenjuCrossing, finishSenjuDelivery, secureSenjuCrossing, senjuDeliverySpots,
+  senjuDeliveryStage, startSenjuDelivery, takeSenjuLoad, unloadSenjuRemedies,
+} from '../src/systems/senju-delivery';
+import {
+  checkInuzukaScent, finishInuzukaPatrol, inuzukaPatrolCompanion, inuzukaPatrolReport, inuzukaPatrolScentNotes,
+  inuzukaPatrolSpots, inuzukaPatrolStage, inuzukaScentIsFresh, secureInuzukaBag, startInuzukaPatrol,
+} from '../src/systems/inuzuka-patrol';
+import {
+  aburameCapacity, aburameChosenRoute, aburameNeedsPrep, aburameScoutNotes, aburameScoutSpots, aburameScoutStage,
+  collectAburameScouts, dispatchAburameScouts, finishAburameScout, startAburameScout, verifyAburameRoute,
+} from '../src/systems/aburame-scout';
+import {
+  attemptYamanakaListen, finishYamanakaSignal, offerYamanakaSignal, reportYamanakaSignal, startYamanakaSignal,
+  yamanakaReport, yamanakaSignalSpots, yamanakaSignalStage,
+} from '../src/systems/yamanaka-signal';
 import { trainingFor } from '../src/data/training';
 import { attemptYukiGuard, awakenHyoton, awakenOcular, byakuganLesson, completeByakuganLesson,
   knowsByakuganScan, ocularTrial, yukiGuardTrial, yukiTrial } from '../src/systems/heritage';
@@ -39,8 +65,30 @@ import { onValleyFloor, VALLEY_ENTRY, VALLEY_MAP_FLAG, VALLEY_SASUKE } from '../
 import { canReconcile, classicChapter, recordForestAmbush, resolveChapter } from '../src/systems/classic';
 import { followsRoutine, ichirakuService, worldPhase } from '../src/systems/narrative';
 import { fileTowerAssignmentReport, towerAdministration, towerFieldArchive, towerMissionDesk } from '../src/systems/hokage-tower';
-import { TOWER_ENTRY } from '../src/data/hokage-tower';
+import { TOWER_ENTRY, TOWER_RECEPTION } from '../src/data/hokage-tower';
 import { UCHIHA_CLUES, UCHIHA_WATCHFIRE } from '../src/data/uchiha-legacy';
+import { HYUGA_KAITEN, HYUGA_LOOKOUTS, HYUGA_PALMS, HYUGA_WARD } from '../src/data/hyuga-patrol';
+import {
+  attemptHyugaPalms, attemptHyugaScan, finishHyugaPatrol, hyugaPalmsTrial, hyugaPatrolNotes,
+  hyugaPatrolSpots, hyugaPatrolStage, releaseHyugaWard, startHyugaPatrol,
+} from '../src/systems/hyuga-patrol';
+import {
+  UZUMAKI_CHEST, UZUMAKI_MARK, UZUMAKI_VEIL, attemptUzumakiVeil, finishUzumakiArchive,
+  offerUzumakiArchive, readUzumakiMark, recoverUzumakiLedger, startUzumakiArchive, uzumakiArchiveSpots, uzumakiArchiveStage,
+} from '../src/systems/uzumaki-archive';
+import { NARA_LOOKOUT, NARA_POSTS } from '../src/data/nara-crossing';
+import {
+  HYUGA_DOJO_BOARD, HYUGA_DOJO_BOUNDS, HYUGA_DOJO_DOOR, HYUGA_DOJO_ENTRY, HYUGA_DOJO_EXIT, HYUGA_DOJO_TARGET,
+  HYUGA_DOJO_WALLS, HYUGA_HINATA_POST, HYUGA_NEJI_POST,
+} from '../src/data/hyuga-dojo';
+import {
+  canEnterHyugaDojo, completeDojoPractice, dojoPracticeUsed, hyugaDojoPracticeOptions, kaitenLesson, learnKaitenAtDojo,
+} from '../src/systems/hyuga-dojo';
+import { blocked, type GameMap } from '../src/render/maps/types';
+import {
+  castNaraCrossing, finishNaraCrossing, naraCrossingSpots, naraCrossingStage, naraSuccessfulPost,
+  offerNaraCrossing, readNaraLookout, startNaraCrossing,
+} from '../src/systems/nara-crossing';
 import {
   UCHIHA_RECORD_REWARD, attemptWatchfire, beginUchihaRecord, compareUchihaRecord, finishUchihaRecord, offerUchihaRecord,
   recordUchihaClue, uchihaClueSpots, uchihaRecordLabel, uchihaRecordNotes, uchihaRecordPlacement, uchihaRecordStage, watchfireTrial,
@@ -95,6 +143,798 @@ const profile: Profile = {
 };
 const fresh = (fidelity: Campaign['settings']['fidelity'] = 'equilibrado', seed = 42) =>
   newCampaign(profile, { difficulty: 'normal', fidelity }, seed);
+
+describe('A ronda do ponto cego', () => {
+  function genin() {
+    const c = fresh();
+    Object.assign(c, { version: '0.5.51', map: 'campo', era: 'classico', rank: 'Genin', period: 1, day: 20 });
+    Object.assign(c.flags, { 'academia-concluida': true, 'genin-etapa': 'concluida', 'patrulha-concluida': true,
+      'ondas-acampamento': true, 'classico-capitulo': 8 });
+    c.profile.clan = 'Hyūga';
+    c.jutsus['juken-inicial'] = 45;
+    return decode(JSON.stringify(c));
+  }
+
+  it('exige a visão de campo e preserva cada descoberta entre tentativas e recargas', () => {
+    let c = genin();
+    const [north, south] = HYUGA_LOOKOUTS;
+    const { xp, ryo, actions } = c;
+    expect(startHyugaPatrol(c)).toBe(false);
+    c.flags['byakugan-visao-de-campo'] = true;
+    c.profile.clan = 'Uchiha';
+    expect(startHyugaPatrol(c)).toBe(false);
+    c.profile.clan = 'Hyūga';
+    expect(startHyugaPatrol(c)).toBe(true);
+    expect(startHyugaPatrol(c)).toBe(false);
+    expect(hyugaPatrolSpots(c)).toEqual([north, south]);
+    expect(attemptHyugaScan(c, south.id, 1)).toBeUndefined();
+    Object.assign(c, { map: 'bosque', x: south.x, y: south.y, chakra: 4 });
+    expect(attemptHyugaScan(c, north.id, 1)).toBeUndefined();
+    expect(attemptHyugaScan(c, south.id, 1)).toBeUndefined();
+    c.chakra = 20;
+    expect(attemptHyugaScan(c, south.id, NaN)).toBeUndefined();
+    expect(attemptHyugaScan(c, south.id, 0.5)).toEqual({ passed: false });
+    expect(c.chakra).toBe(15);
+    expect(hyugaPatrolNotes(c)).toEqual([]);
+    expect(attemptHyugaScan(c, south.id, 0.75)).toEqual({ passed: true });
+    c = decode(JSON.stringify(c));
+    expect(hyugaPatrolNotes(c)).toEqual([south]);
+    expect(attemptHyugaScan(c, south.id, 1)).toBeUndefined();
+    expect(c.chakra).toBe(10);
+    Object.assign(c, { x: north.x, y: north.y });
+    c.flags['bosque-iori'] = 'escolta';
+    expect(hyugaPatrolSpots(c)).toEqual([]);
+    expect(attemptHyugaScan(c, north.id, 1)).toBeUndefined();
+    c.flags['bosque-iori'] = 'relato';
+    expect(attemptHyugaScan(c, north.id, 1)).toEqual({ passed: true });
+    expect(hyugaPatrolSpots(c)).toEqual([HYUGA_WARD]);
+    expect(releaseHyugaWard(c, 'desvio')).toBe(false);
+    Object.assign(c, { x: HYUGA_WARD.x, y: HYUGA_WARD.y });
+    expect(releaseHyugaWard(c, 'luz')).toBe(false);
+    expect(releaseHyugaWard(c, 'desvio')).toBe(true);
+    expect(finishHyugaPatrol(c)).toBe(false);
+    c.map = 'campo';
+    const { amizade, confianca } = c.npcs.hinata.bond;
+    expect(finishHyugaPatrol(c)).toBe(true);
+    c = decode(JSON.stringify(c));
+    expect(finishHyugaPatrol(c)).toBe(false);
+    expect(hyugaPatrolStage(c)).toBe('concluida');
+    expect(c).toMatchObject({ xp: xp + 70, ryo: ryo + 60, actions });
+    expect(c.npcs.hinata.bond).toMatchObject({ amizade: amizade + 3, confianca: confianca + 4 });
+  });
+
+  it('habilita a prática de Neji após a ronda e aplica os custos uma vez por tentativa', () => {
+    const c = genin();
+    c.flags['byakugan-visao-de-campo'] = true;
+    expect(hyugaPalmsTrial(c)).toBeUndefined();
+    c.flags['missao-ronda-hyuga'] = 'concluida';
+    Object.assign(c.stats, { 'Percepção': 6, Taijutsu: 5, 'Controle de chakra': 5 });
+    expect(hyugaPalmsTrial(c)?.missing).toEqual(['Palma do Jūken 45/50%']);
+    c.jutsus['juken-inicial'] = 50;
+    Object.assign(c, { actions: 3, chakra: 18, stamina: 15 });
+    c.period = 2;
+    expect(attemptHyugaPalms(c, 1)).toBeUndefined();
+    c.period = 1;
+    expect(attemptHyugaPalms(c, 0.5)).toEqual({ passed: false, nightfall: false });
+    expect(c).toMatchObject({ actions: 2, chakra: 12, stamina: 10 });
+    expect(attemptHyugaPalms(c, 2 / 3)).toEqual({ passed: true, nightfall: false });
+    expect(c).toMatchObject({ actions: 1, chakra: 6, stamina: 5 });
+    const restored = decode(JSON.stringify(c));
+    expect(restored.jutsus[HYUGA_PALMS]).toBe(35);
+    expect(attemptHyugaPalms(restored, 1)).toBeUndefined();
+  });
+});
+
+describe('O fecho da margem', () => {
+  function veteran() {
+    const c = fresh();
+    c.profile.clan = 'Uzumaki';
+    learn(c, UZUMAKI_SEAL, 35);
+    Object.assign(c, { version: '0.5.52', era: 'classico', map: 'torre', rank: 'Genin',
+      day: 20, period: 1, x: TOWER_RECEPTION.x, y: TOWER_RECEPTION.y + 8 });
+    Object.assign(c.flags, { 'academia-concluida': true, 'genin-etapa': 'concluida', 'patrulha-concluida': true,
+      'ondas-acampamento': true, 'classico-capitulo': 8 });
+    return decode(JSON.stringify(c));
+  }
+
+  it('oferece a investigação depois da formação a quem já aprendeu o Selo de Dissipação', () => {
+    const c = veteran();
+    expect(offerUzumakiArchive(c)).toBe(true);
+    expect(uzumakiArchiveSpots(c, 'bosque')).toEqual([]);
+    c.profile.clan = 'Sem clã';
+    expect(offerUzumakiArchive(c)).toBe(false);
+    c.profile.clan = 'Uzumaki';
+    delete c.jutsus[UZUMAKI_SEAL];
+    expect(offerUzumakiArchive(c)).toBe(false);
+    learn(c, UZUMAKI_SEAL, 35);
+    c.flags['genin-etapa'] = 'ondas';
+    expect(offerUzumakiArchive(c)).toBe(false);
+    c.flags['genin-etapa'] = 'concluida';
+    c.x = TOWER_ENTRY.x;
+    expect(offerUzumakiArchive(c)).toBe(false);
+    c.x = TOWER_RECEPTION.x;
+    expect(startUzumakiArchive(c)).toBe(true);
+    expect(startUzumakiArchive(c)).toBe(false);
+    expect(uzumakiArchiveSpots(c, 'torre')).toEqual([]);
+    expect(uzumakiArchiveSpots(c, 'bosque')).toEqual([UZUMAKI_MARK]);
+  });
+
+  it('guarda a inscrição e o cofre revelado, cobra as tentativas e aplica o avanço de selamento uma vez', () => {
+    let c = veteran();
+    const { xp, ryo, actions, period } = c;
+    c.statXp['Fūinjutsu'] = 0;
+    c.stats['Fūinjutsu'] = 2;
+    expect(startUzumakiArchive(c)).toBe(true);
+    Object.assign(c, { map: 'bosque', x: UZUMAKI_VEIL.x, y: UZUMAKI_VEIL.y, chakra: 23 });
+    expect(recoverUzumakiLedger(c)).toBe(false);
+    expect(attemptUzumakiVeil(c, 'interrompida', 1)).toBeUndefined();
+    Object.assign(c, { x: UZUMAKI_MARK.x, y: UZUMAKI_MARK.y });
+    expect(readUzumakiMark(c)).toBe(true);
+    c = decode(JSON.stringify(c));
+    expect(uzumakiArchiveSpots(c, 'bosque')).toEqual([UZUMAKI_VEIL]);
+    expect(attemptUzumakiVeil(c, 'interrompida', 1)).toBeUndefined();
+    Object.assign(c, { x: UZUMAKI_VEIL.x, y: UZUMAKI_VEIL.y });
+    c.flags['bosque-iori'] = 'escolta';
+    expect(uzumakiArchiveSpots(c, 'bosque')).toEqual([]);
+    expect(attemptUzumakiVeil(c, 'interrompida', 1)).toBeUndefined();
+    c.flags['bosque-iori'] = 'relato';
+    expect(attemptUzumakiVeil(c, 'interrompida', NaN)).toBeUndefined();
+    expect(c.chakra).toBe(23);
+    expect(attemptUzumakiVeil(c, 'inteira', 1)).toEqual({ passed: false });
+    expect(attemptUzumakiVeil(c, 'interrompida', 0.5)).toEqual({ passed: false });
+    expect(c.chakra).toBe(11);
+    expect(uzumakiArchiveStage(c)).toBe('fecho');
+    c.chakra = 5;
+    expect(attemptUzumakiVeil(c, 'interrompida', 1)).toBeUndefined();
+    c.chakra = 11;
+    expect(attemptUzumakiVeil(c, 'interrompida', 0.75)).toEqual({ passed: true });
+    c = decode(JSON.stringify(c));
+    expect(c).toMatchObject({ chakra: 5, actions, period });
+    expect(uzumakiArchiveSpots(c, 'bosque')).toEqual([UZUMAKI_CHEST]);
+    expect(recoverUzumakiLedger(c)).toBe(true);
+    expect(recoverUzumakiLedger(c)).toBe(false);
+    expect(finishUzumakiArchive(c)).toBeUndefined();
+    Object.assign(c, { map: 'torre', x: TOWER_RECEPTION.x, y: TOWER_RECEPTION.y + 8 });
+    expect(finishUzumakiArchive(c)).toMatchObject({ gains: 1, xp: 65 });
+    c = decode(JSON.stringify(c));
+    expect(c).toMatchObject({ xp: xp + 65, ryo: ryo + 55, actions, period });
+    expect(c.stats['Fūinjutsu']).toBe(3);
+    expect(c.jutsus[UZUMAKI_SEAL]).toBe(44.9);
+    expect(uzumakiArchiveStage(c)).toBe('concluida');
+    expect(finishUzumakiArchive(c)).toBeUndefined();
+  });
+});
+
+describe('Dojô Hyūga', () => {
+  function graduate() {
+    const c = fresh();
+    Object.assign(c, { version: '0.5.54', era: 'classico', rank: 'Genin', map: 'rua', x: HYUGA_DOJO_DOOR.x,
+      y: HYUGA_DOJO_DOOR.y + 8, day: 20, period: 0 });
+    Object.assign(c.flags, { 'academia-concluida': true, 'genin-etapa': 'concluida', 'patrulha-concluida': true,
+      'ondas-acampamento': true, 'classico-capitulo': 8 });
+    c.profile.clan = 'Hyūga';
+    learn(c, 'juken-inicial', 45);
+    return c;
+  }
+
+  it('ensina Kaiten após dominar as duas técnicas e compartilha o limite diário do tatami', () => {
+    let c = graduate();
+    Object.assign(c, { version: '0.5.55', map: 'dojo-hyuga', ...HYUGA_DOJO_ENTRY, chakra: 24, stamina: 20 });
+    Object.assign(c.stats, { Taijutsu: 7, Percepção: 6, 'Controle de chakra': 7, Resistência: 5 });
+    expect(kaitenLesson(c)).toBeUndefined();
+    learn(c, HYUGA_PALMS, 35);
+    expect(kaitenLesson(c)?.missing).toEqual(['Palma do Jūken 45/60%', 'Duas Palmas 35/45%']);
+    expect(learnKaitenAtDojo(c, 1)).toBeUndefined();
+    c.jutsus['juken-inicial'] = 60;
+    c.jutsus[HYUGA_PALMS] = 45;
+    expect(kaitenLesson(c)?.missing).toEqual([]);
+    c.period = 1;
+    expect(learnKaitenAtDojo(c, 1)).toBeUndefined();
+    c.period = 0;
+    const actions = c.actions;
+    expect(learnKaitenAtDojo(c, 0.5)).toEqual({ passed: false });
+    expect(c).toMatchObject({ chakra: 16, stamina: 15, actions });
+    expect(dojoPracticeUsed(c)).toBe(false);
+    expect(learnKaitenAtDojo(c, 0.75)).toEqual({ passed: true });
+    c = decode(JSON.stringify(c));
+    expect(c).toMatchObject({ chakra: 8, stamina: 10, period: 0, actions });
+    expect(kaitenLesson(c)).toBeUndefined();
+    expect(c.jutsus[HYUGA_KAITEN]).toBe(35);
+    expect(completeDojoPractice(c, HYUGA_KAITEN, 1)).toBeUndefined();
+    sleep(c);
+    expect(completeDojoPractice(c, HYUGA_KAITEN, 1)?.passed).toBe(true);
+  });
+
+  it('dá acesso depois da graduação e encaixa os instrutores sem tirar a agenda de treino anterior', () => {
+    const c = graduate();
+    c.era = 'academia';
+    expect(canEnterHyugaDojo(c)).toBe(false);
+    c.era = 'classico';
+    expect(canEnterHyugaDojo(c)).toBe(true);
+    expect(npcAgenda(c)).toContainEqual(expect.objectContaining({ id: 'neji', ...HYUGA_NEJI_POST }));
+    expect(npcAgenda(c)).toContainEqual(expect.objectContaining({ id: 'hinata', ...HYUGA_HINATA_POST }));
+    const afternoon = npcAgenda(c, false, 1);
+    for (const id of ['neji', 'hinata']) {
+      expect(afternoon.filter(npc => npc.id === id)).toEqual([expect.objectContaining({ map: 'campo' })]);
+    }
+    c.x -= 50;
+    expect(canEnterHyugaDojo(c)).toBe(false);
+    c.x = HYUGA_DOJO_DOOR.x;
+    c.flags.equipe = 'neji,tenten';
+    c.flags['classico-capitulo'] = CHAPTERS.findIndex(chapter => chapter.id === 'som');
+    c.flags['equipe-em-campo'] = 'som';
+    expect(npcAgenda(c).find(npc => npc.id === 'neji')).not.toMatchObject({ map: 'dojo-hyuga' });
+  });
+
+  it('liga a entrada ao tatami, aos instrutores, ao quadro e à saída usando as colisões reais', () => {
+    const map = { bounds: HYUGA_DOJO_BOUNDS, walls: HYUGA_DOJO_WALLS } as GameMap;
+    const todo: [number, number][] = [[HYUGA_DOJO_ENTRY.x, HYUGA_DOJO_ENTRY.y]];
+    const reachable = new Set<string>(todo.map(pair => pair.join(',')));
+    for (const [x, y] of todo) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const next: [number, number] = [x + dx, y + dy];
+      const key = next.join(',');
+      if (reachable.has(key) || blocked(map, ...next)) continue;
+      reachable.add(key);
+      todo.push(next);
+    }
+    for (const point of [HYUGA_DOJO_TARGET, HYUGA_DOJO_BOARD, HYUGA_NEJI_POST, HYUGA_HINATA_POST]) {
+      expect(reachable.has(`${point.x},${point.y}`)).toBe(true);
+    }
+    expect(reachable.has(`${HYUGA_DOJO_ENTRY.x},${HYUGA_DOJO_EXIT.y}`)).toBe(true);
+    expect(blocked(map, HYUGA_DOJO_TARGET.x, 125)).toBe(true);
+  });
+
+  it('conserva a prática e o local ao recarregar, gasta recursos e permite uma conclusão por manhã', () => {
+    let c = graduate();
+    expect(completeDojoPractice(c, 'juken-inicial', 1)).toBeUndefined();
+    Object.assign(c, { map: 'dojo-hyuga', ...HYUGA_DOJO_ENTRY, chakra: 20, stamina: 18 });
+    const { actions } = c;
+    expect(hyugaDojoPracticeOptions(c)).toEqual(['juken-inicial']);
+    expect(completeDojoPractice(c, HYUGA_PALMS, 1)).toBeUndefined();
+    c.profile.clan = 'Uchiha';
+    expect(completeDojoPractice(c, 'juken-inicial', 1)).toBeUndefined();
+    c.profile.clan = 'Hyūga';
+    expect(completeDojoPractice(c, 'juken-inicial', 0.5)).toEqual({ passed: false, mastery: 0 });
+    expect(c).toMatchObject({ chakra: 14, stamina: 14, actions, period: 0 });
+    expect(dojoPracticeUsed(c)).toBe(false);
+    learn(c, HYUGA_PALMS, 35);
+    expect(completeDojoPractice(c, HYUGA_PALMS, 0.75)?.passed).toBe(true);
+    c = decode(JSON.stringify(c));
+    expect(c).toMatchObject({ map: 'dojo-hyuga', chakra: 8, stamina: 10, period: 0, actions });
+    expect(c.jutsus[HYUGA_PALMS]).toBe(43.9);
+    expect(dojoPracticeUsed(c)).toBe(true);
+    expect(completeDojoPractice(c, 'juken-inicial', 1)).toBeUndefined();
+    sleep(c);
+    expect(dojoPracticeUsed(c)).toBe(false);
+    expect(completeDojoPractice(c, 'juken-inicial', 1)?.passed).toBe(true);
+  });
+});
+
+describe('Entre as sombras da ponte', () => {
+  function scout() {
+    const c = fresh();
+    c.profile.clan = 'Nara';
+    learn(c, NARA_SHADOW, 35);
+    Object.assign(c, { version: '0.5.53', era: 'classico', map: 'campo', rank: 'Genin', day: 20, period: 1 });
+    Object.assign(c.flags, { 'academia-concluida': true, 'genin-etapa': 'concluida', 'patrulha-concluida': true,
+      'ondas-acampamento': true, 'classico-capitulo': 8 });
+    return decode(JSON.stringify(c));
+  }
+
+  it('usa o instrutor da rotina, o selo de formação e a técnica aprendida para oferecer a missão', () => {
+    const c = scout();
+    expect(npcAgenda(c).find(point => point.id === 'shikamaru')).toMatchObject({ map: 'campo', x: 151, y: 260 });
+    expect(offerNaraCrossing(c)).toBe(true);
+    expect(naraCrossingSpots(c, 'bosque')).toEqual([]);
+    c.profile.clan = 'Uzumaki';
+    expect(startNaraCrossing(c)).toBe(false);
+    c.profile.clan = 'Nara';
+    c.period = 0;
+    expect(startNaraCrossing(c)).toBe(false);
+    c.period = 1;
+    delete c.jutsus[NARA_SHADOW];
+    expect(startNaraCrossing(c)).toBe(false);
+    learn(c, NARA_SHADOW, 35);
+    expect(startNaraCrossing(c)).toBe(true);
+    expect(startNaraCrossing(c)).toBe(false);
+    expect(naraCrossingSpots(c, 'bosque')).toEqual([NARA_LOOKOUT]);
+  });
+
+  it.each([[NARA_POSTS[0], 1, 2], [NARA_POSTS[1], 5, 4]] as const)
+    ('permite usar a posição %o, guarda o resultado e paga uma única vez', (post, litStep, coveredStep) => {
+      let c = scout();
+      const { xp, ryo, actions } = c;
+      const { respeito, confianca } = c.npcs.shikamaru.bond;
+      expect(startNaraCrossing(c)).toBe(true);
+      Object.assign(c, { map: 'bosque', x: post.x, y: post.y, chakra: 30 });
+      expect(castNaraCrossing(c, post.id, coveredStep)).toBeUndefined();
+      Object.assign(c, { x: NARA_LOOKOUT.x, y: NARA_LOOKOUT.y });
+      expect(readNaraLookout(c)).toBe(true);
+      expect(naraCrossingSpots(c, 'campo')).toEqual([]);
+      expect(naraCrossingSpots(c, 'bosque')).toEqual(NARA_POSTS);
+      expect(castNaraCrossing(c, post.id, coveredStep)).toBeUndefined();
+      Object.assign(c, { x: post.x, y: post.y, period: 2 });
+      expect(castNaraCrossing(c, post.id, coveredStep)).toBeUndefined();
+      c.period = 1;
+      c.flags['bosque-iori'] = 'escolta';
+      expect(naraCrossingSpots(c, 'bosque')).toEqual([]);
+      expect(castNaraCrossing(c, post.id, coveredStep)).toBeUndefined();
+      c.flags['bosque-iori'] = 'relato';
+      expect(castNaraCrossing(c, post.id, 1.5)).toBeUndefined();
+      expect(c.chakra).toBe(30);
+      expect(castNaraCrossing(c, post.id, 3)).toEqual({ passed: false, reached: false });
+      expect(castNaraCrossing(c, post.id, litStep)).toEqual({ passed: false, reached: true });
+      expect(c.chakra).toBe(16);
+      expect(naraCrossingStage(c)).toBe('travessia');
+      expect(castNaraCrossing(c, post.id, coveredStep)).toEqual({ passed: true, reached: true });
+      c = decode(JSON.stringify(c));
+      expect(c.chakra).toBe(9);
+      expect(naraSuccessfulPost(c)).toEqual(post);
+      expect(castNaraCrossing(c, post.id, coveredStep)).toBeUndefined();
+      expect(finishNaraCrossing(c)).toBeUndefined();
+      c.map = 'campo';
+      expect(finishNaraCrossing(c)).toBeDefined();
+      c = decode(JSON.stringify(c));
+      expect(finishNaraCrossing(c)).toBeUndefined();
+      expect(naraCrossingStage(c)).toBe('concluida');
+      expect(c).toMatchObject({ xp: xp + 70, ryo: ryo + 55, actions });
+      expect(c.jutsus[NARA_SHADOW]).toBe(44.9);
+      expect(c.npcs.shikamaru.bond).toMatchObject({ respeito: respeito + 4, confianca: confianca + 3 });
+    });
+});
+
+describe('Circuito da expansão Akimichi', () => {
+  it('habilita o circuito depois da primeira expansão e aplica os custos, a aprovação e a recarga', () => {
+    let c = fresh();
+    Object.assign(c, { version: '0.5.56', era: 'classico', rank: 'Genin', map: 'campo', period: 1, actions: 2,
+      day: 20, chakra: 14, stamina: 22 });
+    c.profile.clan = 'Akimichi';
+    Object.assign(c.stats, { Força: 7, Resistência: 6, 'Controle de chakra': 5 });
+    expect(akimichiRollLesson(c)).toBeUndefined();
+    learn(c, AKIMICHI_EXPANSION, 45);
+    expect(akimichiRollLesson(c)?.missing).toEqual(['Impacto de Expansão 45/50%']);
+    expect(completeAkimichiRollLesson(c, 1)).toBeUndefined();
+    c.jutsus[AKIMICHI_EXPANSION] = 50;
+    expect(akimichiRollLesson(c)?.missing).toEqual([]);
+    c.map = 'rua';
+    expect(completeAkimichiRollLesson(c, 1)).toBeUndefined();
+    c.map = 'campo';
+    expect(completeAkimichiRollLesson(c, 0.5)).toEqual({ passed: false, nightfall: false });
+    expect(c).toMatchObject({ chakra: 10, stamina: 14, actions: 1 });
+    expect(c.jutsus[AKIMICHI_ROLL]).toBeUndefined();
+    expect(completeAkimichiRollLesson(c, 0.75)).toEqual({ passed: true, nightfall: true });
+    c = decode(JSON.stringify(c));
+    expect(c).toMatchObject({ chakra: 6, stamina: 6, actions: 0, period: 2 });
+    expect(c.jutsus[AKIMICHI_ROLL]).toBe(35);
+    expect(akimichiRollLesson(c)).toBeUndefined();
+    expect(completeAkimichiRollLesson(c, 1)).toBeUndefined();
+  });
+});
+
+describe('A pausa no sinal', () => {
+  function scout() {
+    const c = fresh();
+    c.profile.clan = 'Yamanaka';
+    Object.assign(c, { version: '0.5.57', era: 'classico', rank: 'Genin', map: 'campo', period: 1, actions: 3, day: 20 });
+    Object.assign(c.flags, { 'academia-concluida': true, 'genin-etapa': 'concluida', 'patrulha-concluida': true,
+      'ondas-acampamento': true, 'classico-capitulo': 8 });
+    return c;
+  }
+
+  it('só revela os postos ao Yamanaka iniciado e cobra fôlego somente quando falha na posição exposta', () => {
+    let c = scout();
+    expect(offerYamanakaSignal(c)).toBe(false);
+    learn(c, YAMANAKA_PULSE, 35);
+    c.profile.clan = 'Uchiha';
+    expect(offerYamanakaSignal(c)).toBe(false);
+    c.profile.clan = 'Yamanaka';
+    expect(startYamanakaSignal(c)).toBe(true);
+    expect(startYamanakaSignal(c)).toBe(false);
+    expect(yamanakaSignalSpots(c, 'bosque')).toEqual(YAMANAKA_LISTEN_POSTS);
+    const [cover, open] = YAMANAKA_LISTEN_POSTS;
+    Object.assign(c, { map: 'bosque', x: cover.x, y: cover.y, chakra: 24, stamina: 10 });
+    expect(attemptYamanakaListen(c, open.id, 1)).toBeUndefined();
+    expect(attemptYamanakaListen(c, cover.id, Infinity)).toBeUndefined();
+    expect(attemptYamanakaListen(c, cover.id, 0.5)).toEqual({ passed: false, lost: 0 });
+    expect(c).toMatchObject({ chakra: 16, stamina: 10, actions: 3 });
+    Object.assign(c, { x: open.x, y: open.y });
+    c.flags['bosque-iori'] = 'escolta';
+    expect(yamanakaSignalSpots(c, 'bosque')).toEqual([]);
+    expect(attemptYamanakaListen(c, open.id, 1)).toBeUndefined();
+    c.flags['bosque-iori'] = 'relato';
+    expect(attemptYamanakaListen(c, open.id, 0.5)).toEqual({ passed: false, lost: 4 });
+    expect(c).toMatchObject({ chakra: 8, stamina: 6, actions: 3 });
+    expect(attemptYamanakaListen(c, open.id, 0.75)).toEqual({ passed: true, lost: 0 });
+    c = decode(JSON.stringify(c));
+    expect(yamanakaSignalStage(c)).toBe('aviso');
+    expect(yamanakaSignalSpots(c, 'bosque')).toEqual(YAMANAKA_RETURN_POSTS);
+    expect(attemptYamanakaListen(c, open.id, 1)).toBeUndefined();
+  });
+
+  it.each(YAMANAKA_RETURN_POSTS)('registra a rota $route, paga seus efeitos uma vez e mantém o relato no save', post => {
+    let c = scout();
+    learn(c, YAMANAKA_PULSE, 35);
+    const { xp, ryo, reputation, actions } = c;
+    const trust = c.npcs.ino.bond.confianca;
+    const [cover] = YAMANAKA_LISTEN_POSTS;
+    const mental = post.route === 'mensagem';
+    expect(startYamanakaSignal(c)).toBe(true);
+    Object.assign(c, { map: 'bosque', x: cover.x, y: cover.y, chakra: mental ? 15 : 8 });
+    expect(attemptYamanakaListen(c, cover.id, 1)).toEqual({ passed: true, lost: 0 });
+    expect(reportYamanakaSignal(c, post.id)).toBe(false);
+    Object.assign(c, { x: post.x, y: post.y });
+    if (mental) {
+      c.chakra = 3;
+      expect(reportYamanakaSignal(c, post.id)).toBe(false);
+      expect(yamanakaSignalStage(c)).toBe('aviso');
+      c.chakra = 7;
+    }
+    expect(reportYamanakaSignal(c, post.id)).toBe(true);
+    c = decode(JSON.stringify(c));
+    expect(yamanakaReport(c)).toBe(post.route);
+    expect(reportYamanakaSignal(c, post.id)).toBe(false);
+    expect(c.chakra).toBe(mental ? 3 : 0);
+    expect(finishYamanakaSignal(c)).toBeUndefined();
+    c.map = 'campo';
+    expect(finishYamanakaSignal(c)?.reputation).toBe(mental ? 0 : 2);
+    c = decode(JSON.stringify(c));
+    expect(yamanakaSignalStage(c)).toBe('concluida');
+    expect(finishYamanakaSignal(c)).toBeUndefined();
+    expect(c).toMatchObject({ xp: xp + 70, ryo: ryo + 55, reputation: reputation + (mental ? 0 : 2), actions });
+    expect(c.npcs.ino.bond.confianca).toBe(trust + (mental ? 5 : 2));
+    expect(c.jutsus[YAMANAKA_PULSE]).toBe(43.5);
+  });
+});
+
+describe('Por baixo das folhas', () => {
+  function scout(seed = 42) {
+    const c = fresh('equilibrado', seed);
+    c.profile.clan = 'Aburame';
+    Object.assign(c, { version: '0.5.58', era: 'classico', rank: 'Genin', map: 'campo', period: 1, actions: 3, day: 20 });
+    Object.assign(c.flags, { 'academia-concluida': true, 'genin-etapa': 'concluida', 'patrulha-concluida': true,
+      'ondas-acampamento': true, 'classico-capitulo': 8 });
+    return c;
+  }
+
+  it('preserva as porções enviadas no save e só libera as pistas quando a colônia retorna à pedra', () => {
+    let c = scout();
+    expect(startAburameScout(c)).toBe(false);
+    expect(aburameCapacity(c)).toBe(2);
+    learn(c, ABURAME_SWARM, 35);
+    expect(startAburameScout(c)).toBe(true);
+    const [north, south] = ABURAME_ROUTES;
+    expect(aburameScoutSpots(c, 'bosque')).toEqual([north.launch, south.launch]);
+    Object.assign(c, { map: 'bosque', x: north.launch.x, y: north.launch.y, chakra: 12 });
+    expect(dispatchAburameScouts(c, south.launch.id)).toBe(false);
+    expect(dispatchAburameScouts(c, north.launch.id)).toBe(true);
+    expect(dispatchAburameScouts(c, north.launch.id)).toBe(false);
+    expect(aburameCapacity(c)).toBe(1);
+    expect(aburameScoutNotes(c)).toEqual([]);
+    expect(aburameScoutSpots(c, 'bosque')).toEqual([south.launch, ABURAME_RETURN]);
+    Object.assign(c, { x: south.launch.x, y: south.launch.y });
+    expect(dispatchAburameScouts(c, south.launch.id)).toBe(true);
+    c = decode(JSON.stringify(c));
+    expect(c).toMatchObject({ chakra: 6, actions: 3 });
+    expect(aburameCapacity(c)).toBe(0);
+    expect(collectAburameScouts(c)).toEqual([]);
+    Object.assign(c, { x: ABURAME_RETURN.x, y: ABURAME_RETURN.y });
+    c.flags['bosque-iori'] = 'escolta';
+    expect(aburameScoutSpots(c, 'bosque')).toEqual([]);
+    expect(collectAburameScouts(c)).toEqual([]);
+    c.flags['bosque-iori'] = 'relato';
+    expect(collectAburameScouts(c)).toEqual([north, south]);
+    expect(collectAburameScouts(c)).toEqual([]);
+    expect(aburameCapacity(c)).toBe(2);
+    expect(aburameScoutSpots(c, 'bosque')).toEqual([north.crossing, south.crossing]);
+  });
+
+  it.each([[42, 0, 4], [43, 0, 0], [42, 1, 0]] as const)
+    ('permite verificar só a saída reconhecida e aplica o custo da rota (%s, %s)', (seed, selected, cost) => {
+      let c = scout(seed);
+      learn(c, ABURAME_SWARM, 35);
+      expect(startAburameScout(c)).toBe(true);
+      const route = ABURAME_ROUTES[selected];
+      const other = ABURAME_ROUTES[selected === 0 ? 1 : 0];
+      expect(aburameNeedsPrep(c, route)).toBe(cost > 0);
+      const { xp, ryo } = c;
+      Object.assign(c, { map: 'bosque', x: route.launch.x, y: route.launch.y });
+      expect(dispatchAburameScouts(c, route.launch.id)).toBe(true);
+      Object.assign(c, { x: route.crossing.x, y: route.crossing.y });
+      expect(verifyAburameRoute(c, route.crossing.id)).toBe(false);
+      Object.assign(c, { x: ABURAME_RETURN.x, y: ABURAME_RETURN.y });
+      expect(collectAburameScouts(c)).toEqual([route]);
+      Object.assign(c, { x: other.crossing.x, y: other.crossing.y });
+      expect(verifyAburameRoute(c, other.crossing.id)).toBe(false);
+      Object.assign(c, { x: route.crossing.x, y: route.crossing.y, stamina: 0 });
+      if (cost) expect(verifyAburameRoute(c, route.crossing.id)).toBe(false);
+      c.stamina = 10;
+      expect(verifyAburameRoute(c, route.crossing.id)).toBe(true);
+      expect(verifyAburameRoute(c, route.crossing.id)).toBe(false);
+      c = decode(JSON.stringify(c));
+      expect(aburameChosenRoute(c)).toEqual(route);
+      expect(c.stamina).toBe(10 - cost);
+      expect(finishAburameScout(c)).toBeUndefined();
+      c.map = 'campo';
+      expect(finishAburameScout(c)?.mastery).toBe(8.5);
+      expect(finishAburameScout(c)).toBeUndefined();
+      expect(c).toMatchObject({ xp: xp + 70, ryo: ryo + 55, actions: 3 });
+      expect(aburameScoutStage(c)).toBe('concluida');
+    });
+});
+
+describe('Rastro de cânfora', () => {
+  function patrol(seed = 42) {
+    const c = fresh('equilibrado', seed);
+    c.profile.clan = 'Inuzuka';
+    Object.assign(c, { version: '0.5.59', map: 'campo', era: 'classico', rank: 'Genin', period: 1, day: 20, actions: 3 });
+    Object.assign(c.flags, { 'academia-concluida': true, 'genin-etapa': 'concluida', 'patrulha-concluida': true,
+      'ondas-acampamento': true, 'classico-capitulo': 8, 'inuzuka-companheiro': 'Kumo', 'inuzuka-vinculo': 36 });
+    return c;
+  }
+
+  it('requer um companheiro e mantém as pistas e a suspensão da patrulha ao recarregar', () => {
+    let c = patrol();
+    expect(startInuzukaPatrol(c)).toBe(false);
+    learn(c, INUZUKA_DASH, 35);
+    c.period = 0;
+    expect(startInuzukaPatrol(c)).toBe(false);
+    c.period = 1;
+    expect(startInuzukaPatrol(c)).toBe(true);
+    expect(startInuzukaPatrol(c)).toBe(false);
+    expect(inuzukaPatrolCompanion(c)).toBeUndefined();
+    const [north, south] = INUZUKA_TRAILS;
+    expect(inuzukaPatrolSpots(c, 'bosque')).toEqual([north.scent, south.scent]);
+    Object.assign(c, { map: 'bosque', x: north.scent.x, y: north.scent.y });
+    expect(inuzukaPatrolCompanion(c)).toEqual({ name: 'Kumo', bond: 36 });
+    expect(checkInuzukaScent(c, south.scent.id)).toBeUndefined();
+    expect(checkInuzukaScent(c, north.scent.id)).toEqual(north);
+    expect(checkInuzukaScent(c, north.scent.id)).toBeUndefined();
+    c = decode(JSON.stringify(c));
+    expect(inuzukaPatrolScentNotes(c)).toEqual([north]);
+    expect(inuzukaPatrolSpots(c, 'bosque')).toEqual([south.scent]);
+    Object.assign(c, { x: south.scent.x, y: south.scent.y });
+    c.flags['bosque-iori'] = 'escolta';
+    expect(inuzukaPatrolCompanion(c)).toBeUndefined();
+    expect(inuzukaPatrolSpots(c, 'bosque')).toEqual([]);
+    expect(checkInuzukaScent(c, south.scent.id)).toBeUndefined();
+    c.flags['bosque-iori'] = 'relato';
+    expect(checkInuzukaScent(c, south.scent.id)).toEqual(south);
+    expect(inuzukaPatrolSpots(c, 'bosque')).toEqual([north.bank, south.bank]);
+    expect(c.actions).toBe(3);
+  });
+
+  it.each([[42, 0, 'dupla'], [43, 1, 'guarda']] as const)
+    ('exige a margem indicada pelos rastros e aplica o desfecho apenas uma vez (%s, %s, %s)', (seed, index, choice) => {
+      let c = patrol(seed);
+      learn(c, INUZUKA_DASH, 35);
+      expect(startInuzukaPatrol(c)).toBe(true);
+      const target = INUZUKA_TRAILS[index], other = INUZUKA_TRAILS[index === 0 ? 1 : 0];
+      expect(inuzukaScentIsFresh(c, target)).toBe(true);
+      expect(inuzukaScentIsFresh(c, other)).toBe(false);
+      Object.assign(c, { map: 'bosque', x: target.bank.x, y: target.bank.y });
+      expect(secureInuzukaBag(c, target.bank.id, choice)).toBe(false);
+      for (const trail of INUZUKA_TRAILS) {
+        Object.assign(c, { x: trail.scent.x, y: trail.scent.y });
+        expect(checkInuzukaScent(c, trail.scent.id)).toEqual(trail);
+      }
+      Object.assign(c, { x: other.bank.x, y: other.bank.y });
+      expect(secureInuzukaBag(c, other.bank.id, choice)).toBe(false);
+      Object.assign(c, { x: target.bank.x, y: target.bank.y, stamina: 0 });
+      expect(secureInuzukaBag(c, target.bank.id, 'dupla')).toBe(false);
+      const duo = choice === 'dupla';
+      c.stamina = duo ? 4 : 0;
+      expect(secureInuzukaBag(c, target.bank.id, choice)).toBe(true);
+      expect(secureInuzukaBag(c, target.bank.id, choice)).toBe(false);
+      c = decode(JSON.stringify(c));
+      expect(c.stamina).toBe(0);
+      expect(inuzukaPatrolCompanion(c)).toEqual({ name: 'Kumo', bond: duo ? 42 : 36 });
+      expect(inuzukaCompanion(c)?.bond).toBe(duo ? 42 : 36);
+      expect(inuzukaPatrolReport(c)).toEqual({ trail: target, choice });
+      expect(finishInuzukaPatrol(c)).toBeUndefined();
+      const { xp, ryo, reputation } = c;
+      const trust = c.npcs.kiba.bond.confianca;
+      c.map = 'campo';
+      expect(finishInuzukaPatrol(c)).toEqual({ reputation: duo ? 0 : 1, mastery: 8.5 });
+      expect(finishInuzukaPatrol(c)).toBeUndefined();
+      expect(inuzukaPatrolStage(c)).toBe('concluida');
+      expect(c).toMatchObject({ xp: xp + 65, ryo: ryo + 50, reputation: reputation + (duo ? 0 : 1), actions: 3 });
+      expect(c.npcs.kiba.bond.confianca).toBe(trust + 4);
+    });
+});
+
+describe('Remédios para o abrigo', () => {
+  function courier() {
+    const c = fresh('equilibrado', 60);
+    c.profile.clan = 'Senju';
+    Object.assign(c, { version: '0.5.60', map: 'hospital', era: 'classico', rank: 'Genin', day: 20, period: 1, actions: 3 });
+    Object.assign(c.flags, { 'academia-concluida': true, 'genin-etapa': 'concluida', 'patrulha-concluida': true,
+      'ondas-acampamento': true, 'classico-capitulo': 8 });
+    return c;
+  }
+
+  function at(c: Campaign, point: { x: number; y: number }) {
+    Object.assign(c, { map: 'bosque', x: point.x, y: point.y });
+  }
+
+  it('exige o treino com Kaede, guarda a carga e suspende a tarefa durante a escolta', () => {
+    const c = courier();
+    expect(startSenjuDelivery(c)).toBe(false);
+    learn(c, SENJU_BREATH, 35);
+    c.period = 2;
+    expect(startSenjuDelivery(c)).toBe(false);
+    c.period = 1;
+    expect(startSenjuDelivery(c)).toBe(true);
+    expect(startSenjuDelivery(c)).toBe(false);
+    expect(senjuDeliverySpots(c, 'bosque')).toEqual([SENJU_LOAD]);
+    at(c, SENJU_LOAD);
+    c.stamina = 4;
+    expect(takeSenjuLoad(c)).toBe(false);
+    c.stamina = 10;
+    c.flags['bosque-iori'] = 'escolta';
+    expect(takeSenjuLoad(c)).toBe(false);
+    expect(senjuDeliverySpots(c, 'bosque')).toEqual([]);
+    c.flags['bosque-iori'] = 'relato';
+    expect(takeSenjuLoad(c)).toBe(true);
+    expect(takeSenjuLoad(c)).toBe(false);
+    expect(c.stamina).toBe(5);
+    expect(senjuDeliverySpots(decode(JSON.stringify(c)), 'bosque')).toEqual(SENJU_CROSSINGS);
+  });
+
+  it('recupera só o fôlego que falta, uma vez em toda a entrega e sem cobrar se o chakra não alcançar', () => {
+    let c = courier();
+    learn(c, SENJU_BREATH, 60);
+    expect(startSenjuDelivery(c)).toBe(true);
+    at(c, SENJU_LOAD);
+    expect(takeSenjuLoad(c)).toBe(true);
+    const [north, south] = SENJU_CROSSINGS;
+    at(c, north);
+    const max = maxVitals(c.stats).stamina;
+    c.stamina = max;
+    c.chakra = 12;
+    expect(breatheDuringSenjuDelivery(c, north.id)).toBe(0);
+    expect(c.chakra).toBe(12);
+    c.stamina -= 3;
+    c.chakra = 7;
+    expect(breatheDuringSenjuDelivery(c, north.id)).toBe(0);
+    c.chakra = 12;
+    expect(breatheDuringSenjuDelivery(c, south.id)).toBe(0);
+    expect(breatheDuringSenjuDelivery(c, north.id)).toBe(3);
+    expect(c.chakra).toBe(4);
+    expect(c.stamina).toBe(max);
+    c = decode(JSON.stringify(c));
+    at(c, south);
+    c.chakra = 16;
+    c.stamina = 5;
+    expect(breatheDuringSenjuDelivery(c, south.id)).toBe(0);
+    expect(c).toMatchObject({ stamina: 5, chakra: 16, actions: 3 });
+  });
+
+  it.each([0, 1] as const)('atravessa pela rota %s, exige a conferência e entrega o recibo uma única vez', index => {
+    let c = courier();
+    learn(c, SENJU_BREATH, 35);
+    expect(startSenjuDelivery(c)).toBe(true);
+    const route = SENJU_CROSSINGS[index];
+    at(c, SENJU_LOAD);
+    Object.assign(c, { stamina: index === 0 ? 7 : 10, chakra: 10 });
+    expect(takeSenjuLoad(c)).toBe(true);
+    at(c, route);
+    if (index === 0) {
+      expect(secureSenjuCrossing(c, route.id)).toBe(false);
+      expect(breatheDuringSenjuDelivery(c, route.id)).toBe(8);
+    }
+    expect(secureSenjuCrossing(c, route.id)).toBe(true);
+    expect(c.stamina).toBe(index === 0 ? 1 : 0);
+    expect(senjuDeliverySpots(c, 'bosque')).toEqual([route.landing]);
+    at(c, SENJU_SHELTER);
+    expect(unloadSenjuRemedies(c)).toBe(false);
+    const other = SENJU_CROSSINGS[index === 0 ? 1 : 0].landing;
+    at(c, other);
+    expect(finishSenjuCrossing(c, other.id)).toBe(false);
+    c = decode(JSON.stringify(c));
+    at(c, route.landing);
+    expect(finishSenjuCrossing(c, route.landing.id)).toBe(true);
+    at(c, SENJU_SHELTER);
+    expect(unloadSenjuRemedies(c)).toBe(true);
+    expect(unloadSenjuRemedies(c)).toBe(false);
+    expect(finishSenjuDelivery(c)).toBeUndefined();
+    const { xp, ryo, reputation } = c;
+    const compresses = c.inventory[WOODS_COMPRESS.id] ?? 0;
+    Object.assign(c, { map: 'hospital', period: 2 });
+    expect(finishSenjuDelivery(c)).toBeUndefined();
+    c.period = 0;
+    expect(finishSenjuDelivery(c)).toEqual({ reputation: index === 0 ? 1 : 0, mastery: 8.5 });
+    expect(finishSenjuDelivery(c)).toBeUndefined();
+    expect(senjuDeliveryStage(c)).toBe('concluida');
+    expect(c).toMatchObject({ xp: xp + 65, ryo: ryo + 55, reputation: reputation + (index === 0 ? 1 : 0), actions: 3 });
+    expect(c.inventory[WOODS_COMPRESS.id] ?? 0).toBe(compresses + index);
+  });
+});
+
+describe('Sinal entre as margens', () => {
+  function signal(seed = 42) {
+    const c = fresh('equilibrado', seed);
+    c.profile.clan = 'Sarutobi';
+    Object.assign(c, { version: '0.5.61', map: 'campo', era: 'classico', rank: 'Genin', day: 20, period: 1, actions: 3 });
+    Object.assign(c.flags, { 'academia-concluida': true, 'genin-etapa': 'concluida', 'patrulha-concluida': true,
+      'ondas-acampamento': true, 'classico-capitulo': 8 });
+    return c;
+  }
+
+  function at(c: Campaign, point: { x: number; y: number }) {
+    Object.assign(c, { map: 'bosque', x: point.x, y: point.y });
+  }
+
+  it('libera os braseiros após observar a fita e suspende a atividade na escolta sem apagar o progresso', () => {
+    const c = signal();
+    expect(startSarutobiSignal(c)).toBe(false);
+    learn(c, SARUTOBI_EMBERS, 35);
+    c.period = 0;
+    expect(startSarutobiSignal(c)).toBe(false);
+    c.period = 1;
+    expect(startSarutobiSignal(c)).toBe(true);
+    expect(startSarutobiSignal(c)).toBe(false);
+    expect(sarutobiSignalSpots(c, 'bosque')).toEqual([SARUTOBI_WINDSOCK]);
+    at(c, SARUTOBI_POSTS[0]);
+    expect(castSarutobiSignal(c, SARUTOBI_POSTS[0].id, 'direto')).toBeUndefined();
+    expect(recordSarutobiWind(c)).toBe(false);
+    at(c, SARUTOBI_WINDSOCK);
+    c.flags['bosque-iori'] = 'escolta';
+    expect(recordSarutobiWind(c)).toBe(false);
+    expect(sarutobiSignalSpots(c, 'bosque')).toEqual([]);
+    c.flags['bosque-iori'] = 'relato';
+    expect(recordSarutobiWind(c)).toBe(true);
+    const loaded = decode(JSON.stringify(c));
+    expect(sarutobiSignalSpots(loaded, 'bosque')).toEqual(SARUTOBI_POSTS);
+    expect(sarutobiTailwind(loaded)).toEqual(SARUTOBI_POSTS[0]);
+    expect(loaded.actions).toBe(3);
+  });
+
+  it.each([[42, 0, 'direto'], [43, 1, 'direto'], [42, 1, 'anteparo']] as const)
+    ('valida o vento e a resposta e concede a recompensa uma vez (%s, %s, %s)', (seed, index, method) => {
+      let c = signal(seed);
+      learn(c, SARUTOBI_EMBERS, 35);
+      expect(startSarutobiSignal(c)).toBe(true);
+      at(c, SARUTOBI_WINDSOCK);
+      expect(recordSarutobiWind(c)).toBe(true);
+      const post = SARUTOBI_POSTS[index];
+      const bad = SARUTOBI_POSTS[seed % 2 === 0 ? 1 : 0];
+      at(c, bad);
+      Object.assign(c, { chakra: 8, stamina: 3 });
+      expect(castSarutobiSignal(c, bad.id, 'direto')).toBeUndefined();
+      c.chakra = 20;
+      expect(castSarutobiSignal(c, bad.id, 'anteparo')).toBeUndefined();
+      expect(c).toMatchObject({ chakra: 20, stamina: 3 });
+      expect(castSarutobiSignal(c, bad.id, 'direto')).toBe('dispersou');
+      expect(c.chakra).toBe(11);
+      expect(sarutobiSignalStage(c)).toBe('sinal');
+      expect(sarutobiSignalReport(c)).toBeUndefined();
+      at(c, SARUTOBI_BEACON);
+      expect(confirmSarutobiReply(c)).toBe(false);
+      at(c, post);
+      c.stamina = 5;
+      expect(castSarutobiSignal(c, post.id, method)).toBe('enviado');
+      expect(c).toMatchObject({ chakra: 2, stamina: method === 'direto' ? 5 : 1 });
+      expect(confirmSarutobiReply(c)).toBe(false);
+      c = decode(JSON.stringify(c));
+      expect(sarutobiSignalReport(c)).toEqual({ post, method });
+      expect(sarutobiSignalSpots(c, 'bosque')).toEqual([SARUTOBI_BEACON]);
+      at(c, SARUTOBI_BEACON);
+      expect(confirmSarutobiReply(c)).toBe(true);
+      expect(confirmSarutobiReply(c)).toBe(false);
+      expect(finishSarutobiSignal(c)).toBeUndefined();
+      const { xp, ryo } = c;
+      const trust = c.npcs.asuma.bond.confianca;
+      c.map = 'campo';
+      c.period = 0;
+      expect(finishSarutobiSignal(c)).toBeUndefined();
+      c.period = 1;
+      expect(finishSarutobiSignal(c)).toEqual({ mastery: 8.5 });
+      expect(finishSarutobiSignal(c)).toBeUndefined();
+      expect(sarutobiSignalStage(c)).toBe('concluida');
+      expect(c).toMatchObject({ xp: xp + 70, ryo: ryo + 55, actions: 3 });
+      expect(c.npcs.asuma.bond.confianca).toBe(trust + 4);
+    });
+});
 
 describe('Terreno do Vale do Fim', () => {
   it('liga a saída da Academia ao confronto pela travessia de pedra', () => {
@@ -2411,7 +3251,12 @@ describe('Floresta de Konoha', () => {
     expect(walk(WOODS_MENTOR, y => y > 250)).toBe(true);
     expect(walk(WOODS_MENTOR, y => y < 200)).toBe(true);
     for (const herb of WOODS_HERBS) expect(walk(herb)).toBe(true);
-    for (const point of [SUPPLY_MARK, SUPPLY_CACHE, ...RESIN_SITES]) {
+    for (const point of [SUPPLY_MARK, SUPPLY_CACHE, ...RESIN_SITES, ...HYUGA_LOOKOUTS, HYUGA_WARD, UZUMAKI_MARK, UZUMAKI_VEIL,
+      NARA_LOOKOUT, ...NARA_POSTS, ...YAMANAKA_LISTEN_POSTS, ...YAMANAKA_RETURN_POSTS, ABURAME_RETURN,
+      ...ABURAME_ROUTES.flatMap(route => [route.launch, route.crossing]),
+      ...INUZUKA_TRAILS.flatMap(trail => [trail.scent, trail.bank]),
+      SENJU_LOAD, SENJU_SHELTER, ...SENJU_CROSSINGS.flatMap(bridge => [bridge, bridge.landing]),
+      SARUTOBI_WINDSOCK, ...SARUTOBI_POSTS, SARUTOBI_BEACON]) {
       expect(onWoodsFloor(point.x, point.y)).toBe(true);
       expect(walk(point)).toBe(true);
     }

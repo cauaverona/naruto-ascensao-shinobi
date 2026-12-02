@@ -5,6 +5,8 @@ import { TOWER_DOOR, TOWER_WALL } from '../../data/hokage-tower';
 import towerSrc from '../../assets/hokage-tower.png';
 import hospitalSrc from '../../assets/konoha-hospital.png';
 import { HOSPITAL_DOOR, HOSPITAL_WALL } from '../../data/hospital';
+import { HYUGA_DOJO_DOOR } from '../../data/hyuga-dojo';
+import { hyugaDoorPlaque } from './hyuga-dojo';
 import academySrc from '../../assets/academy.png';
 import treeASrc from '../../assets/tree-a.png';
 import treeBSrc from '../../assets/tree-b.png';
@@ -120,6 +122,10 @@ export function buildStreet(): GameMap {
   garden(144, 433, 18, 6);
   lights.push({ x: 87, y: 404, r: 35 }, { x: 132, y: 403, r: 32 });
   mb.item(807, 434, houseArt(143, 94, slate)); mb.wall(742, 366, 130, 67);
+  for (let y = 432; y < 465; y += 16) for (let x = 784; x < 833; x += 16) {
+    gd.drawImage(T.stone[(x + y) % 7], x, y);
+  }
+  mb.item(832, 431, hyugaDoorPlaque(), 435);
   // O caminho de pedra liga a praça à entrada sul da Torre.
   for (let x = 480; x < 672; x += 16) {
     gd.drawImage(T.stone[(x / 16) % 8], x, 439);
@@ -165,7 +171,7 @@ export function buildStreet(): GameMap {
       { id: 'quadro', x: 308, y: 216, r: 18, label: 'Quadro de avisos' },
       { id: 'ichiraku', x: 145, y: 214, r: 22, label: 'Ichiraku Ramen' },
       { id: 'casa', ...HOME_SPOT, r: 16, label: 'Sua casa' },
-      TOWER_DOOR, HOSPITAL_DOOR,
+      TOWER_DOOR, HOSPITAL_DOOR, HYUGA_DOJO_DOOR,
     ],
     exits: [{ rect: { x: 0, y: 208, w: 26, h: 80 }, to: 'campo', arrive: { x: 596, y: 240, dir: 'left' }, label: 'Campo de Treino' }],
     ambient: (g: G, t: number, calm: boolean) => {

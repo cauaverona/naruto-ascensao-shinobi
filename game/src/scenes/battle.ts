@@ -239,12 +239,13 @@ export class BattleScene {
       if (f.status.iceGuard) tags.push(`barreira de gelo · ${f.status.iceGuard.capacity} PV`);
       if (f.status.rootedUntil) tags.push('preso pela sombra');
       if (f.status.silencedUntil) tags.push('chakra interrompido');
+      if (f.status.focusLockedUntil) tags.push('tenketsus bloqueados');
       if (f.status.exposedUntil) tags.push('vulnerável');
       if (f.status.liquefiedUntil) tags.push('hidratação ativa');
       if (f.status.blurredUntil) tags.push('precisão reduzida');
       if (f.status.sharingan) tags.push(`Sharingan · ${f.status.sharingan.tomoe} tomoe`);
-      if (f.insects !== undefined) tags.push(`enxame ${f.insects}/${INSECT_LIMIT}`);
-      if (f.companion) tags.push(f.companion.name);
+      if (f.insects !== undefined) tags.push(f.insectCapacity === 0 ? 'colônia em reconhecimento' : `enxame ${f.insects}/${f.insectCapacity ?? INSECT_LIMIT}`);
+      if (f.companion) tags.push(`${f.companion.name} · vínculo ${f.companion.bond}%`);
       panel.querySelector('.tags')!.textContent = tags.join(' · ');
     }
     this.el('.dist').textContent = ['Corpo a corpo', 'Distância média', 'Longa distância'][this.displayDistance];
@@ -281,13 +282,15 @@ export class BattleScene {
       mk('Avançar', find('advance').ok ? 'Encurta a distância' : find('advance').why!, find('advance').ok, () => pick({ type: 'advance' }));
       mk('Recuar', find('retreat').ok ? 'Abre distância' : find('retreat').why!, find('retreat').ok, () => pick({ type: 'retreat' }));
       mk('Defender', 'Guarda imediata · +4 RES', true, () => pick({ type: 'defend' }));
-      const focus = me.insects !== undefined && me.insects < INSECT_LIMIT ? 'Recupera chakra e reagrupa o enxame' : 'Recupera chakra, fica exposto';
+      const focus = me.insects !== undefined && me.insects < (me.insectCapacity ?? INSECT_LIMIT) ? 'Recupera chakra e reagrupa o enxame' : 'Recupera chakra, fica exposto';
       mk('Concentrar', find('focus').ok ? focus : find('focus').why!, find('focus').ok, () => pick({ type: 'focus' }));
       mk('Render-se', 'Encerra a luta', true, () => pick({ type: 'yield' }));
     } else {
       for (const o of opts.filter((x) => x.action.type === 'jutsu')) {
         const id = (o.action as { id: string }).id, j = JUTSUS[id];
-        mk(j.name.replace(' no Jutsu', ''), `${techniqueCost(j)} · ${o.ok ? `domínio ${Math.round(me.jutsus[id])}%` : o.why}`, o.ok, () => pick(o.action));
+        const reserve = j.reservePower && me.stamina - j.staminaCost >= j.reservePower.remaining
+          ? ` · impulso +${j.reservePower.bonus}` : '';
+        mk(j.name.replace(' no Jutsu', ''), `${techniqueCost(j)} · ${o.ok ? `domínio ${Math.round(me.jutsus[id])}%${reserve}` : o.why}`, o.ok, () => pick(o.action));
       }
       mk('Voltar', '', true, () => this.menu('main'));
     }
@@ -517,14 +520,34 @@ export class BattleScene {
         case 'technique': {
           const technique = JUTSUS[e.jutsu];
           const kind = technique?.visual ?? 'fire';
-          const guarding = kind === 'ice-guard' || kind === 'hydration' || kind === 'sharingan';
-          this.poses[e.who].motion = guarding ? 'seals' : technique?.effect === 'guard-break' || kind === 'expansion' ? 'strike' : 'throw';
-          this.effect(kind, kind === 'illusion' || kind === 'seal' ? 1 - e.who : e.who, 0.55);
+          if (kind === 'expansion-roll') {
+            const pose = this.poses[e.who];
+            pose.motion = 'windup';
+            await wait(110);
+            pose.alpha = 0;
+            this.effect(kind, e.who, 0.53);
+            audio.sfx('strike');
+            await wait(460);
+            pose.alpha = 1;
+            pose.motion = undefined;
+            break;
+          }
+          const guarding = kind === 'ice-guard' || kind === 'hydration' || kind === 'sharingan' || kind === 'kaiten';
+          this.poses[e.who].motion = kind === 'kaiten' ? 'guard' : guarding ? 'seals'
+            : technique?.effect === 'guard-break' || kind === 'expansion' || kind === 'tenketsu' ? 'strike' : 'throw';
+          this.effect(kind, kind === 'illusion' || kind === 'seal' || kind === 'tenketsu' ? 1 - e.who : e.who, 0.55);
           audio.sfx(guarding ? 'guard' : 'strike');
           await wait(440);
           this.poses[e.who].motion = undefined;
           break;
         }
+        case 'kaiten-block':
+          this.effect('kaiten', e.who, 0.56);
+          this.float(e.who, `Kaiten · ${e.amount} de dano absorvido`, '#cbe9e2');
+          this.say(`O Kaiten de ${name(e.who)} absorveu ${e.amount} do golpe.`);
+          audio.sfx('guard');
+          await wait(380);
+          break;
         case 'ice-block':
           this.effect('frost', e.who, 0.58);
           audio.sfx('guard');
@@ -543,6 +566,12 @@ export class BattleScene {
           this.say(`${name(e.who)} resistiu à interferência do genjutsu com o Sharingan.`);
           this.float(e.who, 'Ilusão reconhecida', '#f28975');
           await wait(340);
+          break;
+        case 'tenketsu':
+          this.float(e.who, e.drained ? `Tenketsus · −${e.drained} CH` : 'Tenketsus bloqueados', '#cde9dd');
+          this.say(`${name(e.who)} está com os tenketsus bloqueados até o fim da próxima rodada.`);
+          this.renderPanels();
+          await wait(320);
           break;
         case 'observe-jutsu':
           this.float(e.who, 'Selos observados', '#f8d299');

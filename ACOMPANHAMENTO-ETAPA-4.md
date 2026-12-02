@@ -1,7 +1,7 @@
 # Acompanhamento permanente da Etapa 4
 
 **Escopo:** concluir Naruto Clássico sobre a campanha existente. A Etapa 5 permanece fora do planejamento de execução.
-**Base auditada:** v0.5.13. **Versão local verificada:** v0.5.51.
+**Base auditada:** v0.5.13. **Versão local verificada:** v0.5.62.
 **Referências:** [Projeto Mestre 2.0](Projeto_Mestre.md), *Expansão e consolidação da Etapa 4* (4.1–4.15) e *Sistemas fundamentais, liberdade narrativa e conclusão de Naruto Clássico* (4.16–4.37), enviados como planejamento oficial.
 
 ## Como ler e atualizar
@@ -54,7 +54,7 @@ Depende de A. Começar reutilizando uma missão já completa. Migrar outras apen
 | --- | --- | --- |
 | 4.5 Missões modulares | **Parcial.** As quatro missões D compartilham oferta, objetivos, pausa, retomada e recompensa. As encomendas do Ichiraku e da ponte rodam em paralelo. A investigação Uchiha reutiliza o sistema de missões locais com pistas em dois mapas, conferência e decisão persistente. | Unificar descoberta e consequências em mais missões. Testar sobreposição de objetivos, retomada e recompensas em campanhas completas. |
 | 4.26 Patentes e mérito | **Parcial.** XP, poder, reputação e patente são distintos. Graduação e promoção Chūnin têm critérios próprios. Há missões D e uma escolta C. | Integrar regras de acesso a missões e avaliação por mérito. Habilitar atividades por patente e preparar funções clássicas. Testar disponibilidade e promoção sem depender só de nível. |
-| 4.6 Rotina e condições de NPC | **Parcial.** A agenda comum mantém a equipe no destino da expedição, alterna postos e diálogos durante a emergência e informa locais conhecidos em Relações. Treinos com Lee e Guy consultam a mesma presença. | Unificar agenda, presença, conversas e serviços em condições reutilizáveis. Testar NPC em missão, ausência, transição de horário e reaparição válida. |
+| 4.6 Rotina e condições de NPC | **Parcial.** A agenda mantém a equipe no destino da expedição, alterna postos durante emergências e informa locais conhecidos em Relações. Neji e Hinata frequentam o Dojô Hyūga pela manhã e o Campo de Treino à tarde, conforme a disponibilidade na campanha. | Unificar agenda, presença, conversas e serviços em condições reutilizáveis. Testar NPC em missão, ausência, transição de horário e reaparição válida. |
 | 4.20 Simulação de NPC | **Parcial.** A agenda orienta treino próprio, expedições e apoio. Os NPCs têm atributos e técnicas que evoluem por dia, resultados de duelo e repescagem independente que pode alterar a patente. | Persistir objetivos, saúde, localização, facção e histórico de ações. Dar evolução com treinos, missões, promoções e interações próprias. Testar avanço sem encontro com o protagonista. |
 | 4.18 História alternativa | **Parcial.** Flags e decisões sustentam resultados locais da escolta, exame, invasão e encerramento. Cenas do calendário verificam pré-requisitos e alternativas já resolvidas. Uma decisão no País das Ondas muda o trabalho de retorno à vila. | Registrar evento, pré-requisitos, atores, estado, saídas e dependências. Integrar consequências de longo prazo, substituições e invalidar eventos impossíveis. Testar continuidade das rotas em saves separados. |
 | 4.13 Eventos dinâmicos | **Parcial.** Há eventos ao amanhecer e à noite. Eles são reavaliados a cada cena e impedem a repetição de uma consequência já registrada. | Usar a mesma infraestrutura de 4.18 para eventos opcionais, reações e mudanças de relação. Testar que eventos válidos ocorrem, os invalidados não executam e o jogador descobre apenas o que presenciou ou apurou. |
@@ -77,7 +77,7 @@ Depende das condições de A e B. Distritos reaproveitam estruturas de C. Primei
 
 | Subetapa | Estado e evidência | Critério para concluir |
 | --- | --- | --- |
-| 4.16 Clãs e linhagens | **Parcial.** Os 16 clãs e a origem sem clã têm caminhos próprios. Uchiha evolui o Sharingan até três tomoe e tem uma investigação sobre a família que libera treino de Katon. Hyūga usa a visão no mapa, Yuki tem duas técnicas, Inuzuka tem companheiro e Aburame gerencia a colônia. | Ampliar os efeitos em exploração e combate, integrar mais missões e residências de clã e testar os perfis ao longo da campanha. |
+| 4.16 Clãs e linhagens | **Parcial.** Os 16 clãs e a origem sem clã têm caminhos próprios. Uchiha evolui o Sharingan até três tomoe e tem uma investigação que libera treino de Katon. Hyūga investiga sinais e pratica Jūken e Kaiten no dojô. Uzumaki usa selamento em campo, Nara usa cobertura numa interceptação e Akimichi aprende o Tanque Humano. Yamanaka usa o Pulso Mental para orientar uma ronda. Aburame divide a colônia entre reconhecimento e combate. Inuzuka rastreia com o companheiro em uma patrulha que pode fortalecer a dupla. Senju usa o Segundo Fôlego para levar remédios ao abrigo. Sarutobi usa a Brasa de Cobertura para sinalizar uma ronda. Yuki tem duas técnicas. | Ampliar os efeitos em exploração e combate, integrar mais missões e residências de clã e testar os perfis ao longo da campanha. |
 | 4.17 Residências | **Ausente.** Integrantes dos clãs já têm presença e conversas em locais compartilhados. | Integrar distritos e áreas familiares aos mapas existentes, com pessoas, treinamento e acesso condicionado. Testar morador, visitante e reputação. |
 | 4.22 Mentoria | **Parcial.** Senseis ensinam em cenas próprias. Guy ensina a especialização sem clã e Neji ensina visão de campo. As lições de clã usam instrutores do Campo, do Hospital e da Torre, com exercícios, requisitos e recursos. A Floresta de Konoha mantém a mentoria opcional retomável. | Ampliar especialidades, desafios e mentores. Testar mudança de mentor e progressão em campanhas completas. |
 | 4.23 Jutsus e maestria | **Parcial.** Catálogo, domínio, treinamento e repertório montado automaticamente. O domínio de Estilhaços de Gelo libera uma segunda prova Yuki. O posto de técnicas oferece treino físico ou de selos conforme a técnica e cobra fôlego ou chakra. | Ampliar aquisição, preparo, custos e efeitos. Integrar variações, limites e configuração persistente do repertório. Testar restrições e efeitos em combate. |
@@ -103,7 +103,7 @@ Depende de D e E. O sistema de combate deve expor ativações, duração, gatilh
 | 4.8 Chefes multifásicos | **Ausente.** Há IA própria, guarda e aberturas em duelos de Gaara, Sasuke e outros. | Ligar fases reutilizáveis a gatilhos de HP, turno ou evento, com mudança de repertório, avisos e IA. Testar uma única transição por condição e reinício após derrota. |
 | 4.9 Marca da Maldição | **Parcial.** Tem encontro, registro e decisão na história. Falta evolução, ativação com custo e consequências em batalha. | Usar 4.7 e 4.8 para estados distintos, riscos e efeitos visuais próprios. Testar gatilhos, dose, restrições e ritmo do duelo. |
 | 4.29 Bijū no Clássico | **Parcial.** Ataque, guarda e contra-ataque de areia funcionam para Gaara. Faltam manifestações progressivas integradas ao sistema. | Testar as manifestações compatíveis de Naruto e Gaara em seus confrontos, com custos, controle, efeitos e fases pertinentes. |
-| 4.30 Portões e formas clássicas | **Parcial.** O Byakugan de campo revela uma rota na floresta. O Sharingan ativo antecipa o tipo de ação do rival, melhora a percepção e, no terceiro tomoe, resiste à interferência de genjutsu e registra selos compatíveis. Portões ainda pendentes. | Usar 4.7 para treinar, ativar, limitar e cobrar consequências dos Portões e de outras formas. Ampliar aplicações de percepção no mapa. |
+| 4.30 Portões e formas clássicas | **Parcial.** O Byakugan de campo revela uma rota na floresta e permite investigar os sinais da ronda Hyūga. O Sharingan ativo antecipa o tipo de ação do rival, melhora a percepção e, no terceiro tomoe, resiste à interferência de genjutsu e registra selos compatíveis. Portões ainda pendentes. | Usar 4.7 para treinar, ativar, limitar e cobrar consequências dos Portões e de outras formas. Ampliar aplicações de percepção no mapa. |
 
 ### G. Campanha, exploração e encerramento
 
@@ -381,4 +381,94 @@ Apoia A–G desde o início. A rodada final depende de todas as funcionalidades 
 - **Verificação automatizada.** 240 testes, TypeScript e build offline. Casos novos cobrem bloqueio pelo estado narrativo, pistas em ordem livre, resposta incorreta, escolhas persistentes, prêmio único e os custos e efeitos da técnica.
 - **Verificação no Chrome.** Com um save da v0.5.50, foram verificados a recusa da oferta, o atlas, as aproximações pelo teclado, a coleta e a recarga. A tentativa errada preservou as pistas. A decisão adiada pôde ser retomada e apareceu no arquivo após a entrega. O Katon foi aprendido na prova cancelável e usado em duelo após recarregar.
 
-**Próxima prioridade.** Integrar uma missão Hyūga com uma aplicação de percepção em campo e continuar expandindo as histórias próprias dos clãs.
+### v0.5.52 — A ronda do ponto cego
+
+- A ronda opcional começa com Hinata no Campo de Treino à tarde, depois da prática do Byakugan de campo e da conclusão da formação Genin. Os postos das duas pontes da Floresta de Konoha aparecem no atlas e podem ser examinados em qualquer ordem.
+- As duas leituras têm exercícios distintos e registram as descobertas no Diário. Cada tentativa completa custa 5 CH. É possível cancelar, repetir e retomar depois de uma escolta. A entrega rende XP, ryō e vínculo com Hinata.
+- A ronda abre o treino opcional das Duas Palmas com Neji. A técnica exige combate corpo a corpo e tem animação própria. Um acerto sem defesa drena até 4 CH e interrompe a concentração até o fim da rodada seguinte.
+- **Verificação automatizada.** 245 testes, TypeScript e build offline. A suíte verifica o acesso às três interações pelas trilhas, a suspensão durante a escolta, a compatibilidade de save, os custos, a recompensa única e o efeito em combate. A IA adapta a ação de concentração enquanto o bloqueio estiver em vigor e conserva as demais ações previstas.
+- **Verificação no Chrome.** Um save de teste da v0.5.51 foi posicionado perto dos pontos da missão para verificar os diálogos, os marcadores do atlas, o cancelamento da leitura, os dois exercícios, as notas do Diário, a recarga, a recuperação de uma tentativa errada, a entrega e o treino com Neji. A técnica permaneceu disponível depois de recarregar. Em duelo com Neji, a interface registrou o acerto das Duas Palmas e a duração do bloqueio.
+
+### v0.5.53 — O fecho da margem
+
+- Aki oferece uma investigação opcional aos Uzumaki que concluíram a formação Genin e aprenderam o Selo de Dissipação. A trilha liga o arquivo da Torre a uma inscrição e um cofre na Floresta de Konoha.
+- O Diário registra a inscrição. O atlas mostra a interação disponível. A tentativa de selamento exige identificar a aplicação correta e passar por uma sequência de quatro selos. Uma tentativa completa custa 6 CH e pode ser refeita. Cancelar preserva chakra e ações. O cofre permanece revelado depois de recarregar.
+- A entrega única devolve um registro ao arquivo da Torre, dá 65 XP e 55 ryō e treina Fūinjutsu e o domínio do Selo de Dissipação. A missão suspende os pontos da floresta durante a escolta e a emergência.
+- **Verificação automatizada.** 247 testes, TypeScript e build offline. A suíte cobre acesso pelas trilhas, restrições de clã e progresso, custo, ordem das interações, pausa, recarga e entrega única.
+- **Verificação no Chrome.** Com um save de teste da v0.5.52 posicionado perto das interações, foram verificados o treino original com Aki, o adiamento da oferta, o atlas, o Diário, o cancelamento, a tentativa incorreta, a abertura do cofre, a recarga e a consulta do caderno no arquivo após a entrega. Os ganhos foram conferidos no save.
+
+### v0.5.54 — Entre as sombras da ponte
+
+- Shikamaru oferece um reconhecimento opcional aos Nara no Campo de Treino à tarde, após a formação Genin e o aprendizado da Sombra de Imitação. As anotações e os pontos disponíveis ficam no Diário e no atlas.
+- Na ponte norte da Floresta de Konoha, o jogador escolhe uma cabeceira, acompanha a travessia passo a passo e decide quando lançar a sombra. O alcance depende da posição. A cobertura do pilar protege a abordagem. Observar e cancelar preservam recursos. Cada lançamento custa 7 CH, inclusive quando falha.
+- O relato a Shikamaru considera a posição usada, rende 70 XP e 55 ryō uma única vez, melhora o vínculo e dá domínio da técnica. A escolta de Iori e a emergência da vila suspendem o acesso, preservando o progresso.
+- **Verificação automatizada.** 252 testes, TypeScript e build offline. A suíte verifica disponibilidade do instrutor na rotina, acesso às três interações, alcance nas duas cabeceiras, cobertura, observação com pouco chakra, pausa, save, domínio e recompensa única.
+- **Verificação no Chrome.** Com um save de teste da v0.5.53 posicionado perto das interações, foram verificados a aula com Shikamaru, o atlas, o Diário, os comandos pelo teclado e mouse, a observação com pouco chakra, o cancelamento, a falha em área descoberta, a imobilização na outra cabeceira e a entrega após recarregar. Os ganhos e o vínculo foram conferidos no save.
+- **Dependências para residências de clã.** Confirmar a ida e a volta pelas colisões do mapa, a presença do instrutor na agenda e durante a campanha, o treino pela interação normal, a visibilidade no atlas e a recarga de saves antigos antes de habilitar cada local.
+
+### v0.5.55 — Dojô Hyūga
+
+- O pátio fica na Rua da Academia, a leste da Torre do Hokage. O acesso abre após o início da vida Genin. A placa lilás marca a entrada, o atlas liga as duas áreas e o caminho de pedras leva de volta à rua.
+- Neji e Hinata têm presença pela manhã, respeitando expedições e emergências. O quadro informa os horários. À tarde, os treinos e as conversas do Campo de Treino seguem pela agenda existente.
+- A prática exige uma técnica de Jūken aprendida. O jogador memoriza duas sequências no alvo de madeira e precisa acertar três palmas. Cada tentativa completa custa 6 CH e 4 RES. Uma conclusão por dia melhora o domínio, Taijutsu e Percepção. Cancelar preserva recursos.
+- **Verificação automatizada.** 256 testes, TypeScript e build offline. A suíte cobre o caminho interno e a saída pelas colisões do jogo, a disponibilidade de Neji, a agenda do Campo, a execução da prova, os custos, a recarga e o limite diário.
+- **Verificação no Chrome.** Com um save de teste da v0.5.54 na Rua da Academia, percorri a entrada, o tatami e a saída pelo teclado. Conferi o atlas, os diálogos com Neji, o cancelamento, a falha recuperável, o ganho de domínio e o limite diário após recarregar dentro do dojô. As capturas foram feitas nessa versão.
+
+### v0.5.56 — Kaiten
+
+- Neji oferece o treino defensivo no Dojô Hyūga pela manhã após o aprendizado das Duas Palmas. A prova exige 60% de domínio da Palma do Jūken, 45% das Duas Palmas, Taijutsu 7, Percepção 6, Controle de chakra 7 e Resistência 5. A aba Técnicas apresenta os requisitos.
+- O jogador prepara cada arremesso e gira quando o saco entra na faixa dourada. São necessários três desvios em quatro. Cada tentativa completa custa 8 CH e 5 RES. Cancelar preserva recursos. A falha permite tentar novamente. A aprovação compartilha o limite diário do tatami e dá acesso à prática de Kaiten.
+- No combate, Kaiten custa 10 CH e 5 RES e entra antes dos ataques. Absorve parte do primeiro golpe direto válido daquela rodada. A capacidade física cresce com o domínio e é reduzida pela metade contra ninjutsu. Um bloqueio total de golpe corpo a corpo afasta o rival. Genjutsu atravessa a rotação.
+- **Verificação automatizada.** 262 testes, TypeScript e build offline. A suíte cobre preparação, sequência defensiva, requisitos, custo da tentativa, duração, prioridade, arremessos, dano excedente, genjutsu, efeito de afastamento e save.
+- **Verificação no Chrome.** Com um save de teste da v0.5.55, passei pelo cancelamento, falha, aprovação e recarga no dojô. Em duelo com Tenten, houve absorção de dano, exibição da rotação de chakra e retorno ao Campo sem exceções de navegador.
+
+### v0.5.57 — Circuito da expansão
+
+- Chōji oferece a prática no Campo de Treino à tarde. Exige 50% de domínio do Impacto de Expansão, Força 7, Resistência 6 e Controle de chakra 5. Cada tentativa completa custa 1 ação, 4 CH e 8 RES.
+- O circuito tem seis trechos e quatro fardos. O jogador precisa derrubar três, escolhendo quando gastar fôlego para rolar e quando recuperar o ar. As curvas consomem fôlego sem derrubar alvos. Cancelar mantém recursos e ações.
+- A aprovação ensina Tanque Humano e melhora o vínculo com Chōji. Em combate, custa 6 CH e 10 RES, exige distância média e aproxima com um acerto limpo. Com ao menos 8 RES após o custo, ganha 5 de potência. O menu indica o impulso disponível.
+- **Verificação automatizada.** 268 testes, TypeScript e build offline. A suíte cobre mais de uma solução do circuito, falta de fôlego, requisitos, reação da guarda, custo, aproximação e diferença de dano com impulso.
+- **Verificação no Chrome.** Um save da v0.5.56 foi usado para testar o circuito com Chōji, o cancelamento, a falta de fôlego, a falha recuperável, o aprendizado e a recarga. Em duelo com Tenten, o menu mostrou o bônus disponível e a técnica acertou com impulso, exibiu a animação e reduziu a distância.
+
+### v0.5.58 — A pausa no sinal
+
+- Ino oferece a investigação no Campo de Treino à tarde, após a formação Genin e o aprendizado do Pulso Mental. O atlas e o Diário acompanham os pontos de escuta e aviso.
+- O jogador compara os canais em quatro escutas. Na posição coberta, precisa memorizar a primeira sequência. Na clareira, pode comparar as duas leituras, com a perda de até 4 RES em caso de falha. Uma tentativa completa custa 8 CH. Cancelar preserva os recursos.
+- Depois de obter a informação, o jogador pode transmitir um aviso por 4 CH para reforçar a confiança de Ino ou registrar o chamado no abrigo para ganhar reputação e deixar um relato consultável na Torre. A entrega a Ino dá a recompensa e treino de domínio uma vez. O progresso persiste após recarregar.
+- **Verificação automatizada.** 272 testes, TypeScript e build offline. Foram verificados acesso aos pontos pelas trilhas, bloqueios de clã e campanha, suspensão, regras das duas posições, custos, rotas, recarga e recompensas.
+- **Verificação no Chrome.** Usei um save da v0.5.57 posicionado perto dos pontos de interação. Testei a oferta com Ino, as duas formas de escuta, o cancelamento, uma falha recuperável, o Diário e o atlas. Recarreguei a escuta confirmada para testar as duas rotas. Os efeitos no vínculo e na reputação ficaram no save, e o registro escrito pôde ser consultado com Aki na Torre.
+
+### v0.5.59 — Por baixo das folhas
+
+- Shino oferece a missão no Campo de Treino à tarde, após a formação Genin e o aprendizado da Colônia de Drenagem. Cada envio pelas trilhas da Floresta de Konoha custa 3 CH e compromete uma porção da colônia até o recolhimento.
+- A pedra de retorno reúne os batedores e revela as descobertas no Diário. O jogador pode confirmar uma saída reconhecida ou investigar as duas antes de escolher. A saída que exige preparo custa 4 RES. A leitura varia com a campanha.
+- O combate usa apenas as porções que ficaram com o jogador. Concentrar reagrupa somente as porções disponíveis no duelo. Recolher os batedores na floresta restaura a capacidade inteira nos duelos seguintes.
+- A entrega dá XP, ryō, vínculo e domínio uma única vez. A missão preserva o progresso durante a escolta e a emergência.
+- **Verificação automatizada.** 277 testes, TypeScript e build offline. Foram verificados as trilhas, o envio, o recolhimento, a recarga, custos de rota, recompensa e capacidade da colônia em combate.
+- **Verificação no Chrome.** Um save da v0.5.58 foi posicionado nos pontos de interação para testar o envio, a recarga e dois duelos com capacidades diferentes. Também conferi o recolhimento, as anotações, o custo da passagem escolhida e a entrega única.
+
+### v0.5.60 — Rastro de cânfora
+
+- Kiba oferece a patrulha à tarde no Campo de Treino após a formação Genin e o treino de Investida em Dupla. O cão acompanha o jogador na Floresta de Konoha e ajuda a interpretar as marcas que ficaram antes e depois da chuva.
+- O Diário guarda as duas leituras e o atlas orienta as buscas pelas margens. A margem incorreta permite tentar de novo. O jogador pode recuperar a bolsa em dupla por 4 RES para ganhar até 6 pontos de vínculo ou sinalizar o local para a guarda e ganhar 1 de reputação na entrega.
+- Entregar a Kiba concede 65 XP, 50 ryō, domínio da Investida em Dupla e vínculo com Kiba uma única vez. O progresso fica no save e a patrulha pausa durante a emergência e a escolta de Iori. O duelo mostra o vínculo com o companheiro.
+- **Verificação automatizada.** 280 testes, TypeScript e build offline. Foram verificados a elegibilidade, a suspensão, o acesso aos pontos pela trilha, os dois desfechos, a recarga e a entrega única.
+- **Verificação no Chrome.** Usei um save da v0.5.59 para testar a oferta, a caminhada com o cão, o cancelamento, os rastros, o Diário e a margem incorreta. Recarreguei o save perto dos pontos de interação e conferi as duas entregas e a Investida em Dupla em duelo, com o vínculo persistido.
+
+### v0.5.61 — Remédios para o abrigo
+
+- Kaede oferece a entrega no Hospital para Genin que aprenderam o Segundo Fôlego. A caixa de remédios custa 5 RES para levantar. O jogador escolhe uma ponte, atravessa a pé, confere a carga do outro lado e deixa a caixa na mesa da ronda.
+- O Segundo Fôlego custa 8 CH e pode ser usado uma vez na entrega, antes da travessia. A recuperação segue o domínio da técnica e o limite de RES do jogador. O uso em duelo tem um limite próprio.
+- A travessia norte custa 9 RES e dá 1 de reputação na entrega. A sul custa 5 RES e rende uma compressa. O recibo entregue a Kaede concede 65 XP, 55 ryō e domínio da técnica uma única vez. O save preserva o trecho e a entrega pausa quando a guarda fecha a trilha ou durante a escolta de Iori.
+- **Verificação automatizada.** 284 testes, TypeScript e build offline. Foram verificados acesso às interações, ambas as rotas, custos, limite da técnica, suspensão, recarga e entrega única.
+- **Verificação no Chrome.** Com um save da v0.5.60, testei a oferta, cancelamento, coleta, Diário, uso do Segundo Fôlego com RES insuficiente para a rota norte e persistência do limite após recarregar. Percorri as duas pontes no teclado, entreguei os recibos e confirmei que o Segundo Fôlego continuou disponível no primeiro uso de um duelo.
+
+### v0.5.62 — Sinal entre as margens
+
+- Asuma oferece a missão no Campo de Treino à tarde depois da formação Genin e do aprendizado da Brasa de Cobertura. O jogador lê a fita de vento na Floresta de Konoha e escolhe um dos dois braseiros.
+- Um sinal custa 9 CH. O braseiro com vento favorável transmite direto. No outro, o jogador pode gastar mais 4 RES para levantar o anteparo. Se tentar sem o anteparo contra o vento, a fumaça se dispersa e a ronda segue aguardando. A leitura permanece no Diário.
+- O sinal bem-sucedido acende a lanterna de resposta após a ponte norte. Conferir a lanterna permite entregar o relatório, que concede 70 XP, 55 ryō, domínio da técnica e vínculo com Asuma uma única vez. O progresso fica no save e a missão pausa durante o fechamento da trilha ou a escolta.
+- **Verificação automatizada.** 288 testes, TypeScript e build offline. Foram verificados os pontos acessíveis pela trilha, os dois regimes de vento, a tentativa dispersa, o anteparo, a resposta, a recarga e a recompensa única.
+- **Verificação no Chrome.** Usei um save da v0.5.61 para testar a oferta com Asuma, o cancelamento, a leitura do Diário, uma tentativa dispersa e os dois métodos de sinalização. Depois de recarregar, caminhei até a lanterna, entreguei os relatos e usei a Brasa de Cobertura em duelo.
+
+**Próxima prioridade.** Dar à Fluidez Hōzuki uma aplicação de campo ligada a um obstáculo de água.

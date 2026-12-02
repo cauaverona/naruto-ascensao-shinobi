@@ -1,10 +1,10 @@
-import { px } from './gfx';
+import { ovalpx, px } from './gfx';
 
 export type EffectKind = 'impact' | 'smoke' | 'log' | 'chakra' | 'guard' | 'fizzle' | 'slash' | 'fire' | 'ice' | 'ice-guard' | 'frost'
   | 'sand' | 'sand-guard' | 'water-shark' | 'heavy-slash' | 'serpent' | 'rasengan' | 'scalpel' | 'illusion' | 'stone' | 'web' | 'twin' | 'recovery'
-  | 'shadow' | 'expansion' | 'seal' | 'swarm' | 'hound' | 'bone' | 'hydration' | 'returning-shuriken' | 'sharingan' | 'watchfire';
+  | 'shadow' | 'expansion' | 'expansion-roll' | 'seal' | 'swarm' | 'hound' | 'bone' | 'hydration' | 'returning-shuriken' | 'sharingan' | 'watchfire' | 'tenketsu' | 'kaiten';
 export const PROJECTILE_EFFECTS: ReadonlySet<EffectKind> = new Set([
-  'fire', 'ice', 'sand', 'water-shark', 'serpent', 'rasengan', 'stone', 'web', 'twin', 'swarm', 'hound', 'returning-shuriken', 'watchfire',
+  'fire', 'ice', 'sand', 'water-shark', 'serpent', 'rasengan', 'stone', 'web', 'twin', 'swarm', 'hound', 'returning-shuriken', 'watchfire', 'expansion-roll',
 ]);
 export interface CombatEffect {
   kind: EffectKind;
@@ -27,7 +27,45 @@ export function drawCombatEffect(g: CanvasRenderingContext2D, effect: CombatEffe
 
   g.save();
   g.globalAlpha = (reduced ? 0.65 : 1) * Math.min(1, (1 - t) * 2.4);
-  if (kind === 'watchfire') {
+  if (kind === 'expansion-roll') {
+    const rise = Math.round((reduced ? 0 : 4) * Math.sin(Math.PI * t));
+    const ring = (dy: number, rx: number, ry: number, color: string) =>
+      ovalpx(g, Math.round(x), Math.round(feet + (dy - rise) * scale), Math.round(rx * scale), Math.round(ry * scale), color);
+    ring(0, 16, 3, '#635647');
+    ring(-16, 16, 16, '#47372f');
+    ring(-17, 14, 13, '#906342');
+    ring(-20, 12, 9, '#b68d55');
+    for (let i = 0; i < 18; i++) {
+      const angle = i * Math.PI / 9 + (reduced ? 0.65 : t * 18 * facing);
+      pixel(Math.cos(angle) * 11 - 1, -17 - rise + Math.sin(angle) * 8, 3, 2, i > 10 ? '#877a63' : '#dec295');
+    }
+    for (let i = 0; i < 7; i++) {
+      span(-11 - i * 3 - ramp * 8, -2 - (i % 3) * 3, 4, 2, i % 2 ? '#f2d2a1' : '#aa8961');
+    }
+  } else if (kind === 'kaiten') {
+    for (let ring = 0; ring < 3; ring++) {
+      const steps = 28;
+      const spread = reduced ? 1 : 0.72 + ramp * 0.28;
+      const angleOffset = reduced ? ring * 0.5 : t * (12 + ring * 2) + ring * 2;
+      const color = ['#619cb1', '#a7d7dd', '#e2f2de'][ring];
+      for (let i = 0; i < steps; i++) {
+        if (!reduced && (i + ring * 3) % 9 > 6) continue;
+        const angle = i / steps * Math.PI * 2 + angleOffset;
+        const dx = Math.round(Math.cos(angle) * (19 + ring * 4) * spread);
+        const dy = Math.round(Math.sin(angle) * (6 + ring * 2)) - 7 - ring * 7;
+        pixel(dx - 2, dy, 5, ring === 0 ? 1 : 2, color);
+      }
+    }
+  } else if (kind === 'tenketsu') {
+    for (const [index, dx, dy] of [[0, -5, -26], [1, 7, -20]]) {
+      const peak = Math.max(0, 1 - Math.abs(t - index * 0.27 - 0.2) * 3);
+      if (peak <= 0) continue;
+      const reach = 2 + (reduced ? 3 : 8) * peak;
+      pixel(dx - reach, dy, reach * 2 + 1, 1, '#83bbb9');
+      pixel(dx, dy - reach, 1, reach * 2 + 1, '#b4e1d9');
+      pixel(dx - 1, dy - 1, 3, 3, '#fff1cf');
+    }
+  } else if (kind === 'watchfire') {
     for (let i = 0; i < 3; i++) {
       const dx = 6 - i * 9;
       const dy = -12 - i * 3 - Math.sin((t + i * 0.18) * Math.PI) * (reduced ? 3 : 8);

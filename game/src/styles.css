@@ -337,6 +337,25 @@ button:disabled{opacity:.45;cursor:default}
 .mini[data-presentation] .mini-cancel{background:#43583f;color:#f5e8c9;border-color:#25372b}
 .mini[data-presentation] .mini-cancel:hover{outline-color:#c6b280}
 .mini[data-presentation] .mini-opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.mini[data-presentation="nara-crossing"] .mini-opts{grid-template-columns:repeat(2,minmax(0,1fr))}
+.mini[data-presentation="nara-crossing"] .mini-opts button:only-child{grid-column:1/-1}
+.mini[data-presentation="yamanaka-signal"]{
+  background:#453854;border-color:#2b2539;
+  box-shadow:inset 0 0 0 2px #b59eb0,inset 0 0 0 4px #60546d,0 6px #292135;
+}
+.mini[data-presentation="yamanaka-signal"] .mini-opts button:only-child{grid-column:1/-1}
+.mini[data-presentation="akimichi-track"]{
+  background:#47362e;border-color:#312720;
+  box-shadow:inset 0 0 0 2px #b5966c,inset 0 0 0 4px #645042,0 6px #30251d;
+}
+.mini[data-presentation="akimichi-track"] .mini-opts{grid-template-columns:repeat(2,minmax(0,1fr))}
+.mini[data-presentation="akimichi-track"] .mini-opts button:only-child{grid-column:1/-1}
+.mini[data-presentation="hyuga-dojo"]{
+  background:#41374f;border-color:#2a2437;
+  box-shadow:inset 0 0 0 2px #a990ae,inset 0 0 0 4px #595067,0 6px #261d31;
+}
+.mini[data-presentation="hyuga-dojo"] .mini-opts{grid-template-columns:repeat(2,minmax(0,1fr))}
+.mini[data-presentation="hyuga-dojo"] .mini-opts button:only-child{grid-column:1/-1}
 .mini[data-presentation] .mini-opts:empty{display:none}
 .mini[data-presentation] .mini-opts button{min-width:0;min-height:48px;border:2px solid #807c55;background:#e8dbaf;padding:4px 3px}
 .mini[data-presentation] .mini-opts button b{font:700 18px/1 var(--px);color:#53583d}

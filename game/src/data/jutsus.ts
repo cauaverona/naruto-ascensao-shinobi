@@ -2,11 +2,12 @@
 // O catálogo inclui as técnicas da Academia e técnicas de combate usadas na Vida Genin.
 import type { Element, Stat } from './stats';
 import { CLAN_TECHNIQUES } from './clan-techniques';
+import { HYUGA_KAITEN, HYUGA_PALMS } from './hyuga-patrol';
 import { UCHIHA_WATCHFIRE } from './uchiha-legacy';
 
 export type JutsuCategory = 'Ninjutsu' | 'Taijutsu' | 'Genjutsu' | 'Bukijutsu' | 'Fūinjutsu';
 export type JutsuRank = 'E' | 'D' | 'C' | 'B' | 'A' | 'S';
-export type CombatEffect = 'clones' | 'substitution' | 'disguise' | 'damage' | 'recovery' | 'ice-guard' | 'guard-break' | 'dispel' | 'stamina-recovery' | 'liquefy' | 'sharingan';
+export type CombatEffect = 'clones' | 'substitution' | 'disguise' | 'damage' | 'recovery' | 'ice-guard' | 'guard-break' | 'dispel' | 'stamina-recovery' | 'liquefy' | 'sharingan' | 'kaiten';
 
 export interface Jutsu {
   id: string;
@@ -28,8 +29,8 @@ export interface Jutsu {
   effect: CombatEffect;
   power?: number;
   visual?: 'ice' | 'ice-guard' | 'slash' | 'chakra' | 'sand' | 'water-shark' | 'serpent' | 'rasengan' | 'scalpel' | 'illusion' | 'stone' | 'web' | 'twin' | 'recovery'
-    | 'shadow' | 'expansion' | 'seal' | 'swarm' | 'hound' | 'fire' | 'bone' | 'hydration' | 'returning-shuriken' | 'sharingan' | 'watchfire';
-  onHit?: 'chill' | 'drain' | 'slow' | 'root' | 'push' | 'silence' | 'siphon' | 'close' | 'scorch' | 'blur' | 'return-shuriken';
+    | 'shadow' | 'expansion' | 'expansion-roll' | 'seal' | 'swarm' | 'hound' | 'fire' | 'bone' | 'hydration' | 'returning-shuriken' | 'sharingan' | 'watchfire' | 'tenketsu' | 'kaiten';
+  onHit?: 'chill' | 'drain' | 'slow' | 'root' | 'push' | 'silence' | 'siphon' | 'close' | 'scorch' | 'blur' | 'return-shuriken' | 'tenketsu';
   exposesUser?: boolean;
   insectCost?: number;
   healthCost?: number;
@@ -38,6 +39,7 @@ export interface Jutsu {
   scattersClone?: true;
   needsCompanion?: boolean;
   attackStat?: Stat;
+  reservePower?: { remaining: number; bonus: number };
   /** Atributo que treina com o uso. */
   trains: Stat[];
   evolvesTo?: string[];
@@ -158,8 +160,24 @@ export const JUTSUS: Record<string, Jutsu> = {
     id: 'juken-inicial', name: 'Byakugan: Palma do Jūken', meaning: 'Golpe nos pontos de chakra', category: 'Taijutsu',
     rank: 'C', clan: 'Hyūga', era: 'classico', acquisition: 'Prova da linhagem na Pedra de meditação',
     requirements: { Percepção: 6, Taijutsu: 5 }, range: [0, 0], chakraCost: 8, staminaCost: 0,
-    effect: 'damage', power: 12, visual: 'chakra', onHit: 'drain', attackStat: 'Taijutsu', trains: ['Taijutsu', 'Percepção'],
+    effect: 'damage', power: 12, visual: 'chakra', onHit: 'drain', attackStat: 'Taijutsu', trains: ['Taijutsu', 'Percepção'], evolvesTo: [HYUGA_PALMS],
     description: 'Uma palma a curta distância. Se acertar fora da guarda, drena até 5 CH do alvo.',
+  },
+  [HYUGA_PALMS]: {
+    id: HYUGA_PALMS, name: 'Oito Trigramas: Duas Palmas', meaning: 'Golpes sucessivos nos pontos de fluxo de chakra',
+    category: 'Taijutsu', rank: 'C', clan: 'Hyūga', era: 'classico', acquisition: 'Treino de precisão com Neji após a ronda da floresta',
+    requirements: { Percepção: 6, Taijutsu: 5, 'Controle de chakra': 5 }, chakraCost: 9, staminaCost: 3, range: [0, 0],
+    effect: 'damage', power: 9, visual: 'tenketsu', onHit: 'tenketsu', attackStat: 'Taijutsu', trains: ['Taijutsu', 'Controle de chakra'],
+    description: 'Um acerto fora da guarda drena até 4 CH e impede o rival de Concentrar até o fim da rodada seguinte.',
+    evolvesTo: [HYUGA_KAITEN],
+  },
+  [HYUGA_KAITEN]: {
+    id: HYUGA_KAITEN, name: 'Oito Trigramas: Kaiten', meaning: 'Rotação defensiva de chakra',
+    category: 'Taijutsu', rank: 'B', clan: 'Hyūga', era: 'classico', acquisition: 'Prática defensiva com Neji no Dojô Hyūga',
+    requirements: { Taijutsu: 7, Percepção: 6, 'Controle de chakra': 7, Resistência: 5 },
+    chakraCost: 10, staminaCost: 5, range: [0, 2], effect: 'kaiten', visual: 'kaiten',
+    trains: ['Taijutsu', 'Controle de chakra'],
+    description: 'Gira antes dos ataques e absorve parte do primeiro golpe direto nesta rodada. Protege mais contra golpes físicos e arremessos. Se anular um golpe corpo a corpo, afasta o rival. Genjutsu atravessa a rotação.',
   },
   [SHARINGAN_READING]: {
     id: SHARINGAN_READING, name: 'Sharingan: Leitura de abertura', meaning: 'Ataque guiado pelo primeiro tomoe', category: 'Taijutsu',
