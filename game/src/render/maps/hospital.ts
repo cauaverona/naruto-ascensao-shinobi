@@ -1,4 +1,8 @@
 import { HOSPITAL_DESK, HOSPITAL_EXIT, HOSPITAL_PATIENT, HOSPITAL_STREET_ARRIVAL, HOSPITAL_TABLE } from '../../data/hospital';
+import { KAGUYA_DRILL_DOOR } from '../../data/kaguya-drill';
+import { rescueRoomDoorArt } from './kaguya-drill';
+import { SENJU_ANNEX_DOOR } from '../../data/senju-annex';
+import { senjuAnnexDoorArt } from './senju-annex';
 import { ctx, makeRandom, offscreen, poly, px, type G } from '../gfx';
 import { MapBuilder, type GameMap } from './types';
 
@@ -139,6 +143,8 @@ export function buildHospital(): GameMap {
   }
   mb.item(HOSPITAL_DESK.x, 174, counter(69, false)); mb.wall(HOSPITAL_DESK.x - 33, 154, 66, 19);
   mb.item(HOSPITAL_TABLE.x, 142, counter(67, true)); mb.wall(HOSPITAL_TABLE.x - 33, 122, 66, 19);
+  mb.item(KAGUYA_DRILL_DOOR.x - 4, KAGUYA_DRILL_DOOR.y + 2, rescueRoomDoorArt(), KAGUYA_DRILL_DOOR.y - 10);
+  mb.item(SENJU_ANNEX_DOOR.x + 4, SENJU_ANNEX_DOOR.y + 2, senjuAnnexDoorArt(), SENJU_ANNEX_DOOR.y - 10);
   for (const x of [61, 337]) {
     mb.item(x, 226, bench());
     mb.wall(x - 25, 216, 50, 10);
@@ -150,7 +156,7 @@ export function buildHospital(): GameMap {
     id: 'hospital', name: 'Hospital de Konoha', region: 'Ala de atendimento · Konohagakure',
     w: W, h: H, ground, things: mb.things, walls: mb.walls,
     bounds: { x: 30, y: 74, w: 340, h: 180 }, lights: [], interior: true,
-    spots: [HOSPITAL_DESK, HOSPITAL_PATIENT, HOSPITAL_TABLE],
+    spots: [HOSPITAL_DESK, HOSPITAL_PATIENT, HOSPITAL_TABLE, KAGUYA_DRILL_DOOR, SENJU_ANNEX_DOOR],
     exits: [{ rect: HOSPITAL_EXIT, to: 'rua', arrive: HOSPITAL_STREET_ARRIVAL, label: 'Rua da Academia' }],
   };
 }

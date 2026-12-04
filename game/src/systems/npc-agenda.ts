@@ -5,8 +5,14 @@ import { MAKI_SPOT } from '../data/genin-assignments';
 import { SUNA_SENSEI, SUNA_TEAM } from '../data/sand-frontier-map';
 import { ROAD_SENSEI, ROAD_TEAM } from '../data/waves-road-map';
 import { VILLAGE_SENSEI, VILLAGE_TEAM } from '../data/waves-village-map';
+import { FUMA_POST_MAP, FUMA_POST_TENTEN } from '../data/fuma-post';
+import { KURAMA_ROOM_KURENAI, KURAMA_ROOM_MAP } from '../data/kurama-room';
 import { WOODS_TENTEN } from '../data/konoha-forest';
 import { HYUGA_HINATA_POST, HYUGA_NEJI_POST } from '../data/hyuga-dojo';
+import { AKIMICHI_COACH_POST, AKIMICHI_PATIO_MAP } from '../data/akimichi-pavilion';
+import { INUZUKA_COACH, INUZUKA_YARD_MAP } from '../data/inuzuka-yard';
+import { ABURAME_GARDEN_MAP, ABURAME_GARDEN_SHINO } from '../data/aburame-garden';
+import { SARUTOBI_POST_ASUMA, SARUTOBI_POST_MAP } from '../data/sarutobi-post';
 import { hyugaDojoOpen } from './hyuga-dojo';
 import { woodsPatrolClosed } from './konoha-forest';
 import { MEMORIAL_GUIDE, MEMORIAL_VISITOR } from '../data/memorial';
@@ -18,6 +24,7 @@ import {
 } from './genin';
 import { invasionRoute } from './invasion';
 import { followsRoutine, worldPhase } from './narrative';
+import { YAMANAKA_INO } from '../data/yamanaka-shop';
 import { rescueGuide } from './rescue';
 import { valleyReportPending } from './valley';
 import { wavesStage } from './waves';
@@ -83,7 +90,7 @@ function expeditionMap(c: Campaign, chapter: ReturnType<typeof classicChapter>):
   if (trip && trip !== 'partida' && (!chapter || chapter.id === 'barco') && !c.flags['classico-final']) return 'estrada';
 }
 
-export function npcAgenda(c: Campaign, inClass = false, period: Period = c.period): NpcAppointment[] {
+export function npcAgenda(c: Campaign, inClass = false, period: Period = c.period, visitingMap = c.map): NpcAppointment[] {
   const stage = geninStage(c);
   const onBreak = assignmentPaused(c);
   const rally = stage && !onBreak ? mentorLocation(stage) : undefined;
@@ -97,6 +104,7 @@ export function npcAgenda(c: Campaign, inClass = false, period: Period = c.perio
   const witness = chapter?.id === 'vale' && expedition === 'vale' ? valleyWitness(c) : '';
   const phase = worldPhase(c);
   const duty = phase === 'invasao' && invasionRoute(c) ? 'evacuacao' : phase === 'transicao' ? 'reparos' : undefined;
+  const trainingVisit = c.era === 'classico' && stage === 'concluida' && period === 1 && !woodsPatrolClosed(c);
   const agenda: NpcAppointment[] = [];
 
   for (const def of Object.values(CHARACTERS)) {
@@ -132,10 +140,24 @@ export function npcAgenda(c: Campaign, inClass = false, period: Period = c.perio
       spot = { map: 'campo', x: id === 'asuma' ? 429 : 405, y: 217, dir: 'down' };
     } else if (id === 'tenten' && !isTeam && stage === 'concluida' && period === 1 && c.day % 3 === 1 && !woodsPatrolClosed(c)) {
       spot = WOODS_TENTEN;
+    } else if (id === 'ino' && c.era === 'classico' && stage === 'concluida' && period === 0 && !inClass && !woodsPatrolClosed(c)) {
+      spot = YAMANAKA_INO;
     } else if (period === 0 && (id === 'neji' || id === 'hinata') && hyugaDojoOpen(c) && !inClass) {
       spot = id === 'neji' ? HYUGA_NEJI_POST : HYUGA_HINATA_POST;
     } else spot = (c.day === 1 && period === 0 ? FIRST_MORNING[id] : undefined) ?? def.schedule[period];
 
+    if (id === 'tenten' && visitingMap === FUMA_POST_MAP && trainingVisit && (spot?.map === 'campo' || spot?.map === 'bosque')) {
+      spot = FUMA_POST_TENTEN;
+    }
+    if (id === 'kurenai' && visitingMap === KURAMA_ROOM_MAP && trainingVisit && (!spot || spot.map === 'campo')) {
+      spot = KURAMA_ROOM_KURENAI;
+    }
+    if (spot?.map === 'campo' && trainingVisit) {
+      if (id === 'choji' && visitingMap === AKIMICHI_PATIO_MAP) spot = AKIMICHI_COACH_POST;
+      if (id === 'kiba' && visitingMap === INUZUKA_YARD_MAP) spot = INUZUKA_COACH;
+      if (id === 'shino' && visitingMap === ABURAME_GARDEN_MAP) spot = ABURAME_GARDEN_SHINO;
+      if (id === 'asuma' && visitingMap === SARUTOBI_POST_MAP) spot = SARUTOBI_POST_ASUMA;
+    }
     if (!spot || (spot.map === 'sala' && !inClass) || !followsRoutine(c, id, spot.map, phase)) continue;
     agenda.push({ id, ...spot, duty: assignment, expedition: spot.map === expedition && isTeam });
   }

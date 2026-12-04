@@ -33,9 +33,18 @@ export function woodsSearchSpots(c: Campaign): Spot[] {
   }
 }
 
-export function offerWoodsSearch(c: Campaign) {
+export function woodsSearchAvailable(c: Campaign) {
   const stage = geninStage(c);
-  return c.map === 'torre' && !woodsPatrolClosed(c) && !woodsSearch(c) && (stage === 'ondas' || stage === 'concluida');
+  return !woodsPatrolClosed(c) && !woodsSearch(c) && (stage === 'ondas' || stage === 'concluida');
+}
+
+export function offerWoodsSearch(c: Campaign) {
+  return c.map === 'torre' && woodsSearchAvailable(c);
+}
+
+export function woodsSouthTrailBusy(c: Campaign) {
+  const stage = woodsSearch(c);
+  return stage === 'abordagem' || stage === 'localizado' || stage === 'escolta';
 }
 
 export function startWoodsSearch(c: Campaign) {

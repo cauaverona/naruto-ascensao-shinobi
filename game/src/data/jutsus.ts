@@ -196,7 +196,7 @@ export const JUTSUS: Record<string, Jutsu> = {
   [UCHIHA_WATCHFIRE]: {
     id: UCHIHA_WATCHFIRE, name: 'Katon: Chama de Vigília', meaning: 'Três chamas baixas varrem a passagem',
     category: 'Ninjutsu', rank: 'C', clan: 'Uchiha', element: 'Fogo', era: 'classico',
-    acquisition: 'Prática com o registro da família no Campo de Treino',
+    acquisition: 'Prática com o registro da família no Pátio do Leque ou no Campo de Treino',
     requirements: { 'Controle de chakra': 6, Ninjutsu: 5 }, chakraCost: 9, staminaCost: 0, range: [1, 1],
     effect: 'damage', power: 8, visual: 'watchfire', scattersClone: true, trains: ['Controle de chakra', 'Ninjutsu'],
     description: 'Dissipa um clone ao executar a técnica e depois tenta atingir o rival a média distância. Outras cópias ainda podem interceptar o golpe.',

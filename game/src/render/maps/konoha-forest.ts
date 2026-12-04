@@ -1,10 +1,18 @@
 import forestMapUrl from '../../assets/konoha-forest-map-sharp.png';
+import { FUMA_POST_DOOR } from '../../data/fuma-post';
+import { fumaTrailSign } from './fuma-post';
+import { ABURAME_GARDEN_DOOR } from '../../data/aburame-garden';
 import { insidePolygon } from '../../core/geometry';
+import { onAkimichiBlockedTrail } from '../../data/akimichi-trail';
 import {
   onWoodsBridge, onWoodsFloor, RANGER_SHELTER, SHELTER_WALL, TRACKING_GLADE, WOODS_BOUNDS, WOODS_BRIDGES,
   WOODS_EXIT, WOODS_FIELD_RETURN, WOODS_HERBS, WOODS_NAME, WOODS_SIZE, WOODS_TRAILS, WOODS_WATER,
 } from '../../data/konoha-forest';
+import { onYukiIce } from '../../data/yuki-gauge';
+import { NARA_SHELTER, NARA_SHELTER_WALL } from '../../data/nara-grounds';
 import { ctx, loadImage, makeRandom, offscreen, ovalpx, poly, px, type G } from '../gfx';
+import { naraDoe, naraGroundsShelter } from './nara-grounds';
+import { aburameTrailSign } from './aburame-garden';
 import { MapBuilder, type GameMap } from './types';
 
 const { w: WIDTH, h: HEIGHT } = WOODS_SIZE;
@@ -70,7 +78,7 @@ function forestLife() {
   };
 }
 
-export function buildKonohaForest(): GameMap {
+export function buildKonohaForest(hasIceShelf: () => boolean = () => false, hasFallenLog: () => boolean = () => false): GameMap {
   const ground = offscreen(WIDTH, HEIGHT), g = ctx(ground), mb = new MapBuilder();
   px(g, 0, 0, WIDTH, HEIGHT, '#364d3f');
   poly(g, WOODS_WATER.map(point => [...point]), '#326d72');
@@ -87,11 +95,18 @@ export function buildKonohaForest(): GameMap {
   mb.item(x, y - 9, trackingSign());
   mb.wall(x - 3, y - 13, 6, 5);
   mb.wall(SHELTER_WALL.x, SHELTER_WALL.y, SHELTER_WALL.w, SHELTER_WALL.h);
+  mb.item(NARA_SHELTER.x, NARA_SHELTER.y, naraGroundsShelter());
+  mb.item(346, 259, naraDoe());
+  mb.wall(NARA_SHELTER_WALL.x, NARA_SHELTER_WALL.y, NARA_SHELTER_WALL.w, NARA_SHELTER_WALL.h);
+  mb.item(FUMA_POST_DOOR.x + 10, FUMA_POST_DOOR.y - 4, fumaTrailSign());
+  mb.item(ABURAME_GARDEN_DOOR.x + 3, ABURAME_GARDEN_DOOR.y - 9, aburameTrailSign());
 
   return {
     id: 'bosque', name: WOODS_NAME, region: 'Konohagakure · Arredores da vila',
-    w: WIDTH, h: HEIGHT, ground, things: mb.things, walls: mb.walls, bounds: WOODS_BOUNDS, walkable: onWoodsFloor,
-    spots: [TRACKING_GLADE, RANGER_SHELTER],
+    w: WIDTH, h: HEIGHT, ground, things: mb.things, walls: mb.walls, bounds: WOODS_BOUNDS,
+    walkable: (x, y) => (onWoodsFloor(x, y) || (onYukiIce(x, y) && hasIceShelf()))
+      && !(onAkimichiBlockedTrail(x, y) && hasFallenLog()),
+    spots: [TRACKING_GLADE, RANGER_SHELTER, ABURAME_GARDEN_DOOR, FUMA_POST_DOOR],
     lights: [{ x: 30, y: 197, r: 21 }, { x: RANGER_SHELTER.x, y: 137, r: 24 }],
     exits: [{ rect: WOODS_EXIT, to: 'campo', arrive: WOODS_FIELD_RETURN, label: 'Campo de Treino' }],
     ambient: forestLife(),

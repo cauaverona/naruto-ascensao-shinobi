@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Actor } from '../src/render/sprites';
+import { FUMA_STATIONS } from '../src/data/fuma-return';
 import { NARA_POSTS } from '../src/data/nara-crossing';
+import { FumaReturnTrial } from '../src/scenes/fuma-return';
 import { JukenDojoTrial } from '../src/scenes/juken-dojo';
 import { KaitenDojoTrial } from '../src/scenes/kaiten-dojo';
 import { AkimichiDrill } from '../src/scenes/akimichi-drill';
@@ -10,6 +12,27 @@ import { NaraCrossingTrial, WoodsSubstitutionTrial, WoodsTrackingTrial } from '.
 vi.mock('../src/render/sprites', () => ({ drawActor: vi.fn() }));
 
 describe('Provas de campo na Floresta de Konoha', () => {
+  it('a prova Fūma só aprova o arco que passa pelo anel com a recepção na faixa oposta', () => {
+    for (const [stationIndex, station] of FUMA_STATIONS.entries()) {
+      const trial = (arc: number, catchLane: number) => {
+        let launched = 0;
+        const game = new FumaReturnTrial(station, { role: 'player' }, true, () => { launched++; return true; });
+        game.choose(arc);
+        game.choose(arc);
+        game.update(1);
+        if (game.options) {
+          game.choose(catchLane);
+          game.update(1);
+        }
+        expect(launched).toBe(1);
+        expect(game.done).toBe(true);
+        return game.score;
+      };
+      expect(trial(stationIndex, 1 - stationIndex)).toBe(1);
+      expect(trial(stationIndex, stationIndex)).toBe(0);
+      expect(trial(1 - stationIndex, stationIndex)).toBe(0);
+    }
+  });
   it('repete a travessia sem cronômetro e só confirma o lançamento dentro do alcance e da cobertura', () => {
     const trial = new NaraCrossingTrial(NARA_POSTS[0], { role: 'player' }, true, true);
     trial.update(90);

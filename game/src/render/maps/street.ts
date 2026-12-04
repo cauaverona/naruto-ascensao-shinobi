@@ -7,6 +7,15 @@ import hospitalSrc from '../../assets/konoha-hospital.png';
 import { HOSPITAL_DOOR, HOSPITAL_WALL } from '../../data/hospital';
 import { HYUGA_DOJO_DOOR } from '../../data/hyuga-dojo';
 import { hyugaDoorPlaque } from './hyuga-dojo';
+import { YAMANAKA_SHOP, YAMANAKA_TABLE, YAMANAKA_TABLE_WALL } from '../../data/yamanaka-shop';
+import { AKIMICHI_PATIO_DOOR } from '../../data/akimichi-pavilion';
+import { akimichiWaypost } from './akimichi-pavilion';
+import { INUZUKA_YARD_DOOR } from '../../data/inuzuka-yard';
+import { inuzukaWaypost } from './inuzuka-yard';
+import { UCHIHA_COURT_DOOR } from '../../data/uchiha-courtyard';
+import { uchihaWaypost } from './uchiha-courtyard';
+import { yamanakaWorktable } from './yamanaka-shop';
+import flowerShopSrc from '../../assets/yamanaka-floricultura.png';
 import academySrc from '../../assets/academy.png';
 import treeASrc from '../../assets/tree-a.png';
 import treeBSrc from '../../assets/tree-b.png';
@@ -104,11 +113,24 @@ export function buildStreet(): GameMap {
   }
   const market = houseArt(108, 79, slate, true);
   mb.item(145, 203, market); mb.wall(96, 161, 98, 42);
-  mb.item(760, 198, houseArt(93, 66, red)); mb.wall(720, 157, 80, 42);
+  for (const [x, y] of [[744, 196], [760, 196], [744, 212], [760, 212], [776, 203], [792, 203]]) {
+    gd.drawImage(T.stone[(x + y) % 8], x, y);
+  }
+  ovalpx(gd, YAMANAKA_SHOP.x, 201, 46, 3, 'rgba(89,67,49,.28)');
+  mb.wall(720, 157, 80, 42);
+  mb.item(YAMANAKA_TABLE.x, 207, yamanakaWorktable());
+  mb.walls.push(YAMANAKA_TABLE_WALL);
+  lights.push({ x: YAMANAKA_SHOP.x, y: 184, r: 31 });
   for (let x = 0; x < WW; x += 41) addTree(x === 246 ? 319 : x + 18, 506 + Math.floor(r() * 6), Math.floor(r() * 3));
   for (const [x, y, k] of [[349, 482, 1], [508, 505, 0], [701, 495, 2], [880, 470, 1], [230, 492, 0]]) addTree(x, y, k);
   for (const [x, y, k] of [[29, 191, 0], [69, 203, 2], [233, 195, 1], [291, 196, 0], [612, 192, 1], [671, 199, 0], [840, 205, 1], [37, 352, 1], [166, 341, 0], [286, 344, 1], [724, 316, 1], [711, 356, 0], [826, 340, 2], [60, 387, 2], [365, 373, 0], [519, 376, 1]]) addTree(x, y, k);
   for (const [x, y, w] of [[212, 205, 116], [575, 205, 119], [17, 309, 135], [234, 309, 100], [565, 309, 129], [763, 308, 114]]) fence(x, y, w, y === 205 ? 'stone' : 'wood');
+  for (const y of [288, 304, 320]) for (const x of [185, 201]) gd.drawImage(T.stone[(x + y) % 7], x, y);
+  mb.item(222, 326, akimichiWaypost());
+  for (const y of [275, 291]) for (const x of [62, 78]) gd.drawImage(T.stone[(x + y) % 7], x, y);
+  mb.item(58, 299, uchihaWaypost());
+  for (const y of [251, 267]) for (const x of [843, 859, 875]) gd.drawImage(T.stone[(x + y) % 7], x, y);
+  mb.item(871, 250, inuzukaWaypost());
   for (const [x, y] of [[326, 211], [572, 211], [187, 207], [700, 215]]) lamp(x, y);
   for (const [x, y] of [[214, 197], [289, 198], [586, 197], [642, 197], [230, 304], [580, 302]]) garden(x, y, 36, 5);
   mb.wall(HOME_SPOT.x - 52, 367, 104, 61);
@@ -165,13 +187,14 @@ export function buildStreet(): GameMap {
       { img: loadImage(homeSrc), x: HOME_SPOT.x - 60, y: 340, depth: 429 },
       { img: loadImage(towerSrc), x: TOWER_DOOR.x - 119, y: 267, depth: 430 },
       { img: loadImage(hospitalSrc), x: HOSPITAL_DOOR.x - 90, y: 325, depth: 431 },
+      { img: loadImage(flowerShopSrc), x: YAMANAKA_SHOP.x - 53, y: 123, depth: 199 },
     ],
     spots: [
       { id: 'academia', x: 450, y: 192, r: 20, label: 'Academia Ninja' },
       { id: 'quadro', x: 308, y: 216, r: 18, label: 'Quadro de avisos' },
       { id: 'ichiraku', x: 145, y: 214, r: 22, label: 'Ichiraku Ramen' },
       { id: 'casa', ...HOME_SPOT, r: 16, label: 'Sua casa' },
-      TOWER_DOOR, HOSPITAL_DOOR, HYUGA_DOJO_DOOR,
+      TOWER_DOOR, HOSPITAL_DOOR, HYUGA_DOJO_DOOR, YAMANAKA_SHOP, AKIMICHI_PATIO_DOOR, INUZUKA_YARD_DOOR, UCHIHA_COURT_DOOR,
     ],
     exits: [{ rect: { x: 0, y: 208, w: 26, h: 80 }, to: 'campo', arrive: { x: 596, y: 240, dir: 'left' }, label: 'Campo de Treino' }],
     ambient: (g: G, t: number, calm: boolean) => {

@@ -7,7 +7,7 @@ import { ACADEMY_STATS, baseStats, combatPower, maxVitals, type Stat } from './d
 import { LESSONS, PERIODS, WEEKDAYS, EXAM_DAY, EXAM_MINIMUM, graduationGrade, ITEMS, QUESTIONS } from './data/academy';
 import { MAKI_SPOT, SEAL_CLUES, SEAL_DESTINATIONS } from './data/genin-assignments';
 import { MENTOR_LESSON, SUPPORT, type Tactic } from './data/squad';
-import { HYOTON, JUTSUS, MEDICAL_PALM, techniqueCost, type Jutsu } from './data/jutsus';
+import { HYOTON, HYOTON_GUARD, JUTSUS, MEDICAL_PALM, techniqueCost, type Jutsu } from './data/jutsus';
 import { TRAINING, trainingFor, type TrainingId } from './data/training';
 import {
   attemptYukiGuard, awakenHyoton, awakenOcular, HYOTON_GUARD_SCORE, HYOTON_TRIAL_COST, HYOTON_TRIAL_SCORE, ocularTrial, yukiGuardTrial, yukiTrial,
@@ -18,12 +18,23 @@ import { deleteSlot, importSlot, readSlot, writeSlot, LAST_SLOT_KEY, MAX_SAVE_BY
 import { restoreAll, applyTraining, learn, level, clampVitals, practice, statCost, train } from './systems/progression';
 import { guyPreference, requestGuyTeam } from './systems/team-guy';
 import { completeCounterstepDrill, completeFieldDrill, COUNTERSTEP_SCORE, counterstepDrill, fieldDrill, fieldMentoringProgress } from './systems/field-mentoring';
-import { clanLesson, COMPANION_NAMES, completeClanLesson, inuzukaCompanion, localClanLesson, practiceWithCompanion } from './systems/clan-training';
+import { COMPANION_NAMES, completeClanLesson, inuzukaCompanion, localClanLesson, practiceWithCompanion } from './systems/clan-training';
+import { aburameGardenGuide, akimichiPavilionGuide, chinoikeRoomGuide, cisternFlowGuide, clanGuide, flowerShopGuide, fumaPostGuide, inuzukaYardGuide, kaguyaDrillGuide, kuramaRoomGuide, naraGroundsGuide, residenceGuide, sarutobiPostGuide, sealRoomGuide, senjuAnnexGuide, taijutsuGuide, uchihaCourtyardGuide, yukiRoomGuide, type ClanGuide, type ClanGuideTarget } from './systems/clan-guide';
 import {
   COPY_TRIAL_PASS, SHARINGAN_TRIAL_CH, SHARINGAN_TRIAL_PASS, completeSharinganCopy, completeSharinganTrial,
   sharinganBattle, sharinganCopies, sharinganStage, sharinganTrial,
 } from './systems/sharingan';
 import { UCHIHA_CLUES } from './data/uchiha-legacy';
+import {
+  UCHIHA_COURT_BOARD, UCHIHA_COURT_DESK, UCHIHA_COURT_ENTRY, UCHIHA_COURT_EXIT,
+  UCHIHA_COURT_MAP, UCHIHA_LANTERNS,
+} from './data/uchiha-courtyard';
+import { buildUchihaCourtyard, drawUchihaLanternLight } from './render/maps/uchiha-courtyard';
+import {
+  UCHIHA_LANTERN_COST, UCHIHA_LANTERN_TITLE, finishUchihaLanternTrial, lightUchihaLantern, startUchihaLanternTrial,
+  stopUchihaLanternTrial, uchihaCourtyardRecord, uchihaLanternDone, uchihaLanternOrder,
+  uchihaLanternTrial, visitUchihaCourtyard,
+} from './systems/uchiha-courtyard';
 import { HYUGA_KAITEN, HYUGA_LOOKOUTS, HYUGA_WARD } from './data/hyuga-patrol';
 import {
   UCHIHA_RECORD, UCHIHA_RECORD_REWARD, WATCHFIRE_PASS, attemptWatchfire, beginUchihaRecord, compareUchihaRecord, finishUchihaRecord,
@@ -40,7 +51,27 @@ import {
   attemptUzumakiVeil, finishUzumakiArchive, offerUzumakiArchive, readUzumakiMark, recoverUzumakiLedger,
   startUzumakiArchive, uzumakiArchiveLabel, uzumakiArchiveSpots, uzumakiArchiveStage,
 } from './systems/uzumaki-archive';
+import {
+  SEAL_ROOM_CASE, SEAL_ROOM_ENTRY, SEAL_ROOM_EXIT, SEAL_ROOM_INDEX,
+  SEAL_ROOM_MAP, SEAL_ROOM_MODES, SEAL_ROOM_MOLDS, SEAL_ROOM_TRACE,
+} from './data/uzumaki-room';
+import { buildSealRoom, drawSealRoomAura } from './render/maps/uzumaki-room';
+import {
+  checkSealRoomMold, finishSealRoomTrial, recordSealRoomTrace, sealRoomBrief, sealRoomDone, sealRoomKnown,
+  sealRoomRestoration, sealRoomTrial, sealRoomUnlocked, startSealRoomTrial, stopSealRoomTrial, visitSealRoom,
+} from './systems/uzumaki-room';
 import { NARA_LOOKOUT, NARA_LOOKOUT_NOTE, NARA_POSTS } from './data/nara-crossing';
+import { NARA_TRAIL_NOTES, NARA_TRAILS, NARA_WARDEN, NARA_WARDEN_FEET, type NaraTrail } from './data/nara-grounds';
+import {
+  NARA_GROUNDS, NARA_GROUNDS_TRUST, NARA_ROUTE_COST, NARA_ROUTE_REWARD, finishNaraGrounds, markNaraRoute,
+  meetNaraWarden, naraGroundsAccess, naraGroundsLabel, naraGroundsOpen, naraGroundsSpots, naraGroundsStage, naraMarkedTrail, naraSafeTrail,
+  naraTrailReads, observeNaraTrail, offerNaraGrounds, startNaraGrounds,
+} from './systems/nara-grounds';
+import { BOUQUETS, BOUQUET_FLOWERS, BOUQUET_PACKAGES, YAMANAKA_SHOP, YAMANAKA_TABLE, YAMANAKA_TABLE_WALL } from './data/yamanaka-shop';
+import {
+  FLOWER_MISSION_TITLE, FLOWER_REWARD, FLOWER_TRUST, deliverFlowerOrder, flowerOrder, flowerRecipientReady, flowerShopInvitation,
+  flowerShopReady, flowerShopSpots, flowerShopStage, inoAtFlowerShop, offerFlowerOrder, packFlowerOrder, startFlowerOrder, visitFlowerShop,
+} from './systems/yamanaka-shop';
 import {
   NARA_CROSSING, NARA_FIELD_COST, NARA_REWARD, castNaraCrossing, finishNaraCrossing, naraCrossingLabel, naraCrossingSpots,
   naraCrossingStage, naraSuccessfulPost, offerNaraCrossing, readNaraLookout, startNaraCrossing,
@@ -76,6 +107,7 @@ import { drawActor, portrait, drawDialoguePortrait, idlePose, spritesReady, clot
 import { drawCombatEffect } from './render/combat-effects';
 import { ovalpx, px } from './render/gfx';
 import { audio } from './audio';
+import { CLAN_ENTRANCES } from './systems/clan-entrances';
 import { renderMapAtlas, type MapGoal } from './render/maps/atlas';
 import { blocked, type GameMap } from './render/maps/types';
 import { buildStreet } from './render/maps/street';
@@ -132,12 +164,22 @@ import {
 } from './systems/woods-mentorship';
 import { buildKonohaForest } from './render/maps/konoha-forest';
 import { drawWoodsSupply } from './render/maps/woods-supplies';
+import { drawNaraTrailMarker } from './render/maps/nara-grounds';
+import { drawBouquetDelivery } from './render/maps/yamanaka-shop';
 import { buildWoodsCistern, drawCisternMouth } from './render/maps/woods-cistern';
+import { CISTERN_FLOW_RACK, CISTERN_FLOW_WEIR } from './data/cistern-flow';
+import { CisternFlowTrial } from './scenes/cistern-flow';
+import {
+  CISTERN_FLOW_COSTS, CISTERN_FLOW_TITLE, alignCisternFlow, cisternFlowAdvanced, cisternFlowDone,
+  cisternFlowOpen, cisternFlowTrial, finishCisternFlow, startCisternFlow, stopCisternFlow,
+} from './systems/cistern-flow';
 import { CISTERN_DRAIN, CISTERN_ENTRY, CISTERN_MOUTH, CISTERN_NAME, CISTERN_RECORD, CISTERN_REST,
-  CISTERN_TABLET, CISTERN_WHEEL } from './data/woods-cistern';
+  CISTERN_TABLET, CISTERN_WHEEL, HOZUKI_CYLINDER_NOTE, HOZUKI_GALLERY, HOZUKI_SLIT } from './data/woods-cistern';
 import { canEnterCistern, cisternDrained, cisternDrainOpen, cisternEntranceAvailable, cisternJournal,
-  cisternRecordRead, CISTERN_RECORD_XP, cisternRestAmount, cisternRestUsed, lowerCisternWater, openCisternDrain,
-  readCisternRecord, restInCistern } from './systems/woods-cistern';
+  cisternEntranceKnown, cisternRecordRead, CISTERN_RECORD_XP, cisternRestAmount, cisternRestUsed, lowerCisternWater, openCisternDrain,
+  HOZUKI_CISTERN, HOZUKI_CISTERN_COST, HOZUKI_CISTERN_REWARD, finishHozukiCistern, hozukiCisternLabel,
+  hozukiCisternSpots, hozukiCisternStage, hozukiRecovery, offerHozukiCistern, readCisternRecord,
+  recoverHozukiCylinder, restInCistern, startHozukiCistern } from './systems/woods-cistern';
 import { RANGER_SHELTER, RESIN_SITES, SUPPLY_CACHE, SUPPLY_MARK, TRACKING_GLADE, WOODS_TENTEN, woodsRecoveryPoint } from './data/konoha-forest';
 import {
   canStartHerbMission, deliverWoodsSupply, exchangeWoodsResin, finishHerbMission, gatherWoodsHerb, HERB_MISSION,
@@ -149,6 +191,7 @@ import { buildClassroom } from './render/maps/classroom';
 import { buildHokageTower } from './render/maps/hokage-tower';
 import { buildHospital } from './render/maps/hospital';
 import { buildHyugaDojo } from './render/maps/hyuga-dojo';
+import { drawHyugaHallGate } from './render/maps/hyuga-residence';
 import { JukenDojoTrial } from './scenes/juken-dojo';
 import { KaitenDojoTrial } from './scenes/kaiten-dojo';
 import { AkimichiDrill } from './scenes/akimichi-drill';
@@ -164,19 +207,48 @@ import {
 } from './systems/yamanaka-signal';
 import { ABURAME_RETURN, ABURAME_ROUTES } from './data/aburame-scout';
 import {
+  ABURAME_GARDEN_DESK, ABURAME_GARDEN_ENTRY, ABURAME_GARDEN_EXIT,
+  ABURAME_GARDEN_LANES, ABURAME_GARDEN_MAP,
+} from './data/aburame-garden';
+import { buildAburameGarden, drawGardenScouts } from './render/maps/aburame-garden';
+import {
   ABURAME_DISPATCH_COST, ABURAME_PREP_COST, ABURAME_SCOUT, ABURAME_SCOUT_REWARD, aburameCapacity, aburameChosenRoute,
   aburameNeedsPrep, aburameScoutLabel, aburameScoutNotes, aburameScoutSpots, aburameScoutStage,
   collectAburameScouts, dispatchAburameScouts, finishAburameScout, offerAburameScout, startAburameScout, verifyAburameRoute,
 } from './systems/aburame-scout';
+import {
+  ABURAME_GARDEN_COST, ABURAME_GARDEN_TITLE, ABURAME_GARDEN_TRUST, aburameGardenAccess, aburameGardenCanStart,
+  aburameGardenColony, aburameGardenDone, aburameGardenOpen, aburameGardenTrial, aburameGardenWind,
+  dispatchGardenScouts, finishAburameGardenTrial, gatherGardenScouts, startAburameGardenTrial, stopAburameGardenTrial, visitAburameGarden,
+} from './systems/aburame-garden';
 import { INUZUKA_TRAILS } from './data/inuzuka-patrol';
+import {
+  INUZUKA_SCENT_BOARD, INUZUKA_SCENT_STATIONS, INUZUKA_YARD_ENTRY, INUZUKA_YARD_EXIT, INUZUKA_YARD_MAP,
+} from './data/inuzuka-yard';
 import { drawInuzukaCompanion } from './render/inuzuka-companion';
+import { buildInuzukaYard, drawInuzukaScentMark } from './render/maps/inuzuka-yard';
 import {
   INUZUKA_PATROL, INUZUKA_PATROL_REWARD, INUZUKA_RECOVERY_COST,
   checkInuzukaScent, finishInuzukaPatrol, inuzukaBagTrail, inuzukaPatrolCompanion, inuzukaPatrolLabel,
   inuzukaPatrolReport, inuzukaPatrolScentNotes, inuzukaPatrolSpots, inuzukaPatrolStage,
   inuzukaScentIsFresh, offerInuzukaPatrol, secureInuzukaBag, startInuzukaPatrol,
 } from './systems/inuzuka-patrol';
+import {
+  INUZUKA_REFERENCE_SCENT, INUZUKA_SCENT_COST, INUZUKA_SCENT_TITLE, INUZUKA_YARD_TRUST, finishInuzukaScent,
+  inuzukaScentActive, inuzukaScentCanStart, inuzukaScentClue, inuzukaScentNotes, inuzukaYardAccess, inuzukaYardCompanion,
+  inuzukaYardDone, inuzukaYardOpen, readInuzukaScent, startInuzukaScent, stopInuzukaScent, visitInuzukaYard,
+} from './systems/inuzuka-yard';
 import { SENJU_LOAD, SENJU_SHELTER } from './data/senju-delivery';
+import {
+  SENJU_ANNEX_DOOR, SENJU_ANNEX_ENTRY, SENJU_ANNEX_EXIT, SENJU_ANNEX_MAP, SENJU_ANNEX_PACK, SENJU_ANNEX_REGISTER,
+  SENJU_ANNEX_REQUESTS, SENJU_ANNEX_SHELVES, SENJU_PACKAGES,
+} from './data/senju-annex';
+import { buildSenjuAnnex, drawSenjuParcel } from './render/maps/senju-annex';
+import {
+  SENJU_ANNEX_TITLE, breatheInSenjuAnnex, finishSenjuAnnexTrial, packSenjuAnnex, pickSenjuAnnexStock, senjuAnnexBreath,
+  senjuAnnexDaily, senjuAnnexDone, senjuAnnexOpen, senjuAnnexReserve, senjuAnnexSpeed, senjuAnnexTrial,
+  startSenjuAnnexTrial, stopSenjuAnnexTrial, visitSenjuAnnex,
+} from './systems/senju-annex';
 import {
   SENJU_BREATH_COST, SENJU_DELIVERY, SENJU_DELIVERY_REWARD, SENJU_LOAD_COST, breatheDuringSenjuDelivery,
   finishSenjuCrossing, finishSenjuDelivery, offerSenjuDelivery, secureSenjuCrossing, senjuDeliveryBreath,
@@ -184,17 +256,115 @@ import {
   startSenjuDelivery, takeSenjuLoad, unloadSenjuRemedies,
 } from './systems/senju-delivery';
 import { SARUTOBI_BEACON, SARUTOBI_POSTS, SARUTOBI_WINDSOCK } from './data/sarutobi-signal';
+import {
+  SARUTOBI_POST_BOOK, SARUTOBI_POST_ENTRY, SARUTOBI_POST_EXIT, SARUTOBI_POST_LENS,
+  SARUTOBI_POST_MAP, SARUTOBI_POST_REPLY,
+} from './data/sarutobi-post';
+import { buildSarutobiPost, drawWatchpostBeacon } from './render/maps/sarutobi-post';
+import { WatchSignalGame } from './scenes/sarutobi-post';
+import {
+  SARUTOBI_POST_COSTS, SARUTOBI_POST_TITLE, copySarutobiPostSignal, finishSarutobiPostTrial, sarutobiPostAdvanced,
+  sarutobiPostDone, sarutobiPostOpen, sarutobiPostTrial, startSarutobiPostTrial, stopSarutobiPostTrial, visitSarutobiPost,
+} from './systems/sarutobi-post';
 import { drawSarutobiSignal } from './render/sarutobi-signal';
 import {
   SARUTOBI_FIELD_COST, SARUTOBI_REWARD, SARUTOBI_SCREEN_COST, SARUTOBI_SIGNAL,
   castSarutobiSignal, confirmSarutobiReply, finishSarutobiSignal, offerSarutobiSignal, recordSarutobiWind,
   sarutobiSignalLabel, sarutobiSignalReport, sarutobiSignalSpots, sarutobiSignalStage, sarutobiTailwind, startSarutobiSignal,
 } from './systems/sarutobi-signal';
+import { KAGUYA_BRACE, KAGUYA_PARTS } from './data/kaguya-brace';
+import { KAGUYA_DRILL_ENTRY, KAGUYA_DRILL_EXIT, KAGUYA_DRILL_MAP, KAGUYA_DRILL_RACK, KAGUYA_DRILL_REST } from './data/kaguya-drill';
+import { RESCUE_RACK_DEPTH, buildRescueRoom, drawLoadedRescueRack, drawRescueCarry } from './render/maps/kaguya-drill';
+import { StretcherBraceTrial } from './scenes/kaguya-drill';
 import {
-  HYUGA_DOJO_BOARD, HYUGA_DOJO_DOOR, HYUGA_DOJO_ENTRY, HYUGA_DOJO_TARGET,
+  KAGUYA_DRILL_COSTS, KAGUYA_DRILL_TITLE, braceKaguyaDrill, finishKaguyaDrill, kaguyaDrill, kaguyaDrillAdvanced,
+  kaguyaDrillCarrying, kaguyaDrillDone, kaguyaDrillOpen, kaguyaDrillProgress, kaguyaRoomOpen, startKaguyaDrill, stopKaguyaDrill,
+} from './systems/kaguya-drill';
+import {
+  KAGUYA_BRACE_COST, KAGUYA_BRACE_REWARD, KAGUYA_RESCUE, canUseKaguyaSpur,
+  collectKaguyaPart, finishKaguyaRescue, kaguyaPartsMissing, kaguyaPartsPlan, kaguyaRescueLabel,
+  kaguyaRescueMethod, kaguyaRescueSpots, kaguyaRescueStage, offerKaguyaRescue, planKaguyaParts,
+  releaseKaguyaStretcher, startKaguyaRescue,
+} from './systems/kaguya-brace';
+import { KURAMA_PROBES, KURAMA_SOURCES, kuramaKnotsLabel } from './data/kurama-echo';
+import { ECHO_RHYTHMS, ECHO_TONES, KURAMA_ROOM_BELLS, KURAMA_ROOM_BOOK, KURAMA_ROOM_ENTRY, KURAMA_ROOM_EXIT, KURAMA_ROOM_MAP } from './data/kurama-room';
+import { buildKuramaRoom } from './render/maps/kurama-room';
+import { KuramaListeningTrial } from './scenes/kurama-room';
+import {
+  KURAMA_ROOM_COSTS, KURAMA_ROOM_TITLE, finishKuramaRoom, kuramaRoomAdvanced, kuramaRoomDone,
+  kuramaRoomKurenai, kuramaRoomOpen, kuramaRoomTrial, recordKuramaRoomRound, startKuramaRoom, stopKuramaRoom,
+} from './systems/kurama-room';
+import { drawKuramaEcho } from './render/kurama-echo';
+import {
+  KURAMA_ECHO, KURAMA_ECHO_COST, KURAMA_ECHO_REWARD, checkKuramaSource, finishKuramaEcho,
+  kuramaEchoClue, kuramaEchoLabel, kuramaEchoNotes, kuramaEchoSpots, kuramaEchoStage,
+  listenWithKuramaVeil, offerKuramaEcho, startKuramaEcho,
+} from './systems/kurama-echo';
+import { FUMA_STATIONS } from './data/fuma-return';
+import { FUMA_POST_ENTRY, FUMA_POST_EXIT, FUMA_POST_MAP, FUMA_POST_RACK, FUMA_POST_RANGES } from './data/fuma-post';
+import { buildFumaPost } from './render/maps/fuma-post';
+import {
+  FUMA_POST_COST, FUMA_POST_TRUST, finishFumaPost, fumaPostAccess, fumaPostAdvanced, fumaPostDone,
+  fumaPostInstructor, fumaPostTrial, hitFumaPostRange, startFumaPost, stopFumaPost,
+} from './systems/fuma-post';
+import { FumaReturnTrial } from './scenes/fuma-return';
+import {
+  FUMA_COST, FUMA_FIELD, FUMA_FIELD_REWARD, catchFumaThrow, finishFumaField, fumaFieldLabel, fumaFieldSpots,
+  fumaFieldStage, launchFumaThrow, offerFumaField, recoverFumaThrow, startFumaField,
+} from './systems/fuma-return';
+import { CHINOIKE_LEDGER, CHINOIKE_SEALS } from './data/chinoike-seal';
+import { CHINOIKE_ROOM_BOOK, CHINOIKE_ROOM_ENTRY, CHINOIKE_ROOM_EXIT, CHINOIKE_ROOM_MAP, CHINOIKE_ROOM_PLATE } from './data/chinoike-room';
+import { buildChinoikeRoom } from './render/maps/chinoike-room';
+import { ChinoikePlateTrial } from './scenes/chinoike-room';
+import {
+  CHINOIKE_ROOM_COSTS, CHINOIKE_ROOM_TITLE, chinoikeRoomAdvanced, chinoikeRoomCanWork, chinoikeRoomDone, chinoikeRoomOpen,
+  chinoikeRoomTrial, finishChinoikeRoom, printChinoikeRoomPlate, startChinoikeRoom, stopChinoikeRoom,
+} from './systems/chinoike-room';
+import {
+  CHINOIKE_EXPEDITION, CHINOIKE_EXPEDITION_REWARD, CHINOIKE_GAZE_COST, CHINOIKE_OUTER_COST,
+  chinoikeExpeditionLabel, chinoikeExpeditionSpots, chinoikeExpeditionStage, chinoikeLedgerNote, chinoikeSealState,
+  copyChinoikeLedger, finishChinoikeExpedition, offerChinoikeExpedition, readChinoikeSeal, startChinoikeExpedition, weakenChinoikeSeal,
+} from './systems/chinoike-seal';
+import { YUKI_ROOM_BANK, YUKI_ROOM_BOOK, YUKI_ROOM_ENTRY, YUKI_ROOM_EXIT, YUKI_ROOM_GAUGE, YUKI_ROOM_LANES, YUKI_ROOM_MAP, YUKI_ROOM_WATER } from './data/yuki-room';
+import { buildYukiRoom } from './render/maps/yuki-room';
+import {
+  YUKI_ROOM_COST, YUKI_ROOM_TITLE, crossYukiRoom, finishYukiRoom, measureYukiRoom, startYukiRoom, stopYukiRoom,
+  yukiRoomAdvanced, yukiRoomBridge, yukiRoomCanWork, yukiRoomDone, yukiRoomLevel, yukiRoomOpen, yukiRoomTrial,
+} from './systems/yuki-room';
+import { YUKI_BANK, YUKI_GAUGE, YUKI_ROPE } from './data/yuki-gauge';
+import { drawYukiShelf } from './render/yuki-gauge';
+import {
+  YUKI_GAUGE_REWARD, YUKI_GUARD_COST, YUKI_ICE_COST, YUKI_ROPE_COST, YUKI_SURVEY,
+  collectYukiRope, finishYukiSurvey, formYukiIce, offerYukiSurvey, planYukiRope, readYukiGauge, stabilizeYukiIce,
+  startYukiSurvey, yukiIcePath, yukiReinforcement, yukiRopeState, yukiSurveyLabel, yukiSurveySpots, yukiSurveyStage,
+} from './systems/yuki-gauge';
+import { AKIMICHI_CART, AKIMICHI_WEDGE } from './data/akimichi-trail';
+import { drawAkimichiLog, drawAkimichiProp } from './render/akimichi-trail';
+import {
+  AKIMICHI_LOADS, AKIMICHI_PATIO_ENTRY, AKIMICHI_PATIO_EXIT, AKIMICHI_PATIO_MAP, AKIMICHI_PAVILION,
+} from './data/akimichi-pavilion';
+import { buildAkimichiPatio, drawAkimichiBale } from './render/maps/akimichi-pavilion';
+import {
+  AKIMICHI_CARGO_TITLE, AKIMICHI_PAVILION_TRUST, advanceAkimichiCargo, akimichiCargo, akimichiCargoMayStart, akimichiCargoSpeed,
+  akimichiPavilionDone, akimichiPavilionInvitation, akimichiPavilionOpen, finishAkimichiCargo, startAkimichiCargo,
+  relocateAkimichiCargo, stopAkimichiCargo, visitAkimichiPavilion,
+} from './systems/akimichi-pavilion';
+import {
+  AKIMICHI_TRAIL, AKIMICHI_TRAIL_COST, AKIMICHI_TRAIL_REWARD, akimichiLogBlocking, akimichiTrailLabel,
+  akimichiTrailMethod, akimichiTrailSpots, akimichiTrailStage, akimichiWedgeState, canClearAkimichiLog,
+  clearAkimichiLog, collectAkimichiWedge, finishAkimichiTrail, inspectAkimichiCart, offerAkimichiTrail,
+  planAkimichiWedge, startAkimichiTrail,
+} from './systems/akimichi-trail';
+import {
+  HYUGA_DOJO_BOARD, HYUGA_DOJO_ENTRY, HYUGA_DOJO_TARGET,
 } from './data/hyuga-dojo';
+import { HYUGA_FAMILY_NOTES, HYUGA_FLOOR_MARKS, HYUGA_GATE, HYUGA_HOST, HYUGA_HOST_FEET } from './data/hyuga-residence';
 import {
-  HYUGA_DOJO_COST, KAITEN_TRAIN_COST, canEnterHyugaDojo, completeDojoPractice, dojoPracticeUsed,
+  HYUGA_FLOOR_COST, HYUGA_FLOOR_TITLE, HYUGA_INVITATION_TRUST, completeHyugaFloorPractice, hyugaFloorPractice,
+  hyugaHallOpen, hyugaResidenceAccess, hyugaResidenceSpots, readHyugaFamilyNotes,
+} from './systems/hyuga-residence';
+import {
+  HYUGA_DOJO_COST, KAITEN_TRAIN_COST, completeDojoPractice, dojoPracticeUsed,
   hyugaDojoOpen, hyugaDojoPracticeOptions, kaitenLesson, learnKaitenAtDojo,
 } from './systems/hyuga-dojo';
 import { HOSPITAL_DESK, HOSPITAL_DOOR, HOSPITAL_ENTRY, HOSPITAL_EXIT, HOSPITAL_PATIENT, HOSPITAL_STREET_ARRIVAL, HOSPITAL_TABLE, HOSPITAL_WALL } from './data/hospital';
@@ -212,14 +382,28 @@ const cisternMaps = { flooded: buildWoodsCistern(false), dry: buildWoodsCistern(
 const maps: Record<MapId, GameMap> = {
   rua: buildStreet(), campo: buildField(), sala: buildClassroom(), estrada: buildWavesRoad(),
   ondas: buildClassicArea('ondas'), floresta: buildExamForest(), arena: buildClassicArea('arena'),
-  suna: buildClassicArea('suna'), vale: buildClassicArea('vale'), torre: buildHokageTower(), hospital: buildHospital(), bosque: buildKonohaForest(),
-  cisterna: cisternMaps.flooded, 'dojo-hyuga': buildHyugaDojo(),
+  suna: buildClassicArea('suna'), vale: buildClassicArea('vale'), torre: buildHokageTower(), hospital: buildHospital(),
+  bosque: buildKonohaForest(() => !!c && yukiIcePath(c), () => !!c && akimichiLogBlocking(c)),
+  cisterna: cisternMaps.flooded, 'dojo-hyuga': buildHyugaDojo(() => !!c && hyugaHallOpen(c)),
+  [AKIMICHI_PATIO_MAP]: buildAkimichiPatio(),
+  [INUZUKA_YARD_MAP]: buildInuzukaYard(),
+  [ABURAME_GARDEN_MAP]: buildAburameGarden(),
+  [SEAL_ROOM_MAP]: buildSealRoom(),
+  [UCHIHA_COURT_MAP]: buildUchihaCourtyard(),
+  [SENJU_ANNEX_MAP]: buildSenjuAnnex(),
+  [SARUTOBI_POST_MAP]: buildSarutobiPost(),
+  [FUMA_POST_MAP]: buildFumaPost(),
+  [KAGUYA_DRILL_MAP]: buildRescueRoom(),
+  [KURAMA_ROOM_MAP]: buildKuramaRoom(),
+  [CHINOIKE_ROOM_MAP]: buildChinoikeRoom(),
+  [YUKI_ROOM_MAP]: buildYukiRoom(() => c ? yukiRoomBridge(c) : undefined),
 };
 
 // ——— Estado de sessão ———
 let c: Campaign | null = null;
 let slot = 0, snapshot: string | null = null, blockedWrites = false, dirty = false, savedAt = 0;
 let busy = false, clock = 0, last = 0, phase = 0, walkFrame = -1, gestureUntil = 0;
+let gardenLaunchAt = -5, cisternHydrationAt = -5, kaguyaBraceAt = -5;
 let camera = { x: 0, y: 0 }, zoomCloser = innerWidth < 640 && innerHeight > innerWidth;
 let lessonMode = false;
 const held = new Set<string>();
@@ -612,6 +796,23 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && dir
 // ——— Início da campanha ———
 function startGame(i: number, camp: Campaign, raw: string | null) {
   slot = i; c = camp; snapshot = raw; blockedWrites = false; busy = false; lessonMode = false;
+  relocateAkimichiCargo(camp);
+  if (!akimichiCargo(camp)) stopAkimichiCargo(camp);
+  if (!inuzukaScentActive(camp)) stopInuzukaScent(camp);
+  if (!aburameGardenTrial(camp)) stopAburameGardenTrial(camp);
+  if (!sealRoomTrial(camp)) stopSealRoomTrial(camp);
+  if (!uchihaLanternTrial(camp)) stopUchihaLanternTrial(camp);
+  if (!senjuAnnexTrial(camp)) stopSenjuAnnexTrial(camp);
+  if (!sarutobiPostTrial(camp)) stopSarutobiPostTrial(camp);
+  if (!fumaPostTrial(camp)) stopFumaPost(camp);
+  if (!cisternFlowTrial(camp)) stopCisternFlow(camp);
+  if (!kaguyaDrillProgress(camp)) stopKaguyaDrill(camp);
+  if (!kuramaRoomTrial(camp)) stopKuramaRoom(camp);
+  if (!chinoikeRoomTrial(camp)) stopChinoikeRoom(camp);
+  if (!yukiRoomTrial(camp)) stopYukiRoom(camp);
+  kaguyaBraceAt = -5;
+  gardenLaunchAt = -5;
+  cisternHydrationAt = -5;
   maps.cisterna = cisternDrained(camp) ? cisternMaps.dry : cisternMaps.flooded;
   try { localStorage.setItem(LAST_SLOT_KEY, String(i)); } catch { /* sem armazenamento */ }
   show('game');
@@ -623,12 +824,17 @@ function startGame(i: number, camp: Campaign, raw: string | null) {
     const bank = forestRecoveryPoint(c.x, c.y);
     enterMap('floresta', bank.x, bank.y, 'right', false);
   }
+  else if (c.map === YUKI_ROOM_MAP && c.y < YUKI_ROOM_WATER.y && !yukiRoomBridge(c)) {
+    enterMap(YUKI_ROOM_MAP, YUKI_ROOM_ENTRY.x, YUKI_ROOM_ENTRY.y, YUKI_ROOM_ENTRY.dir, false);
+  }
   else if (blocked(maps[c.map], c.x, c.y)) {
-    const newBuilding = c.map === 'rua' ? [
+    const newBuilding = (c.map === 'rua' ? [
       { wall: TOWER_WALL, arrival: TOWER_STREET_ARRIVAL },
       { wall: HOSPITAL_WALL, arrival: HOSPITAL_STREET_ARRIVAL },
-    ].find(({ wall }) => camp.x > wall.x - 3 && camp.x < wall.x + wall.w + 3
-      && camp.y > wall.y - 1 && camp.y < wall.y + wall.h + 1) : undefined;
+      { wall: YAMANAKA_TABLE_WALL, arrival: YAMANAKA_TABLE },
+    ] : [])
+      .find(({ wall }) => camp.x > wall.x - 3 && camp.x < wall.x + wall.w + 3
+        && camp.y > wall.y - 1 && camp.y < wall.y + wall.h + 1);
     const entry = newBuilding ? newBuilding.arrival
       : c.map === 'rua' ? HOME_SPOT : c.map === 'campo'
         ? (c.x > MEMORIAL_WALL.x - 3 && c.x < MEMORIAL_WALL.x + MEMORIAL_WALL.w + 3
@@ -638,7 +844,16 @@ function startGame(i: number, camp: Campaign, raw: string | null) {
           : c.map === 'bosque' ? woodsRecoveryPoint(c.x, c.y, (x, y) => !blocked(maps.bosque, x, y))
           : c.map === 'arena' ? arenaRecoveryPoint(c.x, c.y)
           : c.map === 'suna' ? sunaRecoveryPoint(c.x, c.y) : c.map === 'torre' ? TOWER_ENTRY : c.map === 'hospital' ? HOSPITAL_ENTRY
-            : c.map === 'cisterna' ? CISTERN_ENTRY : c.map === 'dojo-hyuga' ? HYUGA_DOJO_ENTRY : CLASSIC_ENTRY;
+            : c.map === 'cisterna' ? CISTERN_ENTRY : c.map === 'dojo-hyuga' ? HYUGA_DOJO_ENTRY
+              : c.map === AKIMICHI_PATIO_MAP ? AKIMICHI_PATIO_ENTRY : c.map === INUZUKA_YARD_MAP ? INUZUKA_YARD_ENTRY
+                : c.map === ABURAME_GARDEN_MAP ? ABURAME_GARDEN_ENTRY : c.map === SEAL_ROOM_MAP ? SEAL_ROOM_ENTRY
+                  : c.map === UCHIHA_COURT_MAP ? UCHIHA_COURT_ENTRY : c.map === SENJU_ANNEX_MAP ? SENJU_ANNEX_ENTRY
+                    : c.map === SARUTOBI_POST_MAP ? SARUTOBI_POST_ENTRY
+                      : c.map === FUMA_POST_MAP ? FUMA_POST_ENTRY
+                        : c.map === KAGUYA_DRILL_MAP ? KAGUYA_DRILL_ENTRY
+                          : c.map === KURAMA_ROOM_MAP ? KURAMA_ROOM_ENTRY
+                            : c.map === CHINOIKE_ROOM_MAP ? CHINOIKE_ROOM_ENTRY
+                              : c.map === YUKI_ROOM_MAP ? YUKI_ROOM_ENTRY : CLASSIC_ENTRY;
     enterMap(c.map, entry.x, entry.y, c.map === 'arena' ? 'up' : 'right', false);
   }
   else enterMap(c.map, c.x, c.y, c.dir, false);
@@ -648,9 +863,13 @@ function startGame(i: number, camp: Campaign, raw: string | null) {
   }
   save();
   refresh();
-  if (c.day === 1 && c.quest === 'matricula-ficha' && c.log.length <= 1) {
+  if (c.day === 1 && c.quest === 'matricula-ficha' && c.log.length <= 1 && !c.flags['intro-academia-lida']) {
     const cl = clanByName(c.profile.clan);
-    void say(null, [origin(c.profile), `Clã: ${c.profile.clan}. ${cl.blurb}`, `Talento natural: ${c.profile.talent}.`, `Manhã do primeiro dia. ${c.profile.name} sai de casa com a ficha da Academia em mente.`, 'A ficha de matrícula fica no quadro de avisos da Rua da Academia, perto da escadaria.']);
+    void say(null, [origin(c.profile), `Clã: ${c.profile.clan}. ${cl.blurb}`, `Talento natural: ${c.profile.talent}.`, `Manhã do primeiro dia. ${c.profile.name} sai de casa com a ficha da Academia em mente.`, 'A ficha de matrícula fica no quadro de avisos da Rua da Academia, perto da escadaria.']).then(() => {
+      if (c !== camp) return;
+      camp.flags['intro-academia-lida'] = true;
+      save();
+    });
   }
 }
 
@@ -760,14 +979,33 @@ function missionSpots(area = c?.map) {
   const localPatrol = area === 'bosque' ? hyugaPatrolSpots(c) : [];
   return [...primaryMissionSpots(area), ...uchihaClueSpots(c, area), ...localPatrol,
     ...uzumakiArchiveSpots(c, area), ...naraCrossingSpots(c, area), ...yamanakaSignalSpots(c, area), ...aburameScoutSpots(c, area),
-    ...inuzukaPatrolSpots(c, area), ...senjuDeliverySpots(c, area), ...sarutobiSignalSpots(c, area)];
+    ...inuzukaPatrolSpots(c, area), ...senjuDeliverySpots(c, area), ...sarutobiSignalSpots(c, area),
+    ...hozukiCisternSpots(c, area), ...kaguyaRescueSpots(c, area), ...kuramaEchoSpots(c, area), ...fumaFieldSpots(c, area),
+    ...chinoikeExpeditionSpots(c, area), ...yukiSurveySpots(c, area), ...akimichiTrailSpots(c, area)];
 }
 function serviceSpots(area = c?.map) {
-  if (!c) return [];
-  if (area === 'bosque') return herbMission(c) === 'coleta' && !woodsPatrolClosed(c) ? pendingHerbs(c) : [];
-  if (area !== 'rua') return [];
+  if (!c || !area) return [];
+  if (area === UCHIHA_COURT_MAP) return uchihaLanternTrial(c) ? [...UCHIHA_LANTERNS] : [];
+  if (area === ABURAME_GARDEN_MAP) {
+    const trial = aburameGardenTrial(c);
+    if (trial?.step === 'escolha') return Object.values(ABURAME_GARDEN_LANES);
+    return trial && trial.step !== 'relato' ? [trial.target] : [];
+  }
+  if (area === INUZUKA_YARD_MAP) return inuzukaScentActive(c) ? [...INUZUKA_SCENT_STATIONS] : [];
+  if (area === AKIMICHI_PATIO_MAP) {
+    const cargo = akimichiCargo(c);
+    return cargo && cargo.step !== 'volta' ? [cargo.target] : [];
+  }
+  if (area === 'dojo-hyuga') return hyugaResidenceSpots(c);
+  if (area === 'bosque') return [
+    ...(herbMission(c) === 'coleta' && !woodsPatrolClosed(c) ? pendingHerbs(c) : []),
+    ...(cisternEntranceAvailable(c) ? [CISTERN_MOUTH] : []),
+    ...(naraGroundsOpen(c) ? [NARA_WARDEN, ...naraGroundsSpots(c)] : []),
+  ];
+  const flowers = flowerShopSpots(c, area);
+  if (area !== 'rua') return flowers;
   const clinic = reliefPost(c);
-  return clinic && clinic.state !== 'reservado' ? [RELIEF_POST] : [];
+  return clinic && clinic.state !== 'reservado' ? [...flowers, RELIEF_POST] : flowers;
 }
 
 function worldSpots() {
@@ -775,7 +1013,6 @@ function worldSpots() {
   if (c) {
     if (woodsMentorPresent(c)) spots.push(WOODS_MENTOR);
     spots.push(...woodsSupplySpots(c));
-    if (c.map === 'bosque' && cisternEntranceAvailable(c)) spots.push(CISTERN_MOUTH);
   }
   return spots;
 }
@@ -1080,6 +1317,101 @@ function drawMissionSpot(spot: ReturnType<typeof missionSpots>[number]) {
       px(g, x - 6, y - 13, 12, 4, verification ? '#b69d68' : '#899a67');
       px(g, x - 3, y - 12, 5, 2, '#e0d5a7');
     }
+  } else if (id.startsWith('yuki-')) {
+    if (id === YUKI_BANK.id) {
+      ovalpx(g, x, y, 9, 3, '#514a39');
+      px(g, x - 7, y - 8, 14, 8, '#67716b');
+      px(g, x - 5, y - 9, 11, 3, '#a5ab90');
+      px(g, x - 2, y - 7, 5, 3, '#3d5556');
+      if (c && yukiSurveyStage(c) === 'reforco') px(g, x - 3, y - 5, 6, 2, '#a6d3d6');
+    } else if (id === YUKI_ROPE.id) {
+      ovalpx(g, x, y, 8, 3, '#4c4a38');
+      ovalpx(g, x, y - 4, 7, 4, '#967044');
+      ovalpx(g, x, y - 5, 5, 3, '#d0a46c');
+      ovalpx(g, x, y - 5, 2, 1, '#6e5437');
+      px(g, x + 3, y - 2, 7, 1, '#dab17c');
+    } else {
+      px(g, x - 3, y - 19, 7, 19, '#634d37');
+      px(g, x - 2, y - 18, 5, 16, '#d0b58a');
+      for (let line = 0; line < 4; line++) px(g, x - 2, y - 17 + line * 4, line % 2 ? 2 : 4, 1, '#806242');
+      px(g, x - 3, y - 10, 7, 2, '#a75746');
+    }
+  } else if (id === CHINOIKE_LEDGER.id) {
+    ovalpx(g, x, y, 13, 3, '#664832');
+    px(g, x - 12, y - 4, 3, 4, '#5e402b');
+    px(g, x + 9, y - 4, 3, 4, '#5e402b');
+    px(g, x - 13, y - 7, 26, 4, '#94623e');
+    px(g, x - 9, y - 12, 18, 7, '#905146');
+    px(g, x - 7, y - 13, 14, 7, '#e1c895');
+    px(g, x, y - 13, 1, 7, '#b69567');
+    px(g, x - 5, y - 11, 4, 1, '#af955e');
+    px(g, x + 2, y - 10, 4, 1, '#af955e');
+  } else if (id.startsWith('chinoike-chapa-')) {
+    const seal = CHINOIKE_SEALS.find(candidate => candidate.id === id);
+    const weakened = seal && c && chinoikeSealState(c, seal) === 'enfraquecido';
+    ovalpx(g, x, y, 11, 3, '#4b4433');
+    px(g, x - 1, y - 18, 3, 18, '#594b3a');
+    px(g, x - 8, y - 17, 16, 12, '#503f35');
+    px(g, x - 7, y - 16, 14, 10, '#ad815e');
+    px(g, x - 5, y - 15, 10, 1, '#dfad78');
+    for (let i = 0; i < (seal?.grooves ?? 0); i++) px(g, x - 3 + i * 4, y - 13, 2, 6, '#685240');
+    px(g, x - 7, y - 7, weakened ? 6 : 14, 2, weakened ? '#a75d4d' : '#d8825d');
+    if (!weakened && !calm.matches) {
+      const shift = Math.floor(clock * 5) % 6;
+      px(g, x - 6 + shift, y - 19, 3, 1, '#e4b27e');
+    }
+  } else if (id.startsWith('fuma-')) {
+    if (id.startsWith('fuma-shuriken-')) {
+      ovalpx(g, x, y, 8, 2, '#4c4d3c');
+      px(g, x - 1, y - 7, 3, 9, '#4e535b');
+      px(g, x - 4, y - 4, 9, 3, '#4e535b');
+      px(g, x, y - 6, 1, 7, '#ced2c0');
+      px(g, x - 3, y - 3, 7, 1, '#ced2c0');
+    } else {
+      ovalpx(g, x, y, 10, 3, '#403b2c');
+      px(g, x - 2, y - 19, 4, 19, '#765238');
+      px(g, x + 1, y - 19, 1, 16, '#aa8456');
+      ovalpx(g, x, y - 20, 10, 8, '#534733');
+      ovalpx(g, x, y - 20, 8, 6, '#c29b64');
+      ovalpx(g, x, y - 20, 5, 4, '#5a6148');
+      px(g, x - 5, y - 23, 8, 1, '#e1c188');
+    }
+  } else if (id.startsWith('kaguya-')) {
+    ovalpx(g, x, y, id === KAGUYA_BRACE.id ? 16 : 8, 3, '#4b4234');
+    if (id === KAGUYA_BRACE.id) {
+      px(g, x - 14, y - 12, 27, 9, '#3b3e38');
+      px(g, x - 12, y - 11, 22, 6, '#667a69');
+      px(g, x - 11, y - 10, 19, 2, '#aab098');
+      px(g, x - 16, y - 13, 32, 2, '#9b7450');
+      px(g, x - 16, y - 5, 32, 2, '#bc9667');
+      px(g, x - 9, y - 13, 2, 10, '#d3c297');
+      px(g, x + 8, y - 13, 2, 10, '#d3c297');
+      px(g, x + 11, y - 15, 4, 15, '#665042');
+      px(g, x + 12, y - 14, 2, 6, '#a98762');
+    } else if (id === KAGUYA_PARTS[0].id) {
+      px(g, x - 7, y - 3, 14, 3, '#805538');
+      px(g, x - 3, y - 6, 9, 4, '#bb895a');
+      px(g, x + 1, y - 8, 5, 3, '#dcb080');
+    } else {
+      ovalpx(g, x, y - 5, 7, 4, '#986b45');
+      ovalpx(g, x, y - 6, 5, 3, '#d4ab6b');
+      ovalpx(g, x, y - 6, 2, 1, '#735439');
+      px(g, x + 3, y - 3, 6, 1, '#e4c187');
+    }
+  } else if (id.startsWith('hozuki-')) {
+    ovalpx(g, x, y, 11, 3, '#383e3c');
+    px(g, x - 10, y - 9, 20, 8, '#596863');
+    px(g, x - 8, y - 11, 16, 3, '#8c9281');
+    px(g, x - 6, y - 8, 12, 4, '#303c3a');
+    if (id === HOZUKI_GALLERY.id) {
+      px(g, x - 5, y - 8, 11, 3, '#ad8252');
+      px(g, x + 3, y - 9, 3, 5, '#b4584c');
+      px(g, x - 4, y - 8, 5, 1, '#dac693');
+    } else {
+      const glint = calm.matches ? 0 : Math.floor(clock * 4) % 5;
+      px(g, x - 4 + glint, y - 6, 3, 1, '#7aa7a5');
+      px(g, x + 2, y - 7, 2, 1, '#a1c7bc');
+    }
   } else if (id.startsWith('senju-')) {
     ovalpx(g, x, y, 12, 3, '#484136');
     if (id === SENJU_LOAD.id || id === SENJU_SHELTER.id) {
@@ -1232,8 +1564,34 @@ let shownMap: MapId | null = null;
 function enterMap(id: MapId, x: number, y: number, dir: Dir, fade = true) {
   const go = () => {
     if (!c) return;
-    if (c.map !== id) dirty = true;
+    if (c.map !== id) {
+      if (c.map === AKIMICHI_PATIO_MAP && stopAkimichiCargo(c)) toast('Fardo guardado · Circuito interrompido');
+      if (c.map === INUZUKA_YARD_MAP && stopInuzukaScent(c)) toast('Amostras guardadas · Treino interrompido');
+      if (c.map === ABURAME_GARDEN_MAP && stopAburameGardenTrial(c)) toast('Insetos recolhidos · Treino interrompido');
+      if (c.map === SEAL_ROOM_MAP && stopSealRoomTrial(c)) toast('Molde guardado · Treino interrompido');
+      if (c.map === UCHIHA_COURT_MAP && stopUchihaLanternTrial(c)) toast('Lanternas apagadas · Ronda interrompida');
+      if (c.map === 'bosque' || c.map === KAGUYA_DRILL_MAP) kaguyaBraceAt = -5;
+      if (c.map === YUKI_ROOM_MAP && stopYukiRoom(c)) toast('Passarela recolhida · Prática interrompida');
+      if (c.map === CHINOIKE_ROOM_MAP && stopChinoikeRoom(c)) toast('Molde guardado · Prática interrompida');
+      if (c.map === KURAMA_ROOM_MAP && stopKuramaRoom(c)) toast('Caderno guardado · Escuta interrompida');
+      if (c.map === KAGUYA_DRILL_MAP && stopKaguyaDrill(c)) toast('Maca guardada · Exercício interrompido');
+      if (c.map === 'cisterna') {
+        cisternHydrationAt = -5;
+        if (stopCisternFlow(c)) toast('Ficha guardada · Exercício interrompido');
+      }
+      if (c.map === FUMA_POST_MAP && stopFumaPost(c)) toast('Equipamento devolvido · Circuito interrompido');
+      if (c.map === SARUTOBI_POST_MAP && stopSarutobiPostTrial(c)) toast('Turno interrompido · Código devolvido ao livro');
+      if ((c.map === SENJU_ANNEX_MAP || c.map === 'hospital') && id !== SENJU_ANNEX_MAP && id !== 'hospital'
+        && stopSenjuAnnexTrial(c)) toast('Suprimentos guardados · Reposição interrompida');
+      dirty = true;
+    }
     c.map = id; c.x = x; c.y = y; c.dir = dir;
+    if (id === INUZUKA_YARD_MAP && visitInuzukaYard(c)) dirty = true;
+    if (id === ABURAME_GARDEN_MAP && visitAburameGarden(c)) dirty = true;
+    if (id === SEAL_ROOM_MAP && visitSealRoom(c)) dirty = true;
+    if (id === UCHIHA_COURT_MAP && visitUchihaCourtyard(c)) dirty = true;
+    if (id === SENJU_ANNEX_MAP && visitSenjuAnnex(c)) dirty = true;
+    if (id === SARUTOBI_POST_MAP && visitSarutobiPost(c)) dirty = true;
     if (id === 'vale') c.flags[VALLEY_MAP_FLAG] = true;
     escortTrail = [];
     if (id === 'campo' && c.period === 0 && academyMorning(c) === 'free' && retakeDay(c) !== null) startAfternoon(c);
@@ -1308,10 +1666,37 @@ function banner(m: GameMap) {
 function todayLesson(cc: Campaign) { return LESSONS.find((l) => l.day === cc.day); }
 
 function objective(cc: Campaign): string {
-  if (cc.map === 'cisterna') return cisternJournal(cc) ?? CISTERN_NAME;
+  if (cc.map === YUKI_ROOM_MAP) return `${YUKI_ROOM_TITLE} · ${yukiRoomTrial(cc)?.target.label ?? YUKI_ROOM_BOOK.label}`;
+  if (cc.map === CHINOIKE_ROOM_MAP) return `${CHINOIKE_ROOM_TITLE} · ${chinoikeRoomTrial(cc)?.target.label ?? CHINOIKE_ROOM_BOOK.label}`;
+  if (cc.map === KURAMA_ROOM_MAP) return `${KURAMA_ROOM_TITLE} · ${kuramaRoomTrial(cc)?.target.label ?? KURAMA_ROOM_BOOK.label}`;
+  const brace = kaguyaDrill(cc);
+  if (brace) return `${KAGUYA_DRILL_TITLE} · ${brace.target.label}`;
+  if (cc.map === KAGUYA_DRILL_MAP) return 'Sala de Resgate · Consulte a bancada';
+  const cargo = akimichiCargo(cc);
+  if (cargo) return `${AKIMICHI_CARGO_TITLE} · ${cargo.target.label}`;
+  const seal = sealRoomTrial(cc);
+  if (seal) return `${SEAL_ROOM_MODES[seal.mode].title} · ${seal.target.label}`;
+  const rounds = uchihaLanternTrial(cc);
+  if (rounds) return `${UCHIHA_LANTERN_TITLE} · ${rounds.count === rounds.order.length
+    ? 'Volte à mesa de vigília' : `${rounds.count}/${rounds.order.length} acesas`}`;
+  const supply = senjuAnnexTrial(cc);
+  if (supply) return `${SENJU_ANNEX_TITLE} · ${supply.step === 'entregar' ? 'Entregue o volume a Kaede'
+    : supply.step === 'embalar' ? SENJU_ANNEX_PACK.label : 'Confira o pedido no Diário'}`;
+  const watch = sarutobiPostTrial(cc);
+  if (watch) return `${SARUTOBI_POST_TITLE} · ${watch.target.label}`;
+  if (inuzukaScentActive(cc)) return inuzukaScentNotes(cc).length === INUZUKA_SCENT_STATIONS.length
+    ? `${INUZUKA_SCENT_TITLE} · Compare as amostras na mesa`
+    : `${INUZUKA_SCENT_TITLE} · Examine os dois pontos`;
+  const garden = aburameGardenTrial(cc);
+  if (garden) return `${ABURAME_GARDEN_TITLE} · ${garden.step === 'escolha' ? 'Escolha o anteparo' : garden.target.label}`;
+  if (cc.map === 'cisterna') {
+    const flow = cisternFlowTrial(cc);
+    if (flow) return `${CISTERN_FLOW_TITLE} · ${flow.target.label}`;
+    return cisternJournal(cc) ?? CISTERN_NAME;
+  }
   if (cc.map === 'dojo-hyuga') return cc.period === 0 && hyugaDojoOpen(cc) && npcs.some(npc => npc.id === 'neji')
-    ? 'Dojô Hyūga · Fale com Neji ou examine o alvo central'
-    : 'Dojô Hyūga · Confira os horários no quadro de treinos';
+    ? 'Dojô Hyūga · Neji no tatami · Residência a leste'
+    : 'Dojô Hyūga · Quadro de treinos ou varanda da residência a leste';
   if (cc.quest === 'matricula-ficha') return 'Pegue a ficha no quadro de avisos';
   if (cc.quest === 'matricula-entrega') return 'Entregue a ficha a Iruka';
   if (valleyReportPending(cc)) return 'Vale do Fim · Entregue o relato a Iruka na Rua da Academia';
@@ -1460,7 +1845,15 @@ function nearestContact() {
   if (!c) return null;
   let best: typeof contact = null, dist = 30;
   for (const n of npcs) { const d = Math.hypot(c.x - n.x, c.y - n.y); if (d < dist) { dist = d; best = { kind: 'npc', npc: n }; } }
-  for (const s of worldSpots()) { const d = Math.hypot(c.x - s.x, c.y - s.y); if (d < s.r && d < dist + 6) { dist = d; best = { kind: 'spot', id: s.id, label: s.label }; } }
+  for (const s of worldSpots()) {
+    const distance = Math.hypot(c.x - s.x, c.y - s.y);
+    // Um ponto próximo pode ter prioridade sobre um NPC, mas não sobre outro ponto mais perto.
+    const closer = best?.kind === 'spot' ? distance <= dist : distance < dist + 6;
+    if (distance < s.r && closer) {
+      dist = distance;
+      best = { kind: 'spot', id: s.id, label: s.label };
+    }
+  }
   return best;
 }
 
@@ -1975,8 +2368,72 @@ async function visitSarutobiSignal(camp: Campaign, who: { name: string; actor: A
   refresh();
   await say(who, [
     'Bom. A ronda sabe que pode responder desse lado quando a bandeira sumir de vista.',
+    'Já pode responder com a Brasa de Cobertura no posto, pelo terraço da Torre do Hokage.',
     `+${SARUTOBI_REWARD.xp} XP · +${SARUTOBI_REWARD.ryo} ryō · Mais confiança de Asuma`
       + (result.mastery > 0 ? ` · +${result.mastery.toFixed(1).replace('.', ',')}% de domínio da Brasa de Cobertura` : ''),
+  ]);
+}
+
+async function visitKuramaEcho(camp: Campaign, who: { name: string; actor: Actor }) {
+  if (offerKuramaEcho(camp)) {
+    const choice = await say(who, [
+      'Deixei uma sineta na Floresta de Konoha. Minha ilusão empresta o som às outras estacas. Você vai ouvir a mesma batida em três lugares.',
+      'Use o Véu dos Sentidos nos dois marcos de escuta. Cada um deixa uma pista nítida por um instante. Anote as duas para saber qual estaca guarda a sineta.',
+    ], [{ id: 'aceitar', label: 'Investigar o eco na floresta' }, { id: '', label: 'Voltar mais tarde' }]);
+    if (choice === 'aceitar' && c === camp && startKuramaEcho(camp)) save();
+    return;
+  }
+  if (kuramaEchoStage(camp) !== 'relato' || camp.period !== 1 || KURAMA_ECHO.suspended(camp)) {
+    const label = kuramaEchoLabel(camp);
+    if (label) await say(who, [label]);
+    return;
+  }
+  const choice = await say(who, [
+    'Reconheço o peso da sineta. Você separou os sinais antes de seguir o som. Conte o que conseguiu ver em cada marco.',
+  ], [{ id: 'relatar', label: 'Devolver a sineta a Kurenai' }, { id: '', label: 'Voltar mais tarde' }]);
+  if (choice !== 'relatar' || c !== camp) return;
+  const result = finishKuramaEcho(camp);
+  if (!result) return;
+  save();
+  refresh();
+  await say(who, [
+    'Você pode usar a mesma atenção em duelo. Para repetir o exercício com o Véu, vá à Sala dos Ecos, pela porta violeta perto da recepção da Torre.',
+    `+${KURAMA_ECHO_REWARD.xp} XP · +${KURAMA_ECHO_REWARD.ryo} ryō · Mais confiança de Kurenai`
+      + (result.mastery > 0 ? ` · +${result.mastery.toFixed(1).replace('.', ',')}% de domínio do Véu dos Sentidos` : ''),
+  ]);
+}
+
+function showFumaOffer(camp: Campaign) {
+  const stage = fumaFieldStage(camp);
+  return camp.period === 1 && (offerFumaField(camp) || (stage && stage !== 'concluida'));
+}
+
+async function visitFumaField(camp: Campaign, who: { name: string; actor: Actor }) {
+  if (offerFumaField(camp)) {
+    const choice = await say(who, [
+      'Pendurei dois anéis na floresta. Um está alto, o outro perto do chão. Passe a shuriken pelo anel e mude de faixa para recebê-la.',
+      `Cada arremesso usa ${FUMA_COST.stamina} RES. Leve pelo menos uma shuriken. Se ela cair, pegue-a na trilha antes de tentar de novo.`,
+    ], [{ id: 'aceitar', label: 'Testar a curva na floresta' }, { id: '', label: 'Voltar mais tarde' }]);
+    if (choice === 'aceitar' && c === camp && startFumaField(camp)) save();
+    return;
+  }
+  if (fumaFieldStage(camp) !== 'relato' || camp.period !== 1 || FUMA_FIELD.suspended(camp)) {
+    const label = fumaFieldLabel(camp);
+    if (label) await say(who, [label]);
+    return;
+  }
+  const choice = await say(who, ['Quero ver como você mudou de faixa entre o lançamento e a volta. Um bom arremesso termina com a arma na mão.'], [
+    { id: 'relatar', label: 'Relatar os dois arcos a Tenten' }, { id: '', label: 'Voltar mais tarde' },
+  ]);
+  if (choice !== 'relatar' || c !== camp) return;
+  const result = finishFumaField(camp);
+  if (!result) return;
+  save();
+  refresh();
+  await say(who, [
+    'Agora você pode fazer o circuito de retorno no Posto Fūma. Procure a placa com a shuriken na margem leste da floresta.',
+    `+${FUMA_FIELD_REWARD.xp} XP · +${FUMA_FIELD_REWARD.ryo} ryō · Mais respeito de Tenten`
+      + (result.mastery > 0 ? ` · +${result.mastery.toFixed(1).replace('.', ',')}% de domínio da Shuriken de Retorno` : ''),
   ]);
 }
 
@@ -2022,6 +2479,40 @@ async function trainClanTechnique(camp: Campaign, coach: string, who: { name: st
   refresh();
   await say(who, [result.passed ? `Você aprendeu ${lesson.technique.name}. ${lesson.technique.description}`
     : 'Algumas passagens ficaram incompletas. Você pode refazer a prova quando tiver uma ação.']);
+}
+
+async function visitAkimichiTrail(camp: Campaign, who: { name: string; actor: Actor }) {
+  if (offerAkimichiTrail(camp)) {
+    const choice = await say(who, [
+      'A patrulha trouxe arroz e curativos pela ponte sul. Um cedro caiu na trilha, e a carroça ficou do outro lado.',
+      'Olhe o tronco pelo lado oeste. Com espaço para ganhar impulso, o Tanque Humano consegue empurrá-lo. A ronda deixou um calço na clareira, caso você precise de apoio.',
+    ], [{ id: 'aceitar', label: 'Abrir a trilha sul' }, { id: '', label: 'Voltar mais tarde' }]);
+    if (choice === 'aceitar' && c === camp && startAkimichiTrail(camp)) {
+      save();
+      toast('Missão Akimichi · Consulte o Diário para localizar o tronco');
+    }
+    return;
+  }
+  if (akimichiTrailStage(camp) !== 'relato' || camp.period !== 1 || AKIMICHI_TRAIL.suspended(camp)) {
+    const label = akimichiTrailLabel(camp);
+    if (label) await say(who, [label]);
+    return;
+  }
+  const choice = await say(who, [akimichiTrailMethod(camp) === 'calco'
+    ? 'Você usou o calço para levantar a ponta? Vou levar um desses na próxima ronda.'
+    : 'Você guardou fôlego pra empurrar o cedro até o barranco. Agora a patrulha pode voltar com a carroça.'], [
+    { id: 'relatar', label: 'Entregar o relato a Chōji' }, { id: '', label: 'Voltar mais tarde' },
+  ]);
+  if (choice !== 'relatar' || c !== camp) return;
+  const result = finishAkimichiTrail(camp);
+  if (!result) return;
+  save();
+  refresh();
+  await say(who, [
+    'O arroz está seco? Melhor notícia do dia. Separei um onigiri pra você.',
+    `+${AKIMICHI_TRAIL_REWARD.xp} XP · +${AKIMICHI_TRAIL_REWARD.ryo} ryō · 1 onigiri · Mais confiança de Chōji`
+      + (result.mastery > 0 ? ` · +${result.mastery.toFixed(1).replace('.', ',')}% de domínio do Tanque Humano` : ''),
+  ]);
 }
 
 async function trainAkimichiRoll(camp: Campaign, who: { name: string; actor: Actor }) {
@@ -2117,6 +2608,27 @@ async function talkTo(n: Npc) {
   n.dir = face(c.x - n.x, c.y - n.y, n.dir);
   c.dir = face(n.x - c.x, n.y - c.y, c.dir);
   const who = { name: n.name, actor: n.actor };
+  if (n.id === 'kurenai' && c.map === KURAMA_ROOM_MAP) {
+    await say(who, ['As ilusões podem repetir o ritmo e mudar o timbre. Abra o caderno e ouça cada sineta com calma.']);
+    return;
+  }
+  if (n.id === 'asuma' && c.map === SARUTOBI_POST_MAP) {
+    await say(who, ['Leia o turno no livro e observe a outra ponta pelo mirante. Só responda quando tiver certeza da ordem.']);
+    return;
+  }
+  if (n.id === 'shino' && c.map === ABURAME_GARDEN_MAP) {
+    await say(who, ['Antes de enviar uma porção, veja de que lado o vento chega. Na bancada, deixei a leitura de hoje.']);
+    return;
+  }
+  if (n.id === 'kiba' && c.map === INUZUKA_YARD_MAP) {
+    await say(who, ['Preparei duas amostras no pátio. Antes de sair farejando, passe na mesa para saber qual cheiro procurar.']);
+    return;
+  }
+  if (n.id === 'choji' && c.map === AKIMICHI_PATIO_MAP) {
+    await say(who, ['Os fardos ficam no pavilhão. Passe pela baliza e apoie o peso no cavalete antes de voltar.']);
+    return;
+  }
+  if (n.id === 'ino' && c.map === 'rua' && inoAtFlowerShop(c)) { await talkAtFlowerShop(c); return; }
   if (c.map === 'dojo-hyuga') {
     if (n.id === 'neji') await visitDojoPractice(c, who);
     else if (n.id === 'hinata') await say(who, [
@@ -2135,13 +2647,21 @@ async function talkTo(n: Npc) {
     return;
   }
   if (n.id === 'gen') { await shop(who); return; }
+  if (n.id === 'tenten' && c.map === FUMA_POST_MAP) {
+    await say(who, ['O anteparo segura o disco se ele passar pela faixa errada. Retire uma ficha na bancada e comece pelo alvo do Cedro.']);
+    return;
+  }
   if (n.id === 'tenten' && c.map === WOODS_TENTEN.map) {
     const clan = localClanLesson(c, n.id);
-    if (clan) {
+    const fuma = showFumaOffer(c);
+    if (clan || fuma) {
       const topic = await say(who, ['Trago os alvos quando pratico do outro lado da ponte. Quer tentar daqui?'], [
-        { id: 'cla', label: clan.title }, { id: 'rastro', label: 'Treinar rastreio' }, { id: '', label: 'Agora não' },
+        ...(clan ? [{ id: 'cla', label: clan.title }] : []),
+        ...(fuma ? [{ id: 'fuma', label: FUMA_FIELD.title }] : []),
+        { id: 'rastro', label: 'Treinar rastreio' }, { id: '', label: 'Agora não' },
       ]);
       if (topic === 'cla' && c) await trainClanTechnique(c, n.id, who);
+      if (topic === 'fuma' && c) await visitFumaField(c, who);
       if (topic !== 'rastro') return;
     }
     await trainWoodsTracking(who);
@@ -2190,16 +2710,21 @@ async function talkTo(n: Npc) {
     return;
   }
   const stage = geninStage(c);
-  if (n.id === 'asuma' && c.map === 'campo') {
-    const signal = sarutobiSignalStage(c);
-    if (offerSarutobiSignal(c) || (signal && signal !== 'concluida')) {
-      const choice = await say(who, ['A ronda deixou uma tarefa para o treino de Katon.'], [
-        { id: 'sinal', label: SARUTOBI_SIGNAL.title }, { id: '', label: 'Continuar a conversa' },
-      ]);
-      if (choice === 'sinal' && c) { await visitSarutobiSignal(c, who); return; }
-    }
-  }
   if (n.id === 'asuma' || n.id === 'kurenai') {
+    const asuma = n.id === 'asuma';
+    const field = asuma ? sarutobiSignalStage(c) : kuramaEchoStage(c);
+    const offer = asuma ? offerSarutobiSignal(c) : offerKuramaEcho(c);
+    if (c.map === 'campo' && (offer || (field && field !== 'concluida'))) {
+      const choice = await say(who, [asuma
+        ? 'A ronda deixou uma tarefa para o treino de Katon.' : 'Preparei um exercício de percepção na floresta.'], [
+        { id: 'campo', label: asuma ? SARUTOBI_SIGNAL.title : KURAMA_ECHO.title },
+        { id: '', label: 'Continuar a conversa' },
+      ]);
+      if (choice === 'campo' && c) {
+        await (asuma ? visitSarutobiSignal(c, who) : visitKuramaEcho(c, who));
+        return;
+      }
+    }
     const clan = localClanLesson(c, n.id);
     if (clan) {
       const what = await say(who, ['Reservei estes alvos para a prática de hoje.'], [
@@ -2297,8 +2822,11 @@ async function talkTo(n: Npc) {
     const inuzukaStage = n.id === 'kiba' && c.map === 'campo' ? inuzukaPatrolStage(c) : undefined;
     const inuzukaPatrol = n.id === 'kiba' && c.map === 'campo'
       && (offerInuzukaPatrol(c) || (inuzukaStage && inuzukaStage !== 'concluida'));
+    const fuma = n.id === 'tenten' && c.map === 'campo' && showFumaOffer(c);
     const clan = localClanLesson(c, n.id);
     const akimichi = n.id === 'choji' && c.map === 'campo' && c.actions > 0 && akimichiRollLesson(c);
+    const trailStage = n.id === 'choji' && c.map === 'campo' && c.period === 1 ? akimichiTrailStage(c) : undefined;
+    const trail = n.id === 'choji' && (offerAkimichiTrail(c) || (trailStage && trailStage !== 'concluida'));
     const familyRecord = n.id === 'sasuke' && uchihaRecordStage(c) === 'concluida' && !c.flags['uchiha-registro-sasuke'];
     const ch = await say(who, lines, [
       { id: 'luta', label: 'Desafiar para um treino de luta (1 ação)' },
@@ -2309,9 +2837,14 @@ async function talkTo(n: Npc) {
       ...(crossing ? [{ id: 'ronda-nara', label: NARA_CROSSING.title }] : []),
       ...(signal ? [{ id: 'ronda-yamanaka', label: YAMANAKA_SIGNAL.title }] : []),
       ...(scouts ? [{ id: 'ronda-aburame', label: ABURAME_SCOUT.title }] : []),
+      ...(n.id === 'shino' && c.map === 'campo' && aburameGardenOpen(c) ? [{ id: 'horto', label: 'Perguntar pelo Horto Aburame' }] : []),
       ...(inuzukaPatrol ? [{ id: 'ronda-inuzuka', label: INUZUKA_PATROL.title }] : []),
+      ...(n.id === 'kiba' && c.map === 'campo' && inuzukaYardOpen(c) ? [{ id: 'canil', label: 'Perguntar pelo Canil Inuzuka' }] : []),
+      ...(fuma ? [{ id: 'fuma', label: FUMA_FIELD.title }] : []),
       ...(clan ? [{ id: 'cla', label: clan.title }] : []),
       ...(akimichi ? [{ id: 'akimichi-circuito', label: AKIMICHI_DRILL_TITLE }] : []),
+      ...(n.id === 'choji' && c.map === 'campo' && akimichiPavilionOpen(c) ? [{ id: 'pavilhao', label: 'Perguntar pelo Pavilhão Akimichi' }] : []),
+      ...(trail ? [{ id: 'akimichi-trilha', label: AKIMICHI_TRAIL.title }] : []),
       ...(familyRecord ? [{ id: 'registro-uchiha', label: 'Conversar sobre o registro da família' }] : []),
       ...relationship,
       { id: 'nao', label: 'Até mais' },
@@ -2325,9 +2858,14 @@ async function talkTo(n: Npc) {
     if (ch === 'ronda-nara' && c) await visitNaraCrossing(c, who);
     if (ch === 'ronda-yamanaka' && c) await visitYamanakaSignal(c, who);
     if (ch === 'ronda-aburame' && c) await visitAburameScout(c, who);
+    if (ch === 'horto') await say(who, ['Na Floresta de Konoha, procure a placa azul com o besouro antes da primeira bifurcação.']);
     if (ch === 'ronda-inuzuka' && c) await visitInuzukaPatrol(c, who);
+    if (ch === 'canil') await say(who, ['Siga até o extremo leste da Rua da Academia, depois da floricultura. A placa com a pata indica a entrada do canil.']);
+    if (ch === 'fuma' && c) await visitFumaField(c, who);
     if (ch === 'cla' && c) await trainClanTechnique(c, n.id, who);
     if (ch === 'akimichi-circuito' && c) await trainAkimichiRoll(c, who);
+    if (ch === 'pavilhao') await say(who, ['Pegue a travessa ao sul do Ichiraku, na Rua da Academia. À tarde, eu acompanho o treino de carga no pátio.']);
+    if (ch === 'akimichi-trilha' && c) await visitAkimichiTrail(c, who);
     if (ch === 'registro-uchiha' && c && familyRecord) {
       c.flags['uchiha-registro-sasuke'] = true;
       bond(c, 'sasuke', { respeito: 3, confianca: 2 }, 'Trouxe um registro preservado do nosso clã.');
@@ -3175,6 +3713,14 @@ async function evacuateInvasion(camp: Campaign, id: string) {
 }
 
 const IORI_SPEAKER = { name: 'Iori', actor: { role: 'player', spriteId: IORI_ID } satisfies Actor };
+const REN = { name: 'Ren', actor: {
+  role: 'player', look: { skin: 'Oliva', hair: 'Chocolate', cut: 'Preso', coat: 'Musgo', outfit: 'Capa curta',
+    trim: 'Amarelo', scarf: 'Sem cachecol' },
+} satisfies Actor };
+const SAYO = { name: 'Sayo', actor: {
+  role: 'player', look: { skin: 'Morena', hair: 'Prateado', cut: 'Coque', coat: 'Ameixa', outfit: 'Túnica cruzada',
+    trim: 'Azul-claro', scarf: 'Sem cachecol' },
+} satisfies Actor };
 const TOWER_RECEPTIONIST = { name: 'Aki', actor: { role: 'player', spriteId: 'aki' } satisfies Actor };
 const TOWER_CLERK = { name: 'Daizen', actor: { role: 'player', spriteId: 'daizen' } satisfies Actor };
 const TOWER_SENTRY = { name: 'Itsuki', actor: { role: 'player', spriteId: 'itsuki' } satisfies Actor };
@@ -3185,9 +3731,16 @@ function hokageSpeaker(camp: Campaign) {
   if (administration === 'tsunade') return { name: 'Tsunade', actor: illustratedActor('tsunade') };
 }
 
-async function enterTower(camp: Campaign) {
+function towerEntranceClosure(camp: Campaign) {
   if (towerAdministration(camp) === 'emergencia' || narutoSafety(camp) === 'escolta') {
-    await say(TOWER_SENTRY, ['O acesso à Torre está suspenso. A guarda está na rua dando cobertura à retirada.']);
+    return 'O acesso à Torre está suspenso. A guarda está na rua dando cobertura à retirada.';
+  }
+}
+
+async function enterTower(camp: Campaign) {
+  const closure = towerEntranceClosure(camp);
+  if (closure) {
+    await say(TOWER_SENTRY, [closure]);
     return;
   }
   enterMap('torre', TOWER_ENTRY.x, TOWER_ENTRY.y, TOWER_ENTRY.dir);
@@ -3206,6 +3759,14 @@ async function readTowerArchive(camp: Campaign) {
   if (yamanakaSignalStage(camp) === 'concluida' && yamanakaReport(camp) === 'livro') reports.push({
     id: 'registro-yamanaka', title: 'Aviso da ronda da margem baixa',
     detail: 'O guarda encaminhou a anotação do abrigo à Torre. A equipe dos curativos recebeu a indicação da nova passagem.',
+  });
+  if (hozukiCisternStage(camp) === 'concluida') reports.push({
+    id: 'registro-hozuki', title: 'Registro de Kiri · Três ondas',
+    detail: 'Aki cotejou o cilindro com a primeira lista da ronda. O fecho é original. Dentro havia a planta do canal usado para guardar os mapas durante as cheias.',
+  });
+  if (chinoikeExpeditionStage(camp) === 'concluida') reports.push({
+    id: 'registro-chinoike', title: 'Folha de rota · Expedição ao riacho',
+    detail: 'Aki recolocou a folha original no livro de rotas. A anotação descreve os dois lacres para que outra equipe possa reconhecer o registro de treino.',
   });
   const selected = await say(TOWER_RECEPTIONIST, [reports.length
     ? 'Estas são as cópias entregues até hoje. Qual registro você quer consultar?'
@@ -3323,7 +3884,7 @@ async function visitUchihaRecord(camp: Campaign) {
       refresh();
       await say(TOWER_RECEPTIONIST, [
         result === 'arquivo' ? 'A cópia sem nomes já pode ser consultada no arquivo.' : 'O envelope ficará sob o nome da sua família.',
-        'Nos anexos da ronda tem uma sequência de selos. Você pode praticá-la no posto de jutsus do Campo de Treino.',
+        'Nos anexos da ronda há uma sequência de selos. Você pode praticá-la no Pátio do Leque, na travessa a oeste do Ichiraku, ou no posto de jutsus do Campo de Treino.',
         `+${UCHIHA_RECORD_REWARD.xp} XP · +${UCHIHA_RECORD_REWARD.ryo} ryō`,
       ]);
     }
@@ -3456,6 +4017,7 @@ async function visitWoodsSearch(camp: Campaign) {
   const choice = await say(TOWER_RECEPTIONIST, [
     'Iori saiu cedo para conferir as duas pontes da Floresta de Konoha. A última anotação dele está borrada pela chuva, e já passou da hora da troca de turno.',
     'Ele leva os mapas do caminho por onde a patrulha orienta viajantes. Entre pelo oeste do Campo de Treino. Confira o barro da trilha norte e os arredores do abrigo.',
+    `A Torre paga ${WOODS_SEARCH_REWARD.ryo} ryō pelo resgate, mesmo se você conseguir passar sem lutar.`,
   ], [
     { id: 'aceitar', label: 'Aceitar a busca por Iori' },
     { id: 'sair', label: 'Deixar a ordem com Aki' },
@@ -3551,6 +4113,74 @@ async function investigateWoodsSearch(camp: Campaign, id: string) {
   }
 }
 
+async function visitHozukiCisternArchive(camp: Campaign) {
+  const who = TOWER_RECEPTIONIST;
+  if (offerHozukiCistern(camp)) {
+    const choice = await say(who, [
+      'Na lista de Kiri há uma remessa que nunca entrou no arquivo da Torre. A antiga ronda guardou o cilindro na cisterna, atrás das pedras perto da clareira. Marquei a passagem no seu mapa.',
+      'Você pode alcançar o trinco pela fresta com a Hidratação Parcial ou seguir a placa de manutenção e baixar a água para entrar pela galeria. Traga o lacre intacto.',
+    ], [{ id: 'aceitar', label: 'Recuperar o cilindro de Kiri' }, { id: '', label: 'Voltar mais tarde' }]);
+    if (choice === 'aceitar' && c === camp && startHozukiCistern(camp)) save();
+    return;
+  }
+  if (hozukiCisternStage(camp) !== 'relato' || HOZUKI_CISTERN.suspended(camp)) {
+    const label = hozukiCisternLabel(camp);
+    if (label) await say(who, [label]);
+    return;
+  }
+  const choice = await say(who, [
+    'Você manteve o lacre inteiro. Quero saber se o cilindro ficou ali desde a cheia ou se alguém o fechou depois que a água baixou. O que a marca no fecho indica?',
+  ], [
+    { id: 'posterior', label: 'O fecho foi refeito depois da cheia' },
+    { id: 'original', label: 'O fecho já estava selado durante a cheia' },
+    { id: '', label: 'Rever a anotação no Diário' },
+  ]);
+  if (!choice || c !== camp) return;
+  const result = finishHozukiCistern(camp, choice);
+  if (!result) {
+    await say(who, ['Compare a marca da água com a cera intacta. Posso guardar o cilindro fechado enquanto você confere a anotação.']);
+    return;
+  }
+  save();
+  refresh();
+  await say(who, [
+    'A marca ficou sobre o desenho. A cheia veio depois do lacre. Vou registrar a planta do canal ao lado da lista de Kiri.',
+    'Se quiser praticar a Hidratação Parcial, volte à bancada de vazão da cisterna. A planta mostra como compensar os pulsos da corrente.',
+    `+${HOZUKI_CISTERN_REWARD.xp} XP · +${HOZUKI_CISTERN_REWARD.ryo} ryō · +1 reputação`
+      + (result.mastery > 0 ? ` · +${result.mastery.toFixed(1).replace('.', ',')}% de domínio da Hidratação Parcial` : ''),
+  ]);
+}
+
+async function visitChinoikeExpedition(camp: Campaign) {
+  const who = TOWER_RECEPTIONIST;
+  if (offerChinoikeExpedition(camp)) {
+    const choice = await say(who, [
+      'A folha que falta no livro de rotas ficou sob um lacre na floresta. A expedição montou duas chapas parecidas. Só uma protege o registro original.',
+      'Leia o livro na ala direita antes de sair. O Olhar Escarlate só alcança a camada interna quando o reforço perde força.',
+    ], [{ id: 'aceitar', label: 'Investigar o lacre da expedição' }, { id: '', label: 'Voltar mais tarde' }]);
+    if (choice === 'aceitar' && c === camp && startChinoikeExpedition(camp)) save();
+    return;
+  }
+  if (chinoikeExpeditionStage(camp) !== 'relato' || CHINOIKE_EXPEDITION.suspended(camp)) {
+    const label = chinoikeExpeditionLabel(camp);
+    if (label) await say(who, [label]);
+    return;
+  }
+  const choice = await say(who, ['A tinta combina com o restante do livro. A dobra ainda guarda o traço que usavam para indicar uma curva de volta.'], [
+    { id: 'relatar', label: 'Entregar a folha a Aki' }, { id: '', label: 'Voltar mais tarde' },
+  ]);
+  if (choice !== 'relatar' || c !== camp) return;
+  const result = finishChinoikeExpedition(camp);
+  if (!result) return;
+  save();
+  refresh();
+  await say(who, [
+    'Vou devolver a folha ao livro e guardar uma cópia de consulta. Levei uma chapa de treino ao anexo, pela porta leste da Sala dos Selos. Lá você pode praticar o Olhar Escarlate outra vez.',
+    `+${CHINOIKE_EXPEDITION_REWARD.xp} XP · +${CHINOIKE_EXPEDITION_REWARD.ryo} ryō · +1 reputação`
+      + (result.mastery > 0 ? ` · +${result.mastery.toFixed(1).replace('.', ',')}% de domínio do Olhar Escarlate` : ''),
+  ]);
+}
+
 async function visitTower(camp: Campaign, id: string) {
   const administration = towerAdministration(camp);
   if (administration === 'emergencia') {
@@ -3564,22 +4194,45 @@ async function visitTower(camp: Campaign, id: string) {
     const clan = localClanLesson(camp, 'aki');
     const family = uchihaRecordStage(camp);
     const seal = uzumakiArchiveStage(camp);
+    const cylinder = hozukiCisternStage(camp);
+    const expedition = chinoikeExpeditionStage(camp);
     const topic = await say(TOWER_RECEPTIONIST, ['Bem-vindo à Torre. Eu organizo as visitas e os registros da vila.'], [
       { id: 'gabinete', label: 'Perguntar pelo Hokage' },
       { id: 'ordens', label: 'Consultar o balcão de missões' },
       { id: 'arquivo', label: 'Consultar o arquivo de relatórios' },
+      { id: 'sala-selos', label: 'Perguntar pela Sala dos Selos' },
+      ...(kuramaRoomOpen(camp) ? [{ id: 'sala-ecos', label: 'Perguntar pela Sala dos Ecos' }] : []),
+      ...(yukiRoomOpen(camp) ? [{ id: 'camara-medicoes', label: 'Perguntar pela Câmara de Medições' }] : []),
+      ...(chinoikeRoomOpen(camp) ? [{ id: 'anexo-chapas', label: 'Perguntar pelo Anexo das Chapas' }] : []),
+      ...(sarutobiPostOpen(camp) ? [{ id: 'posto-sarutobi', label: 'Perguntar pelo Posto Sarutobi' }] : []),
+      ...(uchihaCourtyardRecord(camp) ? [{ id: 'patio-uchiha', label: 'Perguntar pelo Pátio do Leque' }] : []),
       ...(clan ? [{ id: 'cla', label: clan.title }] : []),
       ...(offerUchihaRecord(camp) || (family && family !== 'concluida') ? [{ id: 'registro-uchiha', label: UCHIHA_RECORD.title }] : []),
       ...(offerUzumakiArchive(camp) || (seal && seal !== 'concluida') ? [{ id: 'registro-uzumaki', label: UZUMAKI_ARCHIVE.title }] : []),
+      ...(offerHozukiCistern(camp) || (cylinder && cylinder !== 'concluida')
+        ? [{ id: 'registro-hozuki', label: HOZUKI_CISTERN.title }] : []),
+      ...(offerChinoikeExpedition(camp) || (expedition && expedition !== 'concluida')
+        ? [{ id: 'lacre-chinoike', label: CHINOIKE_EXPEDITION.title }] : []),
       ...(offerWoodsSearch(camp) || (woodsSearch(camp) && woodsSearch(camp) !== 'concluida')
         ? [{ id: 'busca', label: WOODS_SEARCH_TITLE }] : []),
       { id: 'sair', label: 'Voltar ao salão' },
     ]);
     if (topic === 'gabinete') await say(TOWER_RECEPTIONIST, [news]);
     if (topic === 'arquivo') await readTowerArchive(camp);
+    if (topic === 'sala-selos') await say(TOWER_RECEPTIONIST, [
+      'A porta com a espiral fica à esquerda da entrada. No catálogo você encontra os moldes de prática que podem sair da estante.',
+      ...(sealRoomRestoration(camp) ? ['Separei uma cópia do caderno que você trouxe da margem. Pode usá-la no restauro.'] : []),
+    ]);
+    if (topic === 'patio-uchiha') await say(TOWER_RECEPTIONIST, ['Procure a placa com o leque, a oeste do Ichiraku. O registro da vigília fica na mesa do pátio.']);
+    if (topic === 'camara-medicoes') await say(TOWER_RECEPTIONIST, ['Na Sala dos Selos, procure a porta azul-esverdeada do lado oeste. O livro de medições fica à esquerda da entrada da câmara.']);
+    if (topic === 'anexo-chapas') await say(TOWER_RECEPTIONIST, ['Entre na Sala dos Selos e procure a porta de bronze do lado leste. Abra a ficha no livro de cópias.']);
+    if (topic === 'sala-ecos') await say(TOWER_RECEPTIONIST, ['A porta violeta fica à esquerda da recepção, depois da porta da Sala dos Selos. Kurenai orienta a escuta à tarde.']);
+    if (topic === 'posto-sarutobi') await say(TOWER_RECEPTIONIST, ['A porta à direita da entrada leva ao terraço da ronda. O livro de turnos fica ao lado do mirante.']);
     if (topic === 'cla') await trainClanTechnique(camp, 'aki', TOWER_RECEPTIONIST);
     if (topic === 'registro-uchiha') await visitUchihaRecord(camp);
     if (topic === 'registro-uzumaki') await visitUzumakiArchive(camp);
+    if (topic === 'registro-hozuki') await visitHozukiCisternArchive(camp);
+    if (topic === 'lacre-chinoike') await visitChinoikeExpedition(camp);
     if (topic === 'busca') await visitWoodsSearch(camp);
     if (topic === 'ordens') {
       const desk = towerMissionDesk(camp);
@@ -3678,14 +4331,57 @@ async function visitTower(camp: Campaign, id: string) {
 }
 
 
-async function enterHyugaDojo(camp: Campaign) {
-  if (!canEnterHyugaDojo(camp)) {
-    const left = camp.era !== 'classico' || camp.rank === 'Estudante da Academia'
-      ? 'O pátio recebe shinobi depois da graduação.' : 'A guarda suspendeu as visitas ao dojô por enquanto.';
-    await say(null, [left]);
+async function visitHyugaResidence(camp: Campaign, id: string) {
+  if (camp.map !== 'dojo-hyuga') return;
+  const access = hyugaResidenceAccess(camp);
+  if (access === 'fechado') {
+    await say(null, ['A guarda suspendeu as visitas. Volte à Rua da Academia pela saída sul.']);
     return;
   }
-  enterMap('dojo-hyuga', HYUGA_DOJO_ENTRY.x, HYUGA_DOJO_ENTRY.y, HYUGA_DOJO_ENTRY.dir);
+  if (id === HYUGA_FAMILY_NOTES.id) {
+    if (!readHyugaFamilyNotes(camp)) return;
+    save();
+    await say(null, [
+      'Antes da primeira aula, abrimos o papel das janelas para ver quais tábuas ainda guardam umidade. Com o tempo, cada uma fica com um som diferente.',
+      'Uma anotação mais recente diz: se alguém ouvir um passo e se apressar a responder, repita a sequência devagar. O ouvido também precisa de descanso.',
+    ]);
+    return;
+  }
+  if (id === HYUGA_FLOOR_MARKS.id) {
+    const status = hyugaFloorPractice(camp);
+    if (status === 'trancado') return;
+    const unavailable = {
+      noite: 'A casa está em silêncio. Volte pela manhã ou à tarde para praticar.',
+      feito: 'Você já terminou a sequência de hoje. Amanhã troco as marcas de lugar.',
+      cansado: `Recupere ${HYUGA_FLOOR_COST.chakra} CH e ${HYUGA_FLOOR_COST.stamina} RES para fazer a sequência.`,
+    };
+    if (status !== 'livre') {
+      await say(SAYO, [unavailable[status]]);
+      return;
+    }
+    const choice = await say(SAYO, [
+      'Cada par de pegadas indica onde apoiar o pé. Observe a faixa em que os dois pés apontam para o mesmo lado. Quando as marcas sumirem, indique a faixa certa.',
+      `Acerte 3 de 4 para treinar Percepção e Controle de chakra. Cada tentativa completa custa ${HYUGA_FLOOR_COST.chakra} CH e ${HYUGA_FLOOR_COST.stamina} RES.`,
+    ], [{ id: 'iniciar', label: 'Começar Passos no assoalho' }, { id: '', label: 'Voltar depois' }]);
+    if (choice !== 'iniciar' || c !== camp) return;
+    const trial = new ObservationGame(false, seededRand(), 1.6, 'rastro');
+    trial.title = HYUGA_FLOOR_TITLE;
+    const score = await runMini(trial, true);
+    if (score === null || c !== camp) return;
+    const result = completeHyugaFloorPractice(camp, score);
+    if (!result) return;
+    save();
+    refresh();
+    await say(SAYO, [result.passed ? 'Você manteve o mesmo apoio do começo ao fim. O treino de percepção e controle contou por hoje.'
+      : 'Às vezes o último pé engana. Observe para onde as pontas estão viradas e tente outra vez.']);
+    return;
+  }
+  const greeting = access === 'morador'
+    ? 'A sala da família está aberta. Pode praticar no assoalho ou consultar o caderno junto às janelas.'
+    : access === 'convidado'
+      ? 'Tenho seu nome na lista de convidados. Pode entrar para praticar os passos. As anotações da família ficam reservadas.'
+      : `A varanda recebe visitantes. Para entrar na sala de treino, desenvolva ${HYUGA_INVITATION_TRUST} de confiança com Hinata ou Neji. Converse e treine com eles quando estiverem na vila.`;
+  await say(SAYO, [greeting]);
 }
 
 async function visitDojoPractice(camp: Campaign, who: { name: string; actor: Actor }) {
@@ -3763,12 +4459,16 @@ async function visitDojoPractice(camp: Campaign, who: { name: string; actor: Act
     : 'Você trocou a ordem de algumas marcas. Observe as duas antes de começar. Pode tentar de novo quando estiver pronto.']);
 }
 
+function hospitalEntranceClosure(camp: Campaign) {
+  const { state } = hospital(camp);
+  if (state === 'reservado') return 'A ala de atendimento foi reservada para a emergência na rua. Procure a guarda para saber por onde seguir.';
+  if (state !== 'aberto') return 'O atendimento do hospital terminou por hoje. A recepção abre pela manhã.';
+}
+
 async function enterHospital(camp: Campaign) {
-  const ward = hospital(camp);
-  if (ward.state !== 'aberto') {
-    await say(null, [ward.state === 'reservado'
-      ? 'A ala de atendimento foi reservada para a emergência na rua. Procure a guarda para saber por onde seguir.'
-      : 'O atendimento do hospital terminou por hoje. A recepção abre pela manhã.']);
+  const closure = hospitalEntranceClosure(camp);
+  if (closure) {
+    await say(null, [closure]);
     return;
   }
   enterMap('hospital', HOSPITAL_ENTRY.x, HOSPITAL_ENTRY.y, HOSPITAL_ENTRY.dir);
@@ -3874,8 +4574,42 @@ async function visitSenjuDelivery(camp: Campaign) {
   await say(KAEDE, [
     result.reputation ? 'Os remédios chegaram antes da troca de plantão. Vou registrar a entrega rápida.'
       : 'Os frascos chegaram firmes e a ronda guardou uma compressa para você. Está na sua bolsa.',
+    'Com esse recibo, você também pode cuidar dos pedidos da reserva da ronda no anexo, pela porta verde do corredor leste.',
     `+${SENJU_DELIVERY_REWARD.xp} XP · +${SENJU_DELIVERY_REWARD.ryo} ryō · ${result.reputation ? '+1 reputação' : '+1 compressa de Kaede'}`
       + (result.mastery > 0 ? ` · +${result.mastery.toFixed(1).replace('.', ',')}% de domínio do Segundo Fôlego` : ''),
+  ]);
+}
+
+async function visitKaguyaRescue(camp: Campaign) {
+  if (offerKaguyaRescue(camp)) {
+    const choice = await say(KAEDE, [
+      'A chuva soltou a armação da maca velha da ronda. Ela ficou presa no suporte perto da ponte sul. Precisamos da maca de volta antes da próxima patrulha.',
+      'Você pode usar a espora como apoio curto ou buscar a corda e a cunha da ronda. Se o braço estiver doendo ou faltar fôlego, use as ferramentas.',
+    ], [{ id: 'aceitar', label: 'Buscar a maca da ronda' }, { id: '', label: 'Voltar mais tarde' }]);
+    if (choice === 'aceitar' && c === camp && startKaguyaRescue(camp)) save();
+    return;
+  }
+  const method = kaguyaRescueMethod(camp);
+  if (kaguyaRescueStage(camp) !== 'relato' || KAGUYA_RESCUE.suspended(camp) || !method) {
+    const label = kaguyaRescueLabel(camp);
+    if (label) await say(KAEDE, [label]);
+    return;
+  }
+  const choice = await say(KAEDE, [method === 'espora'
+    ? 'Vou conferir o antebraço. Usar a espora como apoio exigiu força sem perder o controle da ponta.'
+    : 'A armação chegou inteira. Apoiar com a cunha antes de tensionar a corda poupou o braço e a madeira.'], [
+    { id: 'relatar', label: 'Entregar a maca a Kaede' }, { id: '', label: 'Voltar mais tarde' },
+  ]);
+  if (choice !== 'relatar' || c !== camp) return;
+  const result = finishKaguyaRescue(camp);
+  if (!result) return;
+  save();
+  refresh();
+  await say(KAEDE, [
+    'A próxima ronda já pode levar a maca. Guarde esta compressa para quando precisar.',
+    'Se quiser praticar a espora como escora, use a maca de treino na Sala de Resgate, à esquerda da recepção.',
+    `+${KAGUYA_BRACE_REWARD.xp} XP · +${KAGUYA_BRACE_REWARD.ryo} ryō · +1 compressa de Kaede`
+      + (result.mastery > 0 ? ` · +${result.mastery.toFixed(1).replace('.', ',')}% de domínio da Espora Óssea` : ''),
   ]);
 }
 
@@ -3929,8 +4663,13 @@ async function visitHospital(camp: Campaign, id: string) {
   const supply = woodsSupply(camp);
   const clan = localClanLesson(camp, 'kaede');
   const senjuStage = senjuDeliveryStage(camp);
+  const kaguyaStage = kaguyaRescueStage(camp);
+  const annex = senjuAnnexTrial(camp);
   const options = [
     ...(effects ? [{ id: 'atender', label: 'Receber atendimento gratuito (' + effects + ')' }] : []),
+    ...(annex?.step === 'entregar' ? [{ id: 'entrega-anexo', label: 'Entregar o volume do anexo' }] : []),
+    ...(senjuAnnexOpen(camp) ? [{ id: 'anexo', label: 'Perguntar pelo Anexo Senju' }] : []),
+    ...(kaguyaRoomOpen(camp) ? [{ id: 'sala-resgate', label: 'Perguntar pela Sala de Resgate' }] : []),
     ...(canStartFirstCare(camp) ? [{ id: 'aceitar', label: 'Ajudar em Primeiros Cuidados' }] : []),
     ...(step === 'retorno' ? [{ id: 'entregar', label: 'Entregar o relato do exercício' }] : []),
     ...(course !== 'indisponivel' && course !== 'formado' ? [{ id: 'formacao', label: 'Conversar sobre a formação médica' }] : []),
@@ -3942,12 +4681,24 @@ async function visitHospital(camp: Campaign, id: string) {
     ...(clan ? [{ id: 'cla', label: clan.title }] : []),
     ...(offerSenjuDelivery(camp) || (senjuStage && senjuStage !== 'concluida')
       ? [{ id: 'senju', label: SENJU_DELIVERY.title }] : []),
+    ...(offerKaguyaRescue(camp) || (kaguyaStage && kaguyaStage !== 'concluida')
+      ? [{ id: 'kaguya', label: KAGUYA_RESCUE.title }] : []),
     { id: 'sair', label: 'Voltar ao corredor' },
   ];
   const line = villageCareUsed(camp) ? 'Seu atendimento gratuito de hoje já foi registrado na vila.'
     : effects ? 'Eu sou Kaede, do plantão. Posso cuidar do seu ferimento e conferir seu chakra.'
       : 'Eu sou Kaede, do plantão. Se precisar de atendimento, estou na recepção.';
   const answer = await say(KAEDE, [line], options);
+  if (answer === 'entrega-anexo') { await deliverSenjuAnnex(camp); return; }
+  if (answer === 'sala-resgate') {
+    await say(KAEDE, ['A porta com a placa de maca fica à esquerda da recepção. A sala tem uma bancada de escoramento e um suporte de entrega.']);
+    return;
+  }
+  if (answer === 'anexo') {
+    await say(KAEDE, ['A porta verde no corredor leste leva ao anexo. Leia o livro de reposição para saber o que o plantão pediu.']);
+    return;
+  }
+  if (answer === 'kaguya') { await visitKaguyaRescue(camp); return; }
   if (answer === 'senju') { await visitSenjuDelivery(camp); return; }
   if (answer === 'cla') { await trainClanTechnique(camp, 'kaede', KAEDE); return; }
   if (answer === 'canteiro') { await offerWoodsHerbs(camp); return; }
@@ -4042,7 +4793,99 @@ async function visitReliefPost(camp: Campaign) {
   await say(who, ['Pronto. Se precisar de outro atendimento, pode voltar amanhã.']);
 }
 
+async function visitCisternFlow(camp: Campaign, id: string) {
+  const trial = cisternFlowTrial(camp);
+  if (id === CISTERN_FLOW_RACK.id) {
+    if (trial) {
+      const cost = CISTERN_FLOW_COSTS[trial.mode];
+      const ready = trial.aligned && cisternFlowOpen(camp) && camp.chakra >= cost.chakra && camp.stamina >= cost.stamina;
+      const text = ready ? 'A vazão está estável. Registre a medição na ficha da bancada.'
+        : trial.aligned ? 'A ficha está pronta. Para registrá-la, volte à tarde com uma ação e o recurso do exercício.'
+          : 'A ficha está aberta. Siga para os canais de teste na extremidade leste da câmara.';
+      const action = await say(null, [text], [
+        ...(ready ? [{ id: 'registrar', label: 'Registrar o exercício (1 ação)' }] : []),
+        { id: 'parar', label: 'Interromper o exercício' }, { id: '', label: 'Voltar à cisterna' },
+      ]);
+      if (c !== camp) return;
+      if (action === 'parar' && stopCisternFlow(camp)) { save(); refresh(); }
+      if (action !== 'registrar') return;
+      const result = finishCisternFlow(camp);
+      if (!result) return;
+      if (trial.mode === 'fluidez') {
+        cisternHydrationAt = clock;
+        audio.sfx('chakra');
+      }
+      if (result.nightfall) showNightfall();
+      save(); refresh();
+      toast(trial.mode === 'fluidez' ? 'Vazão estável · Controle de chakra e Hidratação Parcial' : 'Vazão estável · Treino de Percepção');
+      return;
+    }
+    if (!cisternFlowOpen(camp)) {
+      await say(null, ['A ficha de manutenção permite o exercício à tarde, depois das primeiras missões Genin, com a patrulha aberta e uma ação disponível.']);
+      return;
+    }
+    if (cisternFlowDone(camp)) { await say(null, ['Você já registrou a vazão hoje. Volte em outra tarde.']); return; }
+    const choice = await say(null, [
+      'A água de teste circula nos tubos laterais, mesmo quando a galeria está alagada. Confira a vazão nos canais e depois volte à bancada.',
+      'A ação e o recurso são descontados ao registrar o exercício.',
+    ], [
+      { id: 'leitura', label: `Medir a vazão (${CISTERN_FLOW_COSTS.leitura.stamina} RES)` },
+      ...(cisternFlowAdvanced(camp) ? [{ id: 'fluidez', label: `Praticar Hidratação Parcial (${CISTERN_FLOW_COSTS.fluidez.chakra} CH)` }] : []),
+      { id: '', label: 'Voltar depois' },
+    ]);
+    if (c !== camp || (choice !== 'leitura' && choice !== 'fluidez')) return;
+    if (!startCisternFlow(camp, choice)) {
+      const { chakra, stamina } = CISTERN_FLOW_COSTS[choice];
+      await say(null, [`Recupere ${chakra ? `${chakra} CH` : `${stamina} RES`} antes de iniciar.`]);
+      return;
+    }
+    save(); refresh();
+    toast('Ficha aberta · Vá aos canais de teste');
+    return;
+  }
+
+  if (!trial || trial.aligned || !cisternFlowOpen(camp)) {
+    await say(null, [trial?.aligned ? 'A corrente já está estável. Volte à bancada para registrar.'
+      : trial ? 'A manutenção está pausada. Volte à tarde, quando a patrulha liberar a câmara.'
+        : 'Abra uma ficha na bancada antes de mexer nos canais.']);
+    return;
+  }
+  const choice = await say(null, [trial.mode === 'fluidez'
+    ? 'Leia a largura da corrente. Quando vier um pulso de subida, use uma faixa acima. No recuo, use uma abaixo.'
+    : 'Leia a altura no visor. Escolha o canal estreito para vazão baixa, médio para vazão média e largo para vazão alta.',
+  ], [{ id: 'medir', label: 'Ler os canais' }, { id: '', label: 'Voltar depois' }]);
+  if (choice !== 'medir' || c !== camp) return;
+  const exercise = new CisternFlowTrial(trial.readings, calm.matches);
+  const score = await runMini(exercise, true);
+  if (score === null || c !== camp) return;
+  if (score !== 1 || !alignCisternFlow(camp, exercise.answers)) {
+    await say(null, ['O canal não acompanhou a corrente. Recomece a leitura quando estiver pronto.']);
+    return;
+  }
+  save(); refresh();
+  toast('Corrente estabilizada · Registre na bancada');
+}
+
 async function visitCistern(camp: Campaign, id: string) {
+  if (id === CISTERN_FLOW_RACK.id || id === CISTERN_FLOW_WEIR.id) { await visitCisternFlow(camp, id); return; }
+  if (hozukiCisternSpots(camp, camp.map).some(spot => spot.id === id)) {
+    const slit = id === HOZUKI_SLIT.id;
+    const ready = !slit || camp.chakra >= HOZUKI_CISTERN_COST;
+    const choice = await say(null, [
+      slit ? 'Atrás da fresta há um trinco de bronze. Com a Hidratação Parcial, você consegue alcançar o trinco e puxar o cilindro sem soltar o lacre.'
+        : 'A água baixou. Agora dá para alcançar o mesmo cilindro pelo lado seco do nicho.',
+      ...(ready ? [] : [`A técnica exige ${HOZUKI_CISTERN_COST} CH. A placa de manutenção mostra como baixar a água.`]),
+    ], [
+      ...(ready ? [{ id: 'recuperar', label: slit ? `Usar Hidratação Parcial (${HOZUKI_CISTERN_COST} CH)` : 'Retirar o cilindro pelo nicho' }] : []),
+      { id: '', label: 'Voltar depois' },
+    ]);
+    if (choice !== 'recuperar' || c !== camp || !recoverHozukiCylinder(camp, id)) return;
+    if (slit) { cisternHydrationAt = clock; audio.sfx('chakra'); }
+    save();
+    refresh();
+    await say(null, [HOZUKI_CYLINDER_NOTE, 'A anotação ficou no Diário. Leve o cilindro a Aki, na Torre do Hokage.']);
+    return;
+  }
   switch (id) {
     case CISTERN_TABLET.id:
       await say(null, ['A placa tem marcas de enchente. O desenho mostra por onde a água saía antes de entrar na galeria.',
@@ -4509,8 +5352,1424 @@ async function inspectSarutobiSpot(camp: Campaign, id: string) {
     : 'O vento desfez o sinal antes de chegar à ronda. Consulte a fita no Diário ou tente com o anteparo.']);
 }
 
+async function exerciseKaguyaBrace(camp: Campaign) {
+  const drill = kaguyaDrill(camp);
+  if (!drill || drill.carrying || !kaguyaDrillOpen(camp)) return;
+  const puzzle = new StretcherBraceTrial(drill.loads);
+  const score = await runMini(puzzle, true);
+  if (score === null || c !== camp) return;
+  if (score !== 1) {
+    await say(null, ['A maca voltou ao cavalete. Confira qual lado tem mais peso e apoie-o primeiro.']);
+    return;
+  }
+  if (!braceKaguyaDrill(camp, puzzle.answers)) {
+    await say(null, ['Recupere fôlego e condição para sustentar a maca antes de tentar novamente.']);
+    return;
+  }
+  if (drill.mode === 'espora') {
+    kaguyaBraceAt = clock;
+    audio.sfx('strike');
+  }
+  save(); refresh();
+  toast('Maca firme · Leve ao suporte a leste');
+}
+
+async function visitKaguyaDrill(camp: Campaign, id: string) {
+  const drill = kaguyaDrill(camp);
+  if (id === KAGUYA_DRILL_REST.id) {
+    if (!drill?.carrying) {
+      await say(null, ['Este suporte recebe a maca de treino ajustada na bancada do outro lado da sala.']);
+      return;
+    }
+    const cost = KAGUYA_DRILL_COSTS[drill.mode];
+    const ready = kaguyaDrillOpen(camp) && camp.stamina >= cost.stamina
+      && (drill.mode !== 'espora' || canUseKaguyaSpur(camp));
+    const choice = await say(null, [ready
+      ? 'A maca chegou nivelada. Apoie-a no suporte para registrar o exercício.'
+      : 'Para finalizar, volte durante o plantão com uma ação e os recursos do exercício.',
+    ], [
+      ...(ready ? [{ id: 'entregar', label: 'Registrar a entrega (1 ação)' }] : []),
+      { id: 'parar', label: 'Interromper o exercício' }, { id: '', label: 'Voltar à trilha' },
+    ]);
+    if (c !== camp) return;
+    if (choice === 'parar' && stopKaguyaDrill(camp)) { save(); refresh(); }
+    if (choice !== 'entregar') return;
+    const result = finishKaguyaDrill(camp);
+    if (!result) return;
+    if (result.nightfall) showNightfall();
+    save(); refresh();
+    toast(drill.mode === 'espora' ? 'Maca entregue · Taijutsu e domínio da Espora Óssea' : 'Maca entregue · Treino de Força');
+    return;
+  }
+
+  if (drill) {
+    const choice = await say(null, [drill.carrying ? 'A maca está com você. Atravesse a sala e deixe a maca no suporte à direita.'
+      : 'Os sacos simulam o peso. Apoie o lado mais carregado, ou o centro quando estiver nivelado.',
+    ], [
+      ...(!drill.carrying && kaguyaDrillOpen(camp) ? [{ id: 'ajustar', label: 'Ajustar os apoios' }] : []),
+      { id: 'parar', label: 'Interromper o exercício' }, { id: '', label: 'Voltar à trilha' },
+    ]);
+    if (c !== camp) return;
+    if (choice === 'parar' && stopKaguyaDrill(camp)) { save(); refresh(); }
+    if (choice === 'ajustar') await exerciseKaguyaBrace(camp);
+    return;
+  }
+  if (!kaguyaDrillOpen(camp)) {
+    await say(null, ['O treino acontece à tarde, com o Hospital aberto e uma ação disponível, depois das primeiras missões Genin.']);
+    return;
+  }
+  if (kaguyaDrillDone(camp)) { await say(null, ['O exercício de hoje já foi registrado. Volte em outra tarde.']); return; }
+  const { ferramentas, espora } = KAGUYA_DRILL_COSTS;
+  const choice = await say(null, [
+    'Apoie o lado que desce, ou o centro se os dois lados pesarem o mesmo. Quando os apoios estiverem firmes, leve a maca até o suporte do outro lado da sala.',
+    'A ação e os recursos são descontados no registro.',
+  ], [
+    { id: 'ferramentas', label: `Praticar com os calços (${ferramentas.stamina} RES)` },
+    ...(kaguyaDrillAdvanced(camp) ? [{ id: 'espora', label: `Praticar Espora Óssea (${espora.hp} PV · ${espora.stamina} RES)` }] : []),
+    { id: '', label: 'Voltar depois' },
+  ]);
+  if (c !== camp || (choice !== 'ferramentas' && choice !== 'espora')) return;
+  if (!startKaguyaDrill(camp, choice)) {
+    await say(null, ['Recupere a vida e a resistência exigidas pelo exercício antes de começar.']);
+    return;
+  }
+  save(); refresh();
+  await exerciseKaguyaBrace(camp);
+}
+
+async function inspectKaguyaRescueSpot(camp: Campaign, id: string) {
+  if (!kaguyaRescueSpots(camp, camp.map).some(spot => spot.id === id)) return;
+  const part = KAGUYA_PARTS.find(item => item.id === id);
+  if (part) {
+    const choice = await say(null, [part.note], [
+      { id: 'recolher', label: part.action }, { id: '', label: 'Voltar depois' },
+    ]);
+    if (choice === 'recolher' && c === camp && collectKaguyaPart(camp, id)) {
+      save();
+      toast(kaguyaPartsMissing(camp).length ? 'Ferramenta guardada' : 'Corda e cunha reunidas · Volte à maca');
+    }
+    return;
+  }
+  const spur = canUseKaguyaSpur(camp);
+  const plan = kaguyaPartsPlan(camp);
+  const missing = kaguyaPartsMissing(camp).length;
+  const choice = await say(null, [
+    'O travessão prendeu a armação. A espora cabe entre as duas peças. Com uma cunha e uma corda dá para sustentar o peso pelo lado de fora.',
+    ...(spur ? [] : [`Sua condição atual não permite usar a espora. Ela exige ${KAGUYA_BRACE_COST.stamina} RES e mais de ${KAGUYA_BRACE_COST.hp} PV.`]),
+    ...(plan && missing ? [`Ferramentas recolhidas · ${KAGUYA_PARTS.length - missing}/${KAGUYA_PARTS.length}.`] : []),
+  ], [
+    ...(spur ? [{ id: 'espora', label: `Usar Espora Óssea (${KAGUYA_BRACE_COST.hp} PV · ${KAGUYA_BRACE_COST.stamina} RES)` }] : []),
+    ...(!plan ? [{ id: 'planejar', label: 'Procurar a corda e a cunha' }] : []),
+    ...(plan && !missing ? [{ id: 'ferramentas', label: 'Soltar a maca com as ferramentas' }] : []),
+    { id: '', label: 'Voltar depois' },
+  ]);
+  if (c !== camp) return;
+  if (choice === 'planejar' && planKaguyaParts(camp)) {
+    save();
+    toast('Ferramentas marcadas no mapa');
+  }
+  if ((choice === 'espora' || choice === 'ferramentas') && releaseKaguyaStretcher(camp, choice)) {
+    if (choice === 'espora') { kaguyaBraceAt = clock; audio.sfx('strike'); }
+    save();
+    refresh();
+    await say(null, [choice === 'espora'
+      ? 'O travessão cede. Você recolhe a espora e dobra a maca. O antebraço ficou sensível.'
+      : 'A cunha segura a armação enquanto você puxa a corda. A maca desliza inteira para fora do suporte.']);
+  }
+}
+
+async function visitKuramaRoomStation(camp: Campaign, id: string) {
+  const trial = kuramaRoomTrial(camp);
+  if (id === KURAMA_ROOM_BOOK.id) {
+    if (trial) {
+      const cost = KURAMA_ROOM_COSTS[trial.mode];
+      const ready = trial.matches === trial.total && kuramaRoomKurenai(camp) && camp.actions > 0
+        && camp.stamina >= cost.stamina && camp.chakra >= cost.chakra;
+      const text = ready ? 'A série terminou. Registre no caderno as sinetas que você confirmou.'
+        : trial.matches === trial.total ? 'Para registrar, volte à tarde com Kurenai, uma ação e os recursos do exercício.'
+          : `Sinetas confirmadas · ${trial.matches}/${trial.total}. Continue na estação de escuta.`;
+      const action = await say(null, [text], [
+        ...(ready ? [{ id: 'registrar', label: 'Registrar a escuta (1 ação)' }] : []),
+        { id: 'parar', label: 'Interromper a escuta' }, { id: '', label: 'Voltar à sala' },
+      ]);
+      if (c !== camp) return;
+      if (action === 'parar' && stopKuramaRoom(camp)) { save(); refresh(); }
+      if (action !== 'registrar') return;
+      const result = finishKuramaRoom(camp);
+      if (!result) return;
+      if (result.nightfall) showNightfall();
+      save(); refresh();
+      toast(trial.mode === 'veu' ? 'Série registrada · Genjutsu e domínio do Véu' : 'Série registrada · Treino de Percepção');
+      return;
+    }
+    if (!kuramaRoomKurenai(camp) || camp.actions < 1) {
+      await say(null, ['O treino acontece à tarde quando Kurenai está na sala. Reserve uma ação para registrar a escuta.']);
+      return;
+    }
+    if (kuramaRoomDone(camp)) { await say(null, ['A escuta de hoje já foi registrada. Volte em outra tarde.']); return; }
+    const { escuta, veu } = KURAMA_ROOM_COSTS;
+    const choice = await say(null, [
+      'Compare o toque inicial com o retorno. A sineta real repete o ritmo e o timbre. As ilusões mudam pelo menos um deles.',
+      'Você pode repetir os toques. A ação e os recursos são descontados no registro.',
+    ], [
+      { id: 'escuta', label: `Treinar escuta (${escuta.stamina} RES)` },
+      ...(kuramaRoomAdvanced(camp) ? [{ id: 'veu', label: `Praticar Véu dos Sentidos (${veu.chakra} CH)` }] : []),
+      { id: '', label: 'Voltar depois' },
+    ]);
+    if (c !== camp || (choice !== 'escuta' && choice !== 'veu')) return;
+    if (!startKuramaRoom(camp, choice)) {
+      await say(null, [choice === 'veu' ? 'Recupere seu chakra antes de começar a série.' : 'Recupere seu fôlego antes de começar a série.']);
+      return;
+    }
+    save(); refresh();
+    toast('Série aberta · Vá às sinetas');
+    return;
+  }
+
+  if (!trial || trial.matches === trial.total || !kuramaRoomKurenai(camp) || camp.actions < 1) {
+    await say(null, [trial && trial.matches === trial.total ? 'A série terminou. Volte ao caderno para registrar.'
+      : trial ? 'Aguarde Kurenai e reserve uma ação para continuar.' : 'Abra uma série no caderno antes de tocar as sinetas.']);
+    return;
+  }
+  const choice = await say(null, [`Comparação ${trial.matches + 1} de ${trial.total}. Ouça os três toques e confira seus retornos.`], [
+    { id: 'ouvir', label: 'Comparar os toques' }, { id: '', label: 'Voltar depois' },
+  ]);
+  if (choice !== 'ouvir' || c !== camp) return;
+  let silence: (() => void) | undefined;
+  const exercise = new KuramaListeningTrial(trial.round, calm.matches, ({ start, reply }) => {
+    silence?.();
+    silence = audio.playEchoBells([...start, ...reply].flatMap((note, index) => ECHO_RHYTHMS[note.rhythm].offsets.map(offset => ({
+      at: index * .43 + offset, frequency: ECHO_TONES[note.tone].hz,
+    }))));
+  });
+  const score = await runMini(exercise, true);
+  silence?.();
+  if (score === null || c !== camp) return;
+  if (score !== 1 || !recordKuramaRoomRound(camp, exercise.answer)) {
+    await say(null, ['O retorno mudou. Experimente comparar primeiro o ritmo e depois o timbre.']);
+    return;
+  }
+  save(); refresh();
+  toast(trial.matches + 1 === trial.total ? 'Sinetas confirmadas · Volte ao caderno' : 'Sineta confirmada · Faça a próxima comparação');
+}
+
+async function inspectKuramaEchoSpot(camp: Campaign, id: string) {
+  if (!kuramaEchoSpots(camp, camp.map).some(spot => spot.id === id)) return;
+  const probe = KURAMA_PROBES.find(spot => spot.id === id);
+  if (probe) {
+    const ready = camp.chakra >= KURAMA_ECHO_COST;
+    const choice = await say(null, [ready
+      ? 'A mesma batida se repete em direções diferentes. O Véu dos Sentidos permite prestar atenção no detalhe que mantém a forma quando o som volta.'
+      : `Recupere chakra antes de aplicar o Véu dos Sentidos. Cada escuta custa ${KURAMA_ECHO_COST} CH.`], [
+      ...(ready ? [{ id: 'ouvir', label: `Usar Véu dos Sentidos (${KURAMA_ECHO_COST} CH)` }] : []),
+      { id: '', label: 'Voltar depois' },
+    ]);
+    if (choice === 'ouvir' && c === camp && listenWithKuramaVeil(camp, id)) {
+      audio.sfx('chakra');
+      save();
+      refresh();
+      await say(null, [kuramaEchoClue(camp, probe), kuramaEchoStage(camp) === 'origem'
+        ? 'Compare as duas anotações no Diário antes de escolher a estaca.' : 'A pista ficou no Diário. Procure o outro marco.']);
+    }
+    return;
+  }
+  const source = KURAMA_SOURCES.find(spot => spot.id === id);
+  if (!source) return;
+  const choice = await say(null, [`A estaca tem um selo de ${source.seal} e ${kuramaKnotsLabel(source)}. O som da sineta parece vir de baixo dela.`], [
+    { id: 'conferir', label: 'Conferir a origem do som' }, { id: '', label: 'Continuar comparando as marcas' },
+  ]);
+  if (choice !== 'conferir' || c !== camp) return;
+  const result = checkKuramaSource(camp, id);
+  if (result === 'sineta') {
+    save();
+    await say(null, ['A corda vibra contra a madeira. Você tira a sineta de baixo da estaca e guarda para levar a Kurenai.']);
+  } else if (result === 'reflexo') {
+    await say(null, ['O som se repete quando você toca a madeira, mas a corda fica parada. Compare a forma do selo e os nós anotados no Diário.']);
+  }
+}
+
+async function inspectFumaFieldSpot(camp: Campaign, id: string) {
+  if (!fumaFieldSpots(camp, camp.map).some(spot => spot.id === id)) return;
+  const station = FUMA_STATIONS.find(point => point.id === id);
+  if (!station) {
+    const choice = await say(null, ['A shuriken ficou presa na terra junto às folhas.'], [
+      { id: 'recolher', label: 'Recolher a shuriken' }, { id: '', label: 'Voltar depois' },
+    ]);
+    if (choice === 'recolher' && c === camp && recoverFumaThrow(camp, id)) {
+      save();
+      toast('Shuriken recuperada · Você pode tentar de novo');
+    }
+    return;
+  }
+  const ammo = (camp.inventory.shuriken ?? 0) >= FUMA_COST.ammo;
+  const breath = camp.stamina >= FUMA_COST.stamina;
+  const choice = await say(null, [
+    `O anel está na faixa ${station.lane}. A outra faixa termina num anteparo de madeira.`,
+    ammo && breath ? `Lançar custa ${FUMA_COST.stamina} RES. A shuriken volta ao estoque se você recebê-la.`
+      : !ammo ? 'Você precisa de uma shuriken. O Sr. Gen vende na Rua da Academia.'
+        : `Recupere o fôlego antes de tentar. O lançamento exige ${FUMA_COST.stamina} RES.`,
+  ], [
+    ...(ammo && breath ? [{ id: 'mira', label: 'Preparar o arremesso' }] : []),
+    { id: '', label: 'Voltar depois' },
+  ]);
+  if (choice !== 'mira' || c !== camp) return;
+  let thrown = false;
+  const trial = new FumaReturnTrial(station, playerActor(), calm.matches, () => {
+    if (c !== camp || !launchFumaThrow(camp, station)) return false;
+    thrown = true;
+    save();
+    audio.sfx('strike');
+    return true;
+  });
+  const score = await runMini(trial, true);
+  if (c !== camp || !thrown) return;
+  if (score === 1 && catchFumaThrow(camp, station)) {
+    save();
+    refresh();
+    await say(null, [station.stage === 'clareira'
+      ? 'A shuriken voltou para sua mão. Procure o outro anel na margem leste.'
+      : 'A shuriken voltou para sua mão. Encontre Tenten à tarde para falar dos dois arcos.']);
+  } else await say(null, ['A shuriken ficou na trilha. O mapa indica onde recolher a arma antes de tentar de novo.']);
+}
+
+async function visitChinoikeRoomStation(camp: Campaign, id: string) {
+  const trial = chinoikeRoomTrial(camp);
+  if (id === CHINOIKE_ROOM_BOOK.id) {
+    if (trial) {
+      const cost = CHINOIKE_ROOM_COSTS[trial.mode];
+      const ready = trial.ready && chinoikeRoomCanWork(camp) && camp.stamina >= cost.stamina && camp.chakra >= cost.chakra;
+      const choice = await say(null, [ready ? 'A cera guardou a impressão. Registre a cópia no livro.'
+        : trial.ready ? 'Guarde a cópia até ter uma ação e os recursos para registrar à tarde.'
+          : 'A ficha está aberta. Alinhe o molde na mesa de impressão.',
+      ], [
+        ...(ready ? [{ id: 'registrar', label: 'Registrar a cópia (1 ação)' }] : []),
+        { id: 'parar', label: 'Interromper a prática' }, { id: '', label: 'Voltar ao anexo' },
+      ]);
+      if (c !== camp) return;
+      if (choice === 'parar' && stopChinoikeRoom(camp)) { save(); refresh(); }
+      if (choice !== 'registrar') return;
+      const result = finishChinoikeRoom(camp);
+      if (!result) return;
+      if (result.nightfall) showNightfall();
+      save(); refresh();
+      toast(trial.mode === 'verso' ? 'Cópia registrada · Genjutsu e Olhar Escarlate' : 'Cópia registrada · Treino de Percepção');
+      return;
+    }
+    if (!chinoikeRoomCanWork(camp)) {
+      await say(null, ['A ala de prática abre à tarde, quando a Torre está atendendo. Reserve uma ação para registrar a cópia.']);
+      return;
+    }
+    if (chinoikeRoomDone(camp)) { await say(null, ['Sua cópia de hoje já está registrada. Volte em outra tarde.']); return; }
+    const { contorno, verso } = CHINOIKE_ROOM_COSTS;
+    const choice = await say(null, [
+      'Use as chapas de treino para conferir se as ranhuras saem na direção esperada. Aki arquiva a cópia quando você voltar ao livro.',
+      'A ação e o recurso do exercício só são descontados no registro.',
+    ], [
+      { id: 'contorno', label: `Copiar a chapa pela frente (${contorno.stamina} RES)` },
+      ...(chinoikeRoomAdvanced(camp) ? [{ id: 'verso', label: `Praticar Olhar Escarlate (${verso.chakra} CH)` }] : []),
+      { id: '', label: 'Voltar depois' },
+    ]);
+    if (c !== camp || (choice !== 'contorno' && choice !== 'verso')) return;
+    if (!startChinoikeRoom(camp, choice)) {
+      await say(null, [choice === 'verso' ? 'Recupere chakra antes de examinar o verso da chapa.' : 'Recupere fôlego antes de preparar a chapa.']);
+      return;
+    }
+    save(); refresh();
+    toast('Ficha aberta · Vá à mesa de impressão');
+    return;
+  }
+
+  if (!trial || trial.ready || !chinoikeRoomCanWork(camp)) {
+    await say(null, [trial?.ready ? 'A cópia está pronta. Volte ao livro para registrar.'
+      : trial ? 'Volte à tarde com uma ação disponível.' : 'Abra uma ficha no livro de cópias antes de usar a mesa.']);
+    return;
+  }
+  const choice = await say(null, [trial.mode === 'verso'
+    ? 'A camada interna aparece com o Olhar Escarlate. Leia a chapa pelo verso e troque Leste e Oeste na cópia.'
+    : 'Compare as três ranhuras da referência com a cópia. Gire cada peça até apontar na direção certa.',
+  ], [{ id: 'preparar', label: 'Preparar o molde' }, { id: '', label: 'Voltar depois' }]);
+  if (choice !== 'preparar' || c !== camp) return;
+  if (trial.mode === 'verso') audio.sfx('chakra');
+  const puzzle = new ChinoikePlateTrial(trial.marks, trial.mode);
+  const score = await runMini(puzzle, true);
+  if (score === null || c !== camp) return;
+  if (score !== 1 || !printChinoikeRoomPlate(camp, puzzle.copy)) {
+    await say(null, ['A impressão ficou fora das ranhuras. Limpe a cera e tente alinhar as três peças outra vez.']);
+    return;
+  }
+  save(); refresh();
+  toast('Impressão pronta · Volte ao livro de cópias');
+}
+
+async function inspectChinoikeExpeditionSpot(camp: Campaign, id: string) {
+  if (!chinoikeExpeditionSpots(camp, camp.map).some(spot => spot.id === id)) return;
+  if (id === CHINOIKE_LEDGER.id) {
+    const choice = await say(null, [chinoikeLedgerNote(camp)], [
+      { id: 'copiar', label: 'Copiar a descrição do lacre' }, { id: '', label: 'Voltar depois' },
+    ]);
+    if (choice === 'copiar' && c === camp && copyChinoikeLedger(camp)) {
+      save();
+      toast('Descrição no Diário · Compare as chapas na floresta');
+    }
+    return;
+  }
+  const seal = CHINOIKE_SEALS.find(candidate => candidate.id === id);
+  if (!seal) return;
+  const weakened = chinoikeSealState(camp, seal) === 'enfraquecido';
+  const ready = weakened ? camp.chakra >= CHINOIKE_GAZE_COST : camp.stamina >= CHINOIKE_OUTER_COST;
+  const choice = await say(null, [
+    `Você vê ${seal.mark}. ${weakened ? 'O reforço perdeu força. O Olhar Escarlate já pode alcançar o interior.' : 'O reforço externo ainda encobre a camada interna.'}`,
+    ...(ready ? [] : [weakened ? `Recupere chakra. A leitura exige ${CHINOIKE_GAZE_COST} CH.`
+      : `Recupere o fôlego. Enfraquecer o reforço exige ${CHINOIKE_OUTER_COST} RES.`]),
+  ], [
+    ...(ready ? [weakened ? { id: 'ler', label: `Usar Olhar Escarlate (${CHINOIKE_GAZE_COST} CH)` }
+      : { id: 'enfraquecer', label: `Enfraquecer o reforço (${CHINOIKE_OUTER_COST} RES)` }] : []),
+    { id: '', label: 'Voltar depois' },
+  ]);
+  if (c !== camp) return;
+  if (choice === 'enfraquecer' && weakenChinoikeSeal(camp, seal)) {
+    save();
+    refresh();
+    toast('Reforço enfraquecido · A camada interna está acessível');
+  }
+  if (choice !== 'ler') return;
+  const decoded = readChinoikeSeal(camp, seal);
+  if (!decoded) return;
+  audio.sfx('chakra');
+  save();
+  refresh();
+  await say(null, [decoded === 'folha'
+    ? 'A imagem do lacre cede. Você tira a folha dobrada de trás da chapa. Leve o registro a Aki na Torre.'
+    : 'O Olhar revelou um papel em branco com a marca de treino. A descrição do livro ainda está no Diário.']);
+}
+
+async function visitYukiRoomStation(camp: Campaign, id: string) {
+  const trial = yukiRoomTrial(camp);
+  const canWork = yukiRoomCanWork(camp);
+  if (id === YUKI_ROOM_BOOK.id) {
+    if (trial) {
+      const cost = YUKI_ROOM_COST[trial.mode];
+      const ready = trial.measured && canWork && camp.stamina >= cost.stamina && camp.chakra >= cost.chakra;
+      const choice = await say(null, [ready ? 'A altura está anotada. Transcreva a leitura para o livro.'
+        : trial.measured ? 'O registro exige uma ação e o recurso da prática durante a tarde.'
+          : trial.bridge ? 'Atravesse pela passarela e leia a régua na outra margem.'
+            : 'A ficha está aberta. Confira os apoios na beira da bacia.'], [
+        ...(ready ? [{ id: 'registrar', label: 'Registrar a medida (1 ação)' }] : []),
+        { id: 'parar', label: 'Interromper a prática' }, { id: '', label: 'Voltar à câmara' },
+      ]);
+      if (c !== camp) return;
+      if (choice === 'parar' && stopYukiRoom(camp)) { save(); refresh(); }
+      if (choice !== 'registrar') return;
+      const result = finishYukiRoom(camp);
+      if (!result) return;
+      if (result.nightfall) showNightfall();
+      save(); refresh();
+      toast(trial.mode === 'gelo' ? 'Medida registrada · Controle de chakra e Estilhaços de Gelo' : 'Medida registrada · Treino de Percepção');
+      return;
+    }
+    if (yukiRoomDone(camp)) {
+      await say(null, ['A altura de hoje já está no livro. Amanhã, a água pode chegar a outro apoio.']);
+      return;
+    }
+    if (!canWork) {
+      await say(null, ['As medições são feitas à tarde, com a Torre atendendo. Reserve uma ação para anotar a altura no livro.']);
+      return;
+    }
+    const choice = await say(null, [
+      'A bacia tem três apoios. Monte uma passarela no apoio indicado pelo nível da água e cruze até a régua. Depois, volte ao livro.',
+      'A ação e o recurso escolhido serão descontados quando você registrar a medida.',
+    ], [
+      { id: 'madeira', label: `Treinar com passarela de madeira (${YUKI_ROOM_COST.madeira.stamina} RES)` },
+      ...(yukiRoomAdvanced(camp) ? [{ id: 'gelo', label: `Formar passarela de gelo (${YUKI_ROOM_COST.gelo.chakra} CH)` }] : []),
+      { id: '', label: 'Voltar depois' },
+    ]);
+    if (c !== camp || (choice !== 'madeira' && choice !== 'gelo')) return;
+    if (!startYukiRoom(camp, choice)) {
+      await say(null, [choice === 'gelo' ? 'Recupere chakra antes de preparar o gelo.' : 'Recupere fôlego antes de carregar as tábuas.']);
+      return;
+    }
+    save(); refresh();
+    toast('Ficha aberta · Confira os apoios da bacia');
+    return;
+  }
+
+  if (id === YUKI_ROOM_BANK.id) {
+    if (trial?.bridge || !trial || !canWork) {
+      await say(null, [trial?.bridge ? `A passarela está firme no ${trial.bridge.name.toLowerCase()}. Use-a também para voltar.`
+        : trial ? 'Aguarde o horário da prática com uma ação disponível.' : 'Abra uma ficha no livro de medições.']);
+      return;
+    }
+    const level = yukiRoomLevel(camp);
+    const choice = await say(null, [`A linha da água coincide com a marca do ${level.name.toLowerCase()}. Os apoios vão do mais baixo à esquerda ao mais alto à direita.`], [
+      ...YUKI_ROOM_LANES.map(lane => ({ id: lane.id, label: lane.name })),
+      { id: '', label: 'Voltar depois' },
+    ]);
+    if (!choice || c !== camp) return;
+    if (!crossYukiRoom(camp, choice)) {
+      await say(null, ['As peças não assentaram nesse apoio. Confira a marca da água e tente de novo.']);
+      return;
+    }
+    if (trial.mode === 'gelo') audio.sfx('chakra');
+    save(); refresh();
+    toast(`Passarela firme · ${level.name}`);
+    return;
+  }
+
+  if (!trial?.bridge || trial.measured || !canWork) {
+    await say(null, [trial?.measured ? 'A medida está anotada. Volte pela passarela e registre no livro.'
+      : 'A régua acompanha a altura da água. Faça a leitura durante o horário da prática.']);
+    return;
+  }
+  const choice = await say(null, ['A água corre abaixo dos seus pés. Compare a base da régua com a marca que você usou.'], [
+    { id: 'anotar', label: 'Anotar a régua de treino' }, { id: '', label: 'Voltar depois' },
+  ]);
+  if (choice !== 'anotar' || c !== camp || !measureYukiRoom(camp)) return;
+  save(); refresh();
+  toast('Medida anotada · Volte pela passarela até o livro');
+}
+
+async function inspectYukiSurveySpot(camp: Campaign, id: string) {
+  if (!yukiSurveySpots(camp, camp.map).some(spot => spot.id === id)) return;
+  if (id === YUKI_ROPE.id) {
+    const choice = await say(null, ['A ronda guardou duas cordas curtas com os ganchos para o apoio da ponte.'], [
+      { id: 'recolher', label: 'Recolher as amarras' }, { id: '', label: 'Voltar depois' },
+    ]);
+    if (choice === 'recolher' && c === camp && collectYukiRope(camp)) {
+      save();
+      toast('Amarras recolhidas · Volte ao apoio da ponte norte');
+    }
+    return;
+  }
+  if (id === YUKI_GAUGE.id) {
+    const choice = await say(null, ['Sob a ponte, a régua de madeira conserva uma faixa vermelha acima do nível atual.'], [
+      { id: 'ler', label: 'Anotar a marca de cheia' }, { id: '', label: 'Voltar depois' },
+    ]);
+    if (choice === 'ler' && c === camp && readYukiGauge(camp)) {
+      save();
+      toast('Medida anotada · Volte à Pedra de meditação');
+    }
+    return;
+  }
+
+  if (yukiSurveyStage(camp) === 'margem') {
+    const ready = camp.chakra >= YUKI_ICE_COST;
+    const choice = await say(null, [ready ? 'A pedra firme sob a ponte dá base para juntar os estilhaços. Ainda será preciso prender a placa de gelo antes de pisar nela.'
+      : `Recupere chakra para formar a base. Os Estilhaços de Gelo exigem ${YUKI_ICE_COST} CH.`], [
+      ...(ready ? [{ id: 'formar', label: `Formar a base com Estilhaços de Gelo (${YUKI_ICE_COST} CH)` }] : []),
+      { id: '', label: 'Voltar depois' },
+    ]);
+    if (choice === 'formar' && c === camp && formYukiIce(camp)) {
+      audio.sfx('chakra');
+      save();
+      refresh();
+      toast('Base formada · Reforce o gelo antes de atravessar');
+    }
+    return;
+  }
+
+  const rope = yukiRopeState(camp);
+  const guard = Object.hasOwn(camp.jutsus, HYOTON_GUARD) && camp.chakra >= YUKI_GUARD_COST;
+  const tied = rope === 'recolhida' && camp.stamina >= YUKI_ROPE_COST;
+  const choice = await say(null, [
+    'A água empurra a placa para fora do apoio. Você pode travar a borda com a Guarda Cristalina ou prender o gelo com as amarras da ronda.',
+    ...(rope === 'recolhida' && !tied ? [`Recupere o fôlego. Firmar as amarras exige ${YUKI_ROPE_COST} RES.`] : []),
+  ], [
+    ...(guard ? [{ id: 'guarda', label: `Reforçar com Guarda Cristalina (${YUKI_GUARD_COST} CH)` }] : []),
+    ...(tied ? [{ id: 'amarras', label: `Firmar as amarras (${YUKI_ROPE_COST} RES)` }] : []),
+    ...(!rope ? [{ id: 'procurar', label: 'Procurar as amarras da ronda' }] : []),
+    { id: '', label: 'Voltar depois' },
+  ]);
+  if (c !== camp) return;
+  if (choice === 'procurar' && planYukiRope(camp)) {
+    save();
+    toast('Amarras marcadas no mapa');
+  } else if ((choice === 'guarda' || choice === 'amarras') && stabilizeYukiIce(camp, choice)) {
+    audio.sfx(choice === 'guarda' ? 'chakra' : 'confirm');
+    save();
+    refresh();
+    await say(null, ['A placa ficou firme. Entre pela ponte norte e desça para o gelo até a régua.']);
+  }
+}
+
+async function visitAkimichiTrailSpot(camp: Campaign, id: string) {
+  if (!akimichiTrailSpots(camp, camp.map).some(spot => spot.id === id)) return;
+  if (id === AKIMICHI_WEDGE.id) {
+    const choice = await say(null, ['Perto da clareira, a ronda deixou um calço grosso de madeira, ainda com marcas de machado.'], [
+      { id: 'recolher', label: 'Recolher o calço' }, { id: '', label: 'Voltar depois' },
+    ]);
+    if (choice === 'recolher' && c === camp && collectAkimichiWedge(camp)) {
+      save();
+      toast('Calço recolhido · Volte ao tronco da trilha sul');
+    }
+    return;
+  }
+  if (id === AKIMICHI_CART.id) {
+    const choice = await say(null, ['A roda afundou na lama, mas o arroz está seco e as caixas de curativos continuam lacradas. Agora a ronda pode buscar tudo pela ponte sul.'], [
+      { id: 'conferir', label: 'Registrar a carga da carroça' }, { id: '', label: 'Voltar depois' },
+    ]);
+    if (choice === 'conferir' && c === camp && inspectAkimichiCart(camp)) {
+      save();
+      toast('Carga conferida · Procure Chōji no Campo de Treino à tarde');
+    }
+    return;
+  }
+
+  const { chakra, stamina, reserve } = AKIMICHI_TRAIL_COST;
+  const wedge = akimichiWedgeState(camp);
+  const choice = await say(null, [
+    'O cedro travou no chão úmido. Dá para tirá-lo da trilha com uma arrancada firme ou encaixar um calço sob a raiz.',
+    `Custo do Tanque Humano: ${chakra} CH e ${stamina} RES. Sem calço, você precisa ficar com pelo menos ${reserve} RES depois do golpe. Você tem ${camp.chakra} CH e ${camp.stamina} RES.`,
+    ...(wedge === 'procurar' ? ['O calço está marcado no mapa, na clareira.'] : []),
+  ], [
+    ...(canClearAkimichiLog(camp, 'impulso') ? [{ id: 'impulso', label: 'Usar o Tanque Humano com impulso' }] : []),
+    ...(canClearAkimichiLog(camp, 'calco') ? [{ id: 'calco', label: 'Usar o Tanque Humano com o calço' }] : []),
+    ...(!wedge ? [{ id: 'buscar', label: 'Procurar o calço da patrulha' }] : []),
+    { id: '', label: 'Voltar depois' },
+  ]);
+  if (c !== camp) return;
+  if (choice === 'buscar' && planAkimichiWedge(camp)) {
+    save();
+    toast('Calço marcado no mapa');
+  } else if ((choice === 'impulso' || choice === 'calco') && clearAkimichiLog(camp, choice)) {
+    audio.sfx('impact');
+    save();
+    refresh();
+    toast('Trilha aberta · Atravesse a ponte sul para conferir a carroça');
+  }
+}
+
+async function visitNaraGrounds(camp: Campaign, id: string) {
+  if (!naraGroundsOpen(camp) || camp.map !== 'bosque') return;
+  const stage = naraGroundsStage(camp);
+  if (id === NARA_WARDEN.id) {
+    if (meetNaraWarden(camp)) save();
+    if (offerNaraGrounds(camp)) {
+      const choice = await say(REN, [
+        'A ronda precisa passar sem espalhar os cervos. Há uma fita no aceiro norte e uma estaca perto da baixada. Caminhe até os dois pontos e veja por onde passaram as pessoas e os animais.',
+        'Quando encontrar uma trilha livre, sinalize nesse lado e volte aqui. A patrulha usa a marca para escolher por onde levar a próxima carga.',
+      ], [{ id: 'aceitar', label: 'Aceitar a ronda dos cervos' }, { id: '', label: 'Voltar mais tarde' }]);
+      if (choice === 'aceitar' && c === camp && startNaraGrounds(camp)) {
+        save();
+        toast('Ronda aceita · Consulte o Diário para localizar as duas pistas');
+      }
+      return;
+    }
+    if (stage === 'relato' && !NARA_GROUNDS.suspended(camp) && camp.period !== 2) {
+      const choice = await say(REN, ['Vi o sinal. Conte por que escolheu aquela trilha para a ronda.'], [
+        { id: 'entregar', label: 'Entregar a rota a Ren' }, { id: '', label: 'Voltar mais tarde' },
+      ]);
+      if (choice !== 'entregar' || c !== camp || !finishNaraGrounds(camp)) return;
+      save();
+      refresh();
+      await say(REN, [
+        'Vou deixar a rota com o vigia da manhã. Se os cervos voltarem a cruzar, a patrulha já sabe onde esperar.',
+        `+${NARA_ROUTE_REWARD.xp} XP pela ronda · +${NARA_ROUTE_REWARD.ryo} ryō · Treino de Inteligência e Percepção · Mais confiança de Shikamaru`,
+      ]);
+      return;
+    }
+    const instruction = naraGroundsLabel(camp);
+    await say(REN, [stage === 'concluida' ? 'A rota que você marcou está no quadro da ronda.'
+      : stage === 'relato' && camp.period === 2 ? 'O relatório pode esperar. Volte de manhã ou à tarde para entregar a rota.'
+        : instruction ?? (naraGroundsAccess(camp) === 'visitante'
+          ? `Pode visitar o abrigo. Para ajudar na ronda, ganhe ${NARA_GROUNDS_TRUST} de confiança com Shikamaru. Ele conhece seu jeito de trabalhar melhor do que eu.`
+          : 'A ronda fica de prontidão durante a noite e durante escoltas. Volte de dia quando a trilha estiver livre.')]);
+    return;
+  }
+
+  const route: NaraTrail = id === NARA_TRAILS.norte.id ? 'norte' : 'sul';
+  const safe = naraSafeTrail(camp);
+  if (!safe || !naraGroundsSpots(camp).some(spot => spot.id === id)) return;
+  const note = NARA_TRAIL_NOTES[safe][route];
+  if (stage === 'pistas') {
+    if (!observeNaraTrail(camp, route)) return;
+    save();
+    await say(null, [note]);
+    return;
+  }
+  const choice = await say(null, [note,
+    camp.stamina < NARA_ROUTE_COST ? `Recupere ${NARA_ROUTE_COST} RES para firmar o sinal no barranco.`
+      : 'Se as duas observações indicarem que este trecho está livre, amarre a fita no lado voltado para a ronda.',
+  ], [
+    ...(camp.stamina >= NARA_ROUTE_COST ? [{ id: 'marcar', label: `Sinalizar a passagem (${NARA_ROUTE_COST} RES)` }] : []),
+    { id: '', label: 'Voltar à trilha' },
+  ]);
+  if (choice !== 'marcar' || c !== camp) return;
+  const result = markNaraRoute(camp, route);
+  if (result?.marked) {
+    save();
+    refresh();
+    toast('Rota sinalizada · Volte a Ren');
+  } else if (result) {
+    await say(null, ['Pelo que você observou, passar por aqui tiraria a ronda da trilha firme. Compare os dois registros no Diário.']);
+  }
+}
+
+async function talkAtFlowerShop(camp: Campaign) {
+  if (camp.map !== 'rua') return;
+  if (visitFlowerShop(camp)) save();
+  if (!flowerShopReady(camp)) {
+    await say(null, ['Entre os vasos há fichas da ronda. A floricultura recebe encomendas de campo depois que sua equipe Genin termina as primeiras missões.']);
+    return;
+  }
+  if (!inoAtFlowerShop(camp)) {
+    await say(null, [
+      woodsPatrolClosed(camp) ? 'A floricultura está fechada por ordem da guarda.'
+        : 'O balcão está vazio. Ino ajuda na loja pela manhã quando está na vila e segue para o Campo de Treino à tarde.',
+    ]);
+    return;
+  }
+  const who = { name: 'Ino', actor: actorFor('ino') };
+  const stage = flowerShopStage(camp);
+  const order = flowerOrder(camp);
+  const available = offerFlowerOrder(camp);
+  const topic = conversation(camp, 'ino');
+  const line = stage === 'concluida' ? 'Recebi a confirmação da entrega. Obrigada por cuidar das flores até o fim.'
+    : stage === 'preparo' && order ? BOUQUETS[order].request
+      : stage === 'entrega' && order ? `Seu arranjo está pronto. Leve-o ao ${BOUQUETS[order].recipient} quando puder.`
+        : available ? 'Tenho duas encomendas. Escolha uma para cuidar, e eu separo a ficha com o pedido.'
+          : !flowerShopInvitation(camp) ? `Pode olhar as flores. Para cuidar de uma encomenda, precisamos ter pelo menos ${FLOWER_TRUST} de confiança.`
+            : 'O balcão é aqui. Chegue um pouco mais perto se quiser conferir as encomendas.';
+  const choice = await say(who, [line], [
+    ...(available ? [
+      { id: 'hospital', label: 'Preparar o arranjo do Hospital' },
+      { id: 'memorial', label: 'Preparar o arranjo do Memorial' },
+    ] : []),
+    ...(topic ? [{ id: 'conversar', label: topic.label }] : []),
+    { id: '', label: 'Voltar depois' },
+  ]);
+  if (c !== camp) return;
+  if (choice === 'conversar') { await talkAboutRelationship(camp, 'ino', who); return; }
+  if ((choice === 'hospital' || choice === 'memorial') && startFlowerOrder(camp, choice)) {
+    save();
+    await say(who, [BOUQUETS[choice].request, 'A mesa de arranjos fica à direita da entrada. A ficha também está no seu Diário.']);
+  }
+}
+
+async function useFlowerOrderSpot(camp: Campaign, id: string) {
+  const order = flowerOrder(camp);
+  if (!order || !flowerShopSpots(camp, camp.map).some(spot => spot.id === id)) return;
+  const recipe = BOUQUETS[order];
+  if (id === YAMANAKA_TABLE.id) {
+    if (camp.period === 2) { await say(null, ['A mesa de arranjos está coberta. Volte pela manhã ou à tarde.']); return; }
+    const flower = await say(null, [recipe.request, 'Qual maço você separa?'], [
+      ...BOUQUET_FLOWERS, { id: '', label: 'Voltar depois' },
+    ]);
+    if (!flower || c !== camp) return;
+    const wrapping = await say(null, ['Como o arranjo deve ser protegido para a entrega?'], [
+      ...BOUQUET_PACKAGES, { id: '', label: 'Voltar depois' },
+    ]);
+    if (!wrapping || c !== camp) return;
+    const result = packFlowerOrder(camp, flower, wrapping);
+    if (!result) return;
+    if (!result.packed) {
+      await say(null, [result.missing === 'flores'
+        ? 'O maço separado não combina com a ficha. Confira a cor e o tipo de flor que pediram.'
+        : 'A proteção escolhida deixa o arranjo exposto. Confira se o pedido fala de água ou de vento.']);
+      return;
+    }
+    save();
+    toast(`Arranjo pronto · Leve ao ${recipe.recipient}`);
+    return;
+  }
+  if (!flowerRecipientReady(camp, order)) {
+    await say(null, ['O destino está fechado. O arranjo continua guardado.']);
+    return;
+  }
+  const choice = await say(null, [order === 'hospital'
+    ? 'A bandeja fica livre de prontuários. Deixe o arranjo na recepção para Kaede conferir.'
+    : 'O suporte perto do Memorial tem um gancho para o cordão. Prenda os ramos antes de sair.'], [
+    { id: 'entregar', label: 'Entregar o arranjo' }, { id: '', label: 'Voltar depois' },
+  ]);
+  if (choice !== 'entregar' || c !== camp || !deliverFlowerOrder(camp, order)) return;
+  save();
+  refresh();
+  await say(null, [
+    recipe.receipt,
+    `+${FLOWER_REWARD.xp} XP · +${FLOWER_REWARD.ryo} ryō · Mais confiança de Ino · ${order === 'hospital' ? '1 compressa de Kaede' : '+1 reputação'}`,
+  ]);
+}
+
+async function visitCargoStation(camp: Campaign, id: string) {
+  const run = akimichiCargo(camp);
+  const cancel = { id: 'interromper', label: 'Interromper circuito' };
+  const later = { id: '', label: 'Continuar carregando' };
+  if (id !== AKIMICHI_PAVILION.id) {
+    if (!run || run.step === 'volta' || run.target.id !== id) return;
+    const label = run.step === 'ida' ? 'Conferir a baliza' : 'Apoiar o fardo no cavalete';
+    const choice = await say(null, [run.target.label], [{ id: 'marcar', label }, cancel, later]);
+    if (c !== camp) return;
+    if (choice === 'marcar' && advanceAkimichiCargo(camp, id)) {
+      toast(`Fardo conferido · Próximo ponto: ${akimichiCargo(camp)?.target.label}`);
+    } else if (choice === 'interromper' && stopAkimichiCargo(camp)) {
+      toast('Fardo guardado · Circuito interrompido');
+    } else return;
+    save();
+    refresh();
+    return;
+  }
+
+  if (visitAkimichiPavilion(camp)) save();
+  if (run) {
+    const load = AKIMICHI_LOADS[run.load];
+    const ready = run.step === 'volta' && camp.stamina >= load.stamina;
+    const line = run.step !== 'volta' ? `Seu próximo ponto é ${run.target.label}.`
+      : ready ? `As duas marcas estão conferidas. A entrega custa 1 ação e ${load.stamina} RES.`
+        : `Você precisa de ${load.stamina} RES para concluir. Pode guardar o fardo e voltar depois.`;
+    const choice = await say(null, [line], [
+      ...(ready ? [{ id: 'entregar', label: 'Devolver o fardo e concluir' }] : []),
+      cancel, later,
+    ]);
+    if (c !== camp) return;
+    if (choice === 'entregar') {
+      const result = finishAkimichiCargo(camp);
+      if (!result) return;
+      toast(`Circuito concluído · Treino de ${load.strengthXp ? 'Força e Resistência' : 'Resistência'}`);
+      if (result.nightfall) showNightfall();
+    } else if (choice === 'interromper' && stopAkimichiCargo(camp)) {
+      toast('Fardo guardado · Circuito interrompido');
+    } else return;
+    save();
+    refresh();
+    return;
+  }
+
+  if (!akimichiPavilionOpen(camp)) {
+    await say(null, ['Os fardos estão guardados. Chōji abre o circuito depois das primeiras missões Genin, quando a vila está tranquila.']);
+    return;
+  }
+  if (akimichiPavilionDone(camp)) {
+    await say(null, ['Você já entregou um fardo hoje. Amanhã os fardos estarão prontos para outra volta.']);
+    return;
+  }
+  if (!akimichiPavilionInvitation(camp)) {
+    await say(null, [`O circuito recebe membros do clã Akimichi e visitantes com ${AKIMICHI_PAVILION_TRUST} de confiança com Chōji.`]);
+    return;
+  }
+  if (!akimichiCargoMayStart(camp)) {
+    await say(null, ['Chōji acompanha o circuito à tarde, quando estiver no pátio e você tiver uma ação disponível.']);
+    return;
+  }
+
+  const { leve, reforcado } = AKIMICHI_LOADS;
+  const choice = await say(null, [
+    'Leve o fardo até a baliza, passe pelo cavalete e volte aqui. Você gasta a ação e a resistência na entrega.',
+    `Leve · Resistência · ${leve.stamina} RES. Reforçado · Força e Resistência · Força ${reforcado.strength} e ${reforcado.stamina} RES.`,
+  ], [
+    { id: 'leve', label: 'Carregar o fardo leve' },
+    { id: 'reforcado', label: 'Carregar o fardo reforçado' },
+    { id: '', label: 'Voltar depois' },
+  ]);
+  if (c !== camp || (choice !== 'leve' && choice !== 'reforcado')) return;
+  if (!startAkimichiCargo(camp, choice)) {
+    const load = AKIMICHI_LOADS[choice];
+    await say(null, [camp.stats.Força < load.strength
+      ? `O fardo reforçado exige Força ${load.strength}.`
+      : `Você precisa de ${load.stamina} RES para levar esse fardo.`]);
+    return;
+  }
+  save();
+  refresh();
+  toast('Fardo recolhido · Siga até a baliza');
+}
+
+async function visitScentStation(camp: Campaign, id: string) {
+  const station = INUZUKA_SCENT_STATIONS.find(point => point.id === id);
+  const partner = inuzukaYardCompanion(camp);
+  if (station) {
+    if (!partner || !readInuzukaScent(camp, station)) return;
+    save();
+    refresh();
+    await say(null, [`${partner.name} fareja a amostra. ${inuzukaScentClue(camp, station)}.`]);
+    return;
+  }
+
+  const kiba = npcs.find(npc => npc.id === 'kiba');
+  const who = kiba ? { name: kiba.name, actor: kiba.actor } : null;
+  if (inuzukaScentActive(camp)) {
+    const notes = inuzukaScentNotes(camp);
+    const missing = INUZUKA_SCENT_STATIONS.filter(point => !notes.includes(point));
+    const choose = !missing.length && camp.stamina >= INUZUKA_SCENT_COST;
+    const line = missing.length ? `Falta conferir ${missing.map(point => `${point.label.toLowerCase()} ${point.direction}`).join(' e ')}.`
+      : choose ? 'Qual amostra deixou o mesmo cheiro no pano?'
+        : `Você precisa de ${INUZUKA_SCENT_COST} RES para encerrar a pista com a dupla.`;
+    const choice = await say(who, [`Amostra de referência · ${INUZUKA_REFERENCE_SCENT}.`, line], [
+      ...(choose ? notes.map(point => ({ id: point.id, label: point.label })) : []),
+      { id: 'parar', label: 'Interromper o treino' }, { id: '', label: 'Voltar à pista' },
+    ]);
+    if (c !== camp || !choice) return;
+    if (choice === 'parar') {
+      if (stopInuzukaScent(camp)) { save(); refresh(); toast('Amostras guardadas · Treino interrompido'); }
+      return;
+    }
+    const result = finishInuzukaScent(camp, choice);
+    if (!result) return;
+    if (!result.matched) {
+      await say(who, ['Esse cheiro é diferente do pano. Compare as duas anotações no Diário e tente de novo.']);
+      return;
+    }
+    if (result.nightfall) showNightfall();
+    save();
+    refresh();
+    toast(result.ownPartner ? `Pista concluída · Percepção e vínculo com ${result.ownPartner.name}` : 'Pista concluída · Treino de Percepção');
+    return;
+  }
+
+  if (!inuzukaYardOpen(camp)) {
+    await say(who, ['O canil está aberto para visita. Kiba prepara os exercícios quando a vila está tranquila, depois das primeiras missões Genin.']);
+    return;
+  }
+  if (inuzukaYardDone(camp)) {
+    await say(who, ['A dupla já fez a pista hoje. Volte em outra tarde para encontrar as amostras em novas posições.']);
+    return;
+  }
+  if (!inuzukaYardAccess(camp)) {
+    await say(who, [`Os Inuzuka podem treinar aqui. Kiba empresta Akamaru para visitantes com ${INUZUKA_YARD_TRUST} de confiança.`]);
+    return;
+  }
+  if (!inuzukaScentCanStart(camp)) {
+    await say(who, ['A pista funciona à tarde, com Kiba no canil e uma ação disponível.']);
+    return;
+  }
+  if (camp.stamina < INUZUKA_SCENT_COST) {
+    await say(who, [`Recupere ${INUZUKA_SCENT_COST} RES antes de sair com a dupla.`]);
+    return;
+  }
+  const name = partner?.name ?? 'Akamaru';
+  const choice = await say(who, [
+    `Amostra de referência · ${INUZUKA_REFERENCE_SCENT}. Passe com ${name} pelos dois recipientes e volte para comparar.`,
+    `A confirmação custa 1 ação e ${INUZUKA_SCENT_COST} RES e treina Percepção.`,
+  ], [{ id: 'comecar', label: `Examinar a pista com ${name}` }, { id: '', label: 'Voltar depois' }]);
+  if (choice === 'comecar' && c === camp && startInuzukaScent(camp)) {
+    escortTrail = [];
+    save();
+    refresh();
+  }
+}
+
+async function visitGardenStation(camp: Campaign, id: string) {
+  const trial = aburameGardenTrial(camp);
+  const cancel = { id: 'parar', label: 'Interromper o treino' };
+  const later = { id: '', label: 'Voltar ao horto' };
+  const stop = () => {
+    if (stopAburameGardenTrial(camp)) { save(); refresh(); toast('Insetos recolhidos · Treino interrompido'); }
+  };
+  if (id !== ABURAME_GARDEN_DESK.id) {
+    if (!trial || trial.step === 'relato') return;
+    if (trial.step === 'escolha') {
+      const route = (['oeste', 'leste'] as const).find(side => ABURAME_GARDEN_LANES[side].id === id);
+      if (!route) return;
+      const choice = await say(null, [`Este anteparo fica a ${route}. Os insetos podem partir da borda abrigada.`], [
+        { id: 'enviar', label: 'Enviar os batedores por aqui' }, cancel, later,
+      ]);
+      if (c !== camp) return;
+      if (choice === cancel.id) { stop(); return; }
+      if (choice !== 'enviar') return;
+      if (!dispatchGardenScouts(camp, route)) {
+        await say(null, [`É preciso ter ${ABURAME_GARDEN_COST} CH e uma porção livre para enviar os batedores.`]);
+        return;
+      }
+      gardenLaunchAt = clock;
+      save(); refresh();
+      toast(aburameGardenTrial(camp)?.step === 'recuo' ? 'O vento trouxe os batedores de volta ao anteparo' : 'Os batedores seguem para a pedra de pouso');
+      return;
+    }
+    if (id !== trial.target.id) return;
+    const choice = await say(null, [trial.step === 'recuo'
+      ? 'Os batedores voltaram ao ponto de partida. Recolha-os antes de tentar o outro anteparo.'
+      : 'Os batedores se juntaram na pedra. Recolha a porção antes de relatar o voo a Shino.'], [
+      { id: 'recolher', label: 'Recolher os batedores' }, cancel, later,
+    ]);
+    if (c !== camp) return;
+    if (choice === cancel.id) { stop(); return; }
+    if (choice === 'recolher' && gatherGardenScouts(camp)) { save(); refresh(); }
+    return;
+  }
+
+  const shino = npcs.find(npc => npc.id === 'shino');
+  const who = shino ? { name: shino.name, actor: shino.actor } : null;
+  const wind = `Vento vindo de ${aburameGardenWind(camp)}. Escolha o anteparo do mesmo lado para proteger a saída.`;
+  if (trial) {
+    const ready = trial.step === 'relato';
+    const choice = await say(who, [ready
+      ? 'A porção inteira voltou. Confirme o voo para registrar o treino.'
+      : trial.step === 'escolha' ? wind : `A próxima parada é ${trial.target.label}.`], [
+      ...(ready ? [{ id: 'concluir', label: 'Confirmar o voo com Shino' }] : []), cancel, later,
+    ]);
+    if (c !== camp) return;
+    if (choice === cancel.id) { stop(); return; }
+    if (choice !== 'concluir') return;
+    const result = finishAburameGardenTrial(camp);
+    if (!result) { await say(who, [`A confirmação exige ${ABURAME_GARDEN_COST} CH e uma porção livre da colônia.`]); return; }
+    if (result.nightfall) showNightfall();
+    save(); refresh();
+    toast(result.mastery > 0 ? 'Voo concluído · Inteligência e domínio da Colônia' : 'Voo concluído · Treino de Inteligência');
+    return;
+  }
+
+  if (!aburameGardenOpen(camp)) {
+    await say(who, ['O horto está aberto para visita. Shino organiza os voos depois das primeiras missões Genin, quando a vila está tranquila.']);
+    return;
+  }
+  if (aburameGardenDone(camp)) {
+    await say(who, ['Os batedores já completaram o voo de hoje. Volte em outra tarde.']);
+    return;
+  }
+  if (!aburameGardenAccess(camp)) {
+    await say(who, [`Os Aburame treinam com a colônia. Para orientar visitantes, preciso de ${ABURAME_GARDEN_TRUST} de confiança.`]);
+    return;
+  }
+  if (!aburameGardenCanStart(camp)) {
+    await say(who, ['O treino acontece à tarde, quando Shino está no horto e você tem uma ação disponível.']);
+    return;
+  }
+  const colony = aburameGardenColony(camp);
+  if (!colony.available || camp.chakra < ABURAME_GARDEN_COST) {
+    await say(who, [colony.available ? `Recupere ${ABURAME_GARDEN_COST} CH antes do voo.`
+      : 'Todas as suas porções ainda estão em reconhecimento. Recolha-as na Floresta antes de treinar.']);
+    return;
+  }
+  const choice = await say(who, [
+    wind,
+    `${colony.own ? 'Use uma porção livre da sua colônia.' : 'Preparei alguns batedores para a prática.'} O relatório custa 1 ação e ${ABURAME_GARDEN_COST} CH.`,
+  ], [{ id: 'comecar', label: 'Preparar o voo de retorno' }, { id: '', label: 'Voltar depois' }]);
+  if (choice === 'comecar' && c === camp && startAburameGardenTrial(camp)) { save(); refresh(); }
+}
+
+async function visitSealRoomStation(camp: Campaign, id: string) {
+  const trial = sealRoomTrial(camp);
+  if (id === SEAL_ROOM_INDEX.id) {
+    if (trial) {
+      const decision = await say(null, [
+        sealRoomBrief(camp, trial.mode).goal, `Próximo ponto: ${trial.target.label}.`,
+      ], [{ id: 'parar', label: 'Guardar o molde e interromper' }, { id: '', label: 'Continuar o exercício' }]);
+      if (decision === 'parar' && c === camp && stopSealRoomTrial(camp)) { save(); refresh(); }
+      return;
+    }
+    if (!sealRoomUnlocked(camp)) {
+      await say(null, ['A estante é de consulta. Os moldes de treino ficam disponíveis depois das primeiras missões Genin.']);
+      return;
+    }
+    if (sealRoomDone(camp)) { await say(null, ['O trabalho de hoje já foi registrado. Volte em outra tarde.']); return; }
+    if (camp.period !== 1 || camp.actions < 1) { await say(null, ['Os moldes estão guardados. Volte à tarde com uma ação disponível.']); return; }
+    const { conservacao, restauro } = SEAL_ROOM_MODES;
+    const choice = await say(null, [
+      'Escolha um molde, trace o selo e leve o papel à caixa de aferição. O relatório usa uma ação.',
+      ...(sealRoomRestoration(camp) ? ['A cópia do caderno da margem está aberta na página dos selos de restauro.'] : []),
+    ], [
+      { id: 'conservacao', label: `${conservacao.title} (${conservacao.chakra} CH)` },
+      ...(sealRoomRestoration(camp) ? [{ id: 'restauro', label: `${restauro.title} (${restauro.chakra} CH)` }] : []),
+      { id: '', label: 'Voltar depois' },
+    ]);
+    if (c !== camp || (choice !== 'conservacao' && choice !== 'restauro')) return;
+    if (!startSealRoomTrial(camp, choice)) {
+      await say(null, [`Recupere ${SEAL_ROOM_MODES[choice].chakra} CH antes de separar o molde.`]);
+      return;
+    }
+    save(); refresh();
+    toast('Molde separado · Vá à mesa de traçado');
+    return;
+  }
+
+  if (!trial || id !== trial.target.id) {
+    await say(null, [trial ? `Seu trabalho continua em ${trial.target.label.toLowerCase()}.` : 'Escolha um molde no catálogo antes de começar.']);
+    return;
+  }
+  if (id === SEAL_ROOM_TRACE.id) {
+    const mold = await say(null, [
+      sealRoomBrief(camp, trial.mode).goal,
+      `${SEAL_ROOM_MOLDS.anel.description} ${SEAL_ROOM_MOLDS.intervalos.description}`,
+    ], [
+      { id: 'anel', label: SEAL_ROOM_MOLDS.anel.label },
+      { id: 'intervalos', label: SEAL_ROOM_MOLDS.intervalos.label },
+      { id: '', label: 'Voltar ao catálogo' },
+    ]);
+    if (c !== camp || (mold !== 'anel' && mold !== 'intervalos')) return;
+    if (!checkSealRoomMold(camp, mold)?.matches) {
+      await say(null, ['Esse desenho não atende à condição do papel. Compare a função dos dois moldes e tente de novo.']);
+      return;
+    }
+    const setup = SEAL_ROOM_MODES[trial.mode];
+    const exercise = new SealsGame(setup.seals, seededRand(), setup.seconds);
+    exercise.title = setup.title;
+    exercise.help = `Repita os selos destacados. A sequência precisa de ${Math.round(setup.pass * 100)} pontos para firmar o traçado.`;
+    const score = await runMini(exercise, true);
+    if (score === null || c !== camp) return;
+    const result = recordSealRoomTrace(camp, mold, score);
+    if (!result) return;
+    if (!result.passed) { await say(null, ['O traçado se apagou. Você pode repetir a sequência, sem gastar chakra.']); return; }
+    save(); refresh();
+    toast('Traçado estável · Siga até a caixa de aferição');
+    return;
+  }
+
+  const setup = SEAL_ROOM_MODES[trial.mode];
+  const ready = camp.chakra >= setup.chakra;
+  const choice = await say(null, [ready
+    ? `O papel reagiu como previsto. Registrar o molde custa 1 ação e ${setup.chakra} CH.`
+    : `Recupere ${setup.chakra} CH para aferir o selo.`], [
+    ...(ready ? [{ id: 'gravar', label: 'Aferir o selo e registrar' }] : []), { id: '', label: 'Voltar depois' },
+  ]);
+  if (choice !== 'gravar' || c !== camp) return;
+  const result = finishSealRoomTrial(camp);
+  if (!result) return;
+  if (result.nightfall) showNightfall();
+  save(); refresh();
+  toast(result.mastery > 0 ? 'Restauro concluído · Fūinjutsu e domínio do Selo de Dissipação' : 'Selo registrado · Treino de Fūinjutsu');
+}
+
+async function visitUchihaCourtyardStation(camp: Campaign, id: string) {
+  const placement = uchihaCourtyardRecord(camp);
+  if (id === UCHIHA_COURT_BOARD.id) {
+    await say(null, [placement === 'arquivo'
+      ? 'A cópia pública confirma a ordem das rondas e o posto de destino. Os nomes das famílias foram retirados.'
+      : 'Deixe as lanternas apagadas depois do uso. Os avisos de patrulha ficam aqui para quem cruza a travessa.']);
+    return;
+  }
+
+  const trial = uchihaLanternTrial(camp);
+  const lantern = UCHIHA_LANTERNS.find(point => point.id === id);
+  if (lantern) {
+    if (!trial) return;
+    if (trial.lit.includes(lantern)) { await say(null, ['Esta lanterna já está acesa.']); return; }
+    const decision = await say(null, [lantern.label], [
+      { id: 'acender', label: 'Acender com a Chama de Vigília' }, { id: '', label: 'Continuar a ronda' },
+    ]);
+    if (decision !== 'acender' || c !== camp) return;
+    const result = lightUchihaLantern(camp, lantern);
+    if (!result) return;
+    save(); refresh();
+    toast(result.right ? 'Lanterna acesa' : 'Fora da ordem · Consulte a ronda no Diário e recomece');
+    return;
+  }
+
+  if (!placement) {
+    await say(null, ['A mesa está coberta. Aki organiza os registros de patrulha na Torre do Hokage.']);
+    return;
+  }
+  if (trial) {
+    const ready = trial.count === trial.order.length;
+    const line = ready ? `As três lanternas estão acesas. O registro custa 1 ação e ${UCHIHA_LANTERN_COST} CH.`
+      : trial.order.map(point => point.label).join(' → ');
+    const choice = await say(null, [line], [
+      ...(ready ? [{ id: 'registrar', label: 'Registrar a ronda' }] : []),
+      { id: 'parar', label: 'Apagar as lanternas e interromper' }, { id: '', label: 'Continuar a ronda' },
+    ]);
+    if (c !== camp) return;
+    if (choice === 'parar' && stopUchihaLanternTrial(camp)) { save(); refresh(); return; }
+    if (choice !== 'registrar') return;
+    const result = finishUchihaLanternTrial(camp);
+    if (!result) { await say(null, [`Recupere ${UCHIHA_LANTERN_COST} CH para registrar a ronda.`]); return; }
+    if (result.nightfall) showNightfall();
+    save(); refresh();
+    toast(result.mastery > 0 ? 'Ronda registrada · Controle de chakra e domínio da Chama' : 'Ronda registrada · Controle de chakra');
+    return;
+  }
+
+  const watchfire = watchfireTrial(camp);
+  const order = uchihaLanternOrder(camp).map(point => point.label).join(' → ');
+  const canTrain = !watchfire && !uchihaLanternDone(camp) && camp.period === 1 && camp.actions > 0;
+  const canLearn = !!watchfire && (camp.period === 1 ? camp.actions > 0 : extraTrainingLeft(camp) > 0);
+  const choice = await say(null, [
+    placement === 'reservado' ? 'O envelope familiar está lacrado. A sequência da vigília foi separada para praticar.'
+      : 'A guia anotada foi guardada aqui. O arquivo da Torre recebeu somente a versão sem nomes.',
+    watchfire ? 'A sequência da guia ensina a Chama de Vigília.'
+      : uchihaLanternDone(camp) ? 'A ronda de hoje já está registrada. A ordem muda na próxima tarde.'
+        : canTrain ? `Ordem de hoje: ${order}.` : 'A ronda pode ser praticada à tarde com uma ação disponível.',
+  ], [
+    ...(canLearn ? [{ id: 'tecnica', label: 'Estudar a técnica do registro' }] : []),
+    ...(canTrain ? [{ id: 'ronda', label: `Iniciar a ronda (${UCHIHA_LANTERN_COST} CH na entrega)` }] : []),
+    { id: '', label: 'Voltar ao pátio' },
+  ]);
+  if (c !== camp) return;
+  if (choice === 'tecnica' && watchfire) { await trainWatchfire(camp, watchfire); return; }
+  if (choice === 'ronda') {
+    if (!startUchihaLanternTrial(camp)) { await say(null, [`Separe ${UCHIHA_LANTERN_COST} CH antes da ronda.`]); return; }
+    save(); refresh();
+  }
+}
+
+async function deliverSenjuAnnex(camp: Campaign) {
+  const trial = senjuAnnexTrial(camp);
+  if (trial?.step !== 'entregar') return;
+  const request = SENJU_ANNEX_REQUESTS[trial.request];
+  const ready = camp.stamina >= request.stamina;
+  const choice = await say(KAEDE, [ready
+    ? `Vou receber ${request.title.toLocaleLowerCase('pt-BR')}. A entrega usa 1 ação e ${request.stamina} RES.`
+    : `Você precisa de ${request.stamina} RES para concluir. O volume pode aguardar com você.`], [
+    ...(ready ? [{ id: 'entregar', label: 'Conferir e entregar a Kaede' }] : []), { id: '', label: 'Voltar depois' },
+  ]);
+  if (choice !== 'entregar' || c !== camp) return;
+  const result = finishSenjuAnnexTrial(camp);
+  if (!result) return;
+  if (result.nightfall) showNightfall();
+  save(); refresh();
+  await say(KAEDE, [result.reserve
+    ? 'Reserva recebida. Separei uma compressa de Kaede para você. O treino também reforçou seu Segundo Fôlego.'
+    : 'O volume está conferido. Vou levar o material para o plantão.']);
+}
+
+async function visitSenjuAnnexStation(camp: Campaign, id: string) {
+  const trial = senjuAnnexTrial(camp);
+  const request = trial && SENJU_ANNEX_REQUESTS[trial.request];
+  if (id === SENJU_ANNEX_REGISTER.id) {
+    if (trial && request) {
+      const choice = await say(null, [request.note], [
+        { id: 'parar', label: 'Guardar o volume e interromper' }, { id: '', label: 'Continuar a reposição' },
+      ]);
+      if (choice === 'parar' && c === camp && stopSenjuAnnexTrial(camp)) { save(); refresh(); }
+      return;
+    }
+    if (!senjuAnnexOpen(camp) || camp.period !== 1 || camp.actions < 1) {
+      await say(null, ['O livro fica disponível para entregas à tarde, com o Hospital atendendo e uma ação livre.']);
+      return;
+    }
+    if (senjuAnnexDone(camp)) { await say(null, ['A reposição de hoje já foi entregue. Amanhã haverá um novo pedido.']); return; }
+    const daily = senjuAnnexDaily(camp);
+    const choice = await say(null, [SENJU_ANNEX_REQUESTS[daily].note], [
+      { id: daily, label: `Preparar ${SENJU_ANNEX_REQUESTS[daily].title.toLocaleLowerCase('pt-BR')}` },
+      ...(senjuAnnexReserve(camp) ? [{ id: 'ronda', label: 'Preparar a reserva da ronda' }] : []),
+      { id: '', label: 'Voltar depois' },
+    ]);
+    if (c !== camp || (choice !== daily && choice !== 'ronda') || !startSenjuAnnexTrial(camp, choice)) return;
+    save(); refresh();
+    toast('Pedido anotado no Diário');
+    return;
+  }
+
+  const stock = (['linho', 'kits', 'reserva'] as const).find(kind => SENJU_ANNEX_SHELVES[kind].id === id);
+  if (stock) {
+    const shelf = SENJU_ANNEX_SHELVES[stock];
+    if (trial?.step !== 'separar') { await say(null, [shelf.label + '. Confira o pedido no livro.']); return; }
+    const choice = await say(null, [shelf.label], [
+      { id: 'separar', label: 'Separar este material' }, { id: '', label: 'Continuar procurando' },
+    ]);
+    if (choice !== 'separar' || c !== camp) return;
+    const result = pickSenjuAnnexStock(camp, stock);
+    if (!result) return;
+    if (!result.matches) { await say(null, ['Este material não consta no pedido. Consulte o Diário e confira outra prateleira.']); return; }
+    save(); refresh();
+    toast('Material separado · Vá à bancada');
+    return;
+  }
+
+  if (!trial || !request) { await say(null, ['Escolha um pedido no livro antes de usar a bancada.']); return; }
+  const recovery = senjuAnnexBreath(camp);
+  const choice = await say(null, [
+    trial.step === 'embalar' ? request.note
+      : trial.step === 'entregar' ? 'O volume está pronto. Leve-o à recepção.' : 'Separe o material na prateleira indicada no pedido.',
+  ], [
+    ...(trial.step === 'embalar' ? Object.values(SENJU_PACKAGES) : []),
+    ...(recovery ? [{ id: 'folego', label: `Usar Segundo Fôlego (${SENJU_BREATH_COST} CH · +${recovery} RES)` }] : []),
+    { id: '', label: 'Voltar' },
+  ]);
+  if (c !== camp) return;
+  if (choice === 'folego') {
+    const amount = breatheInSenjuAnnex(camp);
+    if (amount) { save(); refresh(); toast(`Segundo Fôlego · +${amount} RES`); }
+    return;
+  }
+  if (choice !== 'cesto' && choice !== 'caixa') return;
+  const packed = packSenjuAnnex(camp, choice);
+  if (!packed) return;
+  if (!packed.matches) { await say(null, ['A embalagem não atende ao pedido. O material continua na bancada.']); return; }
+  save(); refresh();
+  toast('Volume pronto · Entregue a Kaede');
+}
+
+async function visitSarutobiPostStation(camp: Campaign, id: string) {
+  const trial = sarutobiPostTrial(camp);
+  if (id === SARUTOBI_POST_BOOK.id) {
+    if (trial) {
+      const choice = await say(null, [
+        trial.copied ? 'Seu código já foi conferido. Termine o turno no braseiro.' : 'A outra ponta está pronta. Observe o código no mirante.',
+      ], [{ id: 'parar', label: 'Interromper o turno' }, { id: '', label: 'Continuar o turno' }]);
+      if (choice === 'parar' && c === camp && stopSarutobiPostTrial(camp)) { save(); refresh(); }
+      return;
+    }
+    if (!sarutobiPostOpen(camp) || camp.period !== 1 || camp.actions < 1) {
+      await say(null, ['Os turnos de prática acontecem à tarde, com a guarda em serviço e uma ação disponível.']);
+      return;
+    }
+    if (sarutobiPostDone(camp)) { await say(null, ['A ronda já confirmou seu sinal hoje. Volte em outra tarde.']); return; }
+    const { lanterna, brasa } = SARUTOBI_POST_COSTS;
+    const choice = await say(null, ['Leia o sinal da ronda no mirante e repita o código. Depois, confirme a resposta no braseiro. O registro usa uma ação.'], [
+      { id: 'lanterna', label: `Treinar com a lanterna de mão (${lanterna.stamina} RES)` },
+      ...(sarutobiPostAdvanced(camp) ? [{ id: 'brasa', label: `Treinar com Brasa de Cobertura (${brasa.chakra} CH)` }] : []),
+      { id: '', label: 'Voltar depois' },
+    ]);
+    if (c !== camp || (choice !== 'lanterna' && choice !== 'brasa')) return;
+    if (!startSarutobiPostTrial(camp, choice, seededRand())) {
+      const cost = SARUTOBI_POST_COSTS[choice];
+      await say(null, [`Recupere ${cost.chakra ? `${cost.chakra} CH` : `${cost.stamina} RES`} antes do turno.`]);
+      return;
+    }
+    save(); refresh();
+    toast('Turno aberto · Vá ao mirante');
+    return;
+  }
+
+  if (id === SARUTOBI_POST_LENS.id) {
+    if (!trial || trial.copied) {
+      await say(null, [trial ? 'O sinal já foi lido. A ronda espera a resposta.' : 'Abra um turno no livro para que a ronda envie o código.']);
+      return;
+    }
+    const exercise = new WatchSignalGame(trial.code);
+    const score = await runMini(exercise, true);
+    if (score === null || c !== camp) return;
+    if (!copySarutobiPostSignal(camp, exercise.response)) {
+      await say(null, ['O código não conferiu. Você pode observar a mesma sequência outra vez.']);
+      return;
+    }
+    save(); refresh();
+    toast('Código conferido · Vá ao braseiro de resposta');
+    return;
+  }
+
+  if (!trial?.copied) { await say(null, ['Registre o código no mirante antes de responder.']); return; }
+  const cost = SARUTOBI_POST_COSTS[trial.mode];
+  const ready = camp.chakra >= cost.chakra && camp.stamina >= cost.stamina;
+  const price = cost.chakra ? `${cost.chakra} CH` : `${cost.stamina} RES`;
+  const choice = await say(null, [ready ? `A ronda aguarda seu sinal. A resposta custa 1 ação e ${price}.` : `Recupere ${price} antes da resposta.`], [
+    ...(ready ? [{ id: 'enviar', label: trial.mode === 'brasa' ? 'Responder com Brasa de Cobertura' : 'Responder com a lanterna' }] : []),
+    { id: '', label: 'Voltar depois' },
+  ]);
+  if (choice !== 'enviar' || c !== camp) return;
+  const result = finishSarutobiPostTrial(camp);
+  if (!result) return;
+  if (result.nightfall) showNightfall();
+  save(); refresh();
+  toast(result.mastery > 0 ? 'A ronda recebeu o sinal · Percepção e domínio da Brasa' : 'A ronda recebeu o sinal · Treino de Percepção');
+}
+
+async function visitFumaPostStation(camp: Campaign, id: string) {
+  const trial = fumaPostTrial(camp);
+  if (id === FUMA_POST_RACK.id) {
+    if (trial) {
+      const ready = trial.hits === trial.total && fumaPostInstructor(camp)
+        && camp.stamina >= FUMA_POST_COST[trial.mode] && camp.actions > 0;
+      const text = ready ? 'Devolva a shuriken de treino e registre o circuito.'
+        : trial.hits === trial.total ? 'O circuito está registrado na ficha. Volte com Tenten presente, uma ação e fôlego para concluir.'
+          : `A ficha marca ${trial.hits} de ${trial.total} acertos. Próximo alvo · ${trial.target.label}.`;
+      const choice = await say(null, [text], [
+        ...(ready ? [{ id: 'registrar', label: 'Registrar circuito (1 ação)' }] : []),
+        { id: 'parar', label: 'Devolver o equipamento e interromper' }, { id: '', label: 'Voltar ao posto' },
+      ]);
+      if (c !== camp) return;
+      if (choice === 'parar' && stopFumaPost(camp)) { save(); refresh(); }
+      if (choice !== 'registrar') return;
+      const result = finishFumaPost(camp);
+      if (!result) return;
+      if (result.nightfall) showNightfall();
+      save(); refresh();
+      toast(result.mastery ? 'Circuito completo · Bukijutsu e domínio da Shuriken de Retorno' : 'Circuito completo · Treino de Bukijutsu');
+      return;
+    }
+    if (!fumaPostInstructor(camp) || camp.actions < 1) {
+      await say(null, ['A bancada abre à tarde quando Tenten está no posto. Reserve uma ação para registrar o circuito.']);
+      return;
+    }
+    if (fumaPostDone(camp)) { await say(null, ['O circuito de hoje já foi registrado. Volte em outra tarde.']); return; }
+    if (!fumaPostAccess(camp)) {
+      await say(null, [`Tenten empresta o equipamento a Fūma e visitantes com ${FUMA_POST_TRUST} de confiança.`]);
+      return;
+    }
+    const choice = await say(null, [
+      'Os anteparos recolhem os discos que caem. Use o equipamento da bancada e pratique os dois lados antes de voltar para registrar.',
+      'O jogo só desconta a ação e o fôlego quando você registra o circuito.',
+    ], [
+      { id: 'madeira', label: `Circuito de madeira (${FUMA_POST_COST.madeira} RES)` },
+      ...(fumaPostAdvanced(camp) ? [{ id: 'retorno', label: `Circuito de retorno (${FUMA_POST_COST.retorno} RES)` }] : []),
+      { id: '', label: 'Voltar depois' },
+    ]);
+    if (c !== camp || (choice !== 'madeira' && choice !== 'retorno')) return;
+    if (!startFumaPost(camp, choice)) {
+      await say(null, [`Recupere ${FUMA_POST_COST[choice]} RES para começar o circuito.`]);
+      return;
+    }
+    save(); refresh();
+    toast('Circuito aberto · Comece pela Pista do Cedro');
+    return;
+  }
+
+  if (!trial || trial.target.id !== id) {
+    await say(null, [trial ? `Próxima parada · ${trial.target.label}.` : 'Retire o equipamento e a ficha na bancada primeiro.']);
+    return;
+  }
+  if (!fumaPostInstructor(camp) || camp.actions < 1) {
+    await say(null, ['Aguarde Tenten e reserve uma ação para continuar.']);
+    return;
+  }
+  const ring = FUMA_POST_RANGES.find(point => point.id === id);
+  if (!ring) return;
+  const choice = await say(null, [
+    `Tenten ajustou o anel para a faixa ${trial.lane}. Faça o arco nessa faixa e troque de lado para receber o disco.`,
+  ], [{ id: 'mira', label: 'Preparar o arremesso' }, { id: '', label: 'Voltar à pista' }]);
+  if (choice !== 'mira' || c !== camp) return;
+  const exercise = new FumaReturnTrial({ lane: trial.lane }, playerActor(), calm.matches, () => {
+    if (c !== camp) return false;
+    audio.sfx('strike');
+    return true;
+  }, 'O anteparo recolheu o disco');
+  const score = await runMini(exercise, true);
+  if (score === null || c !== camp) return;
+  if (score !== 1 || !hitFumaPostRange(camp, ring.id)) {
+    await say(null, ['O anteparo recolheu o disco. Você pode tentar de novo nesta pista.']);
+    return;
+  }
+  save(); refresh();
+  const next = fumaPostTrial(camp);
+  if (next) toast(next.hits === next.total ? 'Alvos conferidos · Volte à bancada' : `Alvo conferido · Siga para ${next.target.label}`);
+}
+
 async function useSpot(id: string) {
   if (!c) return;
+  const entrance = CLAN_ENTRANCES.find(route => route.from === c?.map && route.door.id === id);
+  if (entrance) {
+    const closure = entrance.closure(c);
+    if (closure) {
+      const host = entrance.from === 'torre' ? TOWER_SENTRY : entrance.from === 'hospital' ? KAEDE : null;
+      await say(host, [closure]);
+      return;
+    }
+    const { x, y, dir } = entrance.entry;
+    enterMap(entrance.to, x, y, dir);
+    return;
+  }
+  if (c.map === FUMA_POST_MAP && id.startsWith('posto-fuma-')) { await visitFumaPostStation(c, id); return; }
+  if (c.map === SARUTOBI_POST_MAP && id.startsWith('posto-sarutobi-')) { await visitSarutobiPostStation(c, id); return; }
+  if (c.map === SENJU_ANNEX_MAP && id.startsWith('anexo-senju-')) { await visitSenjuAnnexStation(c, id); return; }
+  if (c.map === UCHIHA_COURT_MAP && id.startsWith('patio-uchiha-')) { await visitUchihaCourtyardStation(c, id); return; }
+  if (c.map === SEAL_ROOM_MAP && [SEAL_ROOM_INDEX.id, SEAL_ROOM_TRACE.id, SEAL_ROOM_CASE.id].includes(id)) {
+    await visitSealRoomStation(c, id);
+    return;
+  }
+  if (c.map === ABURAME_GARDEN_MAP && id.startsWith('horto-aburame-')) { await visitGardenStation(c, id); return; }
+  if (c.map === INUZUKA_YARD_MAP && id.startsWith('canil-inuzuka-')) { await visitScentStation(c, id); return; }
+  if (id === AKIMICHI_PAVILION.id || id.startsWith('pavilhao-akimichi-')) { await visitCargoStation(c, id); return; }
+  if (id === YAMANAKA_SHOP.id) { await talkAtFlowerShop(c); return; }
+  if (id.startsWith('floricultura-')) { await useFlowerOrderSpot(c, id); return; }
+  if (id.startsWith('nara-bosque-')) { await visitNaraGrounds(c, id); return; }
+  if (id === HYUGA_HOST.id || id === HYUGA_GATE.id || id === HYUGA_FLOOR_MARKS.id || id === HYUGA_FAMILY_NOTES.id) {
+    await visitHyugaResidence(c, id); return;
+  }
+  if (id.startsWith('akimichi-')) { await visitAkimichiTrailSpot(c, id); return; }
+  if (id.startsWith('yuki-')) { await inspectYukiSurveySpot(c, id); return; }
+  if (c.map === YUKI_ROOM_MAP && [YUKI_ROOM_BOOK.id, YUKI_ROOM_BANK.id, YUKI_ROOM_GAUGE.id].includes(id)) {
+    await visitYukiRoomStation(c, id); return;
+  }
+  if (c.map === CHINOIKE_ROOM_MAP && (id === CHINOIKE_ROOM_BOOK.id || id === CHINOIKE_ROOM_PLATE.id)) {
+    await visitChinoikeRoomStation(c, id); return;
+  }
+  if (id.startsWith('chinoike-')) { await inspectChinoikeExpeditionSpot(c, id); return; }
+  if (id.startsWith('fuma-')) { await inspectFumaFieldSpot(c, id); return; }
+  if (c.map === KURAMA_ROOM_MAP && (id === KURAMA_ROOM_BOOK.id || id === KURAMA_ROOM_BELLS.id)) {
+    await visitKuramaRoomStation(c, id); return;
+  }
+  if (id.startsWith('kurama-')) { await inspectKuramaEchoSpot(c, id); return; }
+  if (c.map === KAGUYA_DRILL_MAP && (id === KAGUYA_DRILL_RACK.id || id === KAGUYA_DRILL_REST.id)) {
+    await visitKaguyaDrill(c, id); return;
+  }
+  if (id.startsWith('kaguya-')) { await inspectKaguyaRescueSpot(c, id); return; }
   if (id.startsWith('sarutobi-')) { await inspectSarutobiSpot(c, id); return; }
   if (id.startsWith('senju-')) { await inspectSenjuDeliverySpot(c, id); return; }
   if (id.startsWith('inuzuka-')) { await inspectInuzukaPatrolSpot(c, id); return; }
@@ -4529,7 +6788,7 @@ async function useSpot(id: string) {
       ...(woodsMentorshipUnlocked(c) ? ['Na margem do mapa, há uma anotação com a letra de Iori. “Depois do almoço, faço exercícios na curva que desce do abrigo.”'] : []),
       ...(herbMission(c) === 'concluida' && !woodsSupply(c) && !woodsPatrolClosed(c)
         ? ['Um desenho antigo da ronda aponta para um marco baixo na margem oeste, a caminho da ponte sul.'] : []),
-      ...(cisternEntranceAvailable(c) && !c.seen.includes('cisterna')
+      ...(woodsSupply(c) === 'concluida' && cisternEntranceAvailable(c) && !c.seen.includes('cisterna')
         ? ['No verso da ficha da reserva, um traço sobe da clareira até as pedras. A anotação diz que ouviam água correndo atrás da rocha.'] : []),
     ]);
     else if (id === CISTERN_MOUTH.id) {
@@ -4667,11 +6926,11 @@ async function useSpot(id: string) {
       }
       return;
     }
-    case HYUGA_DOJO_DOOR.id: return enterHyugaDojo(c);
     case HYUGA_DOJO_BOARD.id:
       await say(null, [
         'Manhã · Prática supervisionada por Neji no tatami. Consulte as marcas no alvo central.',
         'Tarde · Neji e Hinata seguem para o Campo de Treino quando estiverem na vila.',
+        'A varanda da residência fica pelo corredor leste. Fale com Sayo sobre as visitas e o treino de passos.',
       ]);
       return;
     case HYUGA_DOJO_TARGET.id: return visitDojoPractice(c, { name: 'Neji', actor: actorFor('neji') });
@@ -4928,6 +7187,37 @@ async function studySharingan(camp: Campaign) {
   return true;
 }
 
+async function visitYukiSurvey(camp: Campaign) {
+  if (offerYukiSurvey(camp)) {
+    const choice = await say(null, [
+      'Na margem do caderno, alguém desenhou a ponte norte. Embaixo do desenho, há uma tarefa da antiga ronda. Conferir a régua de cheia sem entrar na água.',
+      'A nota ensina a prender uma placa de gelo ao apoio da ponte. Você pode usar a Guarda Cristalina ou as amarras da ronda para firmá-la. Depois, traga a medida de volta ao caderno.',
+    ], [{ id: 'aceitar', label: 'Conferir a régua de cheia' }, { id: '', label: 'Guardar o caderno' }]);
+    if (choice === 'aceitar' && c === camp && startYukiSurvey(camp)) save();
+    return;
+  }
+  if (yukiSurveyStage(camp) !== 'relato' || YUKI_SURVEY.suspended(camp)) {
+    const label = yukiSurveyLabel(camp);
+    if (label) await say(null, [label]);
+    return;
+  }
+  const choice = await say(null, ['Ainda há espaço sob o desenho da ponte. Você pode registrar a altura da marca e como sustentou a placa.'], [
+    { id: 'registrar', label: 'Registrar a medida no caderno' }, { id: '', label: 'Guardar o caderno' },
+  ]);
+  if (choice !== 'registrar' || c !== camp) return;
+  const result = finishYukiSurvey(camp);
+  if (!result) return;
+  save();
+  refresh();
+  await say(null, [
+    'Você completa o desenho com a altura da régua. A próxima pessoa a ler o caderno vai saber como pisar no gelo sem quebrar a placa.',
+    'Na Torre do Hokage, Aki liberou a prática de gelo na Câmara de Medições. Procure a porta oeste da Sala dos Selos.',
+    `+${YUKI_GAUGE_REWARD.xp} XP · +${YUKI_GAUGE_REWARD.ryo} ryō`
+      + (result.mastery > 0 ? ` · +${result.mastery.toFixed(1).replace('.', ',')}% de domínio dos Estilhaços` : '')
+      + (result.guardMastery > 0 ? ` · +${result.guardMastery.toFixed(1).replace('.', ',')}% de domínio da Guarda` : ''),
+  ]);
+}
+
 async function meditationSpot() {
   if (!c) return;
   const camp = c;
@@ -4953,6 +7243,16 @@ async function meditationSpot() {
     return;
   }
   if (await studySharingan(camp)) return;
+  const survey = yukiSurveyStage(camp);
+  if (offerYukiSurvey(camp) || (survey && survey !== 'concluida')) {
+    const choice = await say(null, ['O caderno da família Yuki tem uma anotação sobre a ponte norte.'], [
+      { id: 'campo', label: YUKI_SURVEY.title },
+      { id: 'estudar', label: 'Meditar ou estudar as técnicas do caderno' },
+      { id: '', label: 'Agora não' },
+    ]);
+    if (choice === 'campo') { await visitYukiSurvey(camp); return; }
+    if (choice !== 'estudar') return;
+  }
   const trial = yukiTrial(camp);
   const followUp = yukiGuardTrial(camp);
   if (trial.state === 'other' || (trial.state === 'known' && !followUp)) { await trainSpot('meditacao'); return; }
@@ -5237,12 +7537,17 @@ async function spar(n: Npc) {
 }
 
 // ——— Aulas ———
+function academyEntranceClosure(camp: Campaign) {
+  if (camp.quest === 'matricula-ficha' || camp.quest === 'matricula-entrega') return 'Fale com Iruka em frente à escadaria para fazer a matrícula.';
+  if (camp.period !== 0) return 'As salas estão vazias a esta hora. A aula é de manhã.';
+  if (camp.lessonsDone.includes(camp.day)) return 'A aula de hoje já terminou.';
+  if (camp.rank !== 'Estudante da Academia') return 'Você já se formou. A Academia agora é passado, e as missões são o futuro.';
+}
+
 async function academyDoor() {
   if (!c) return;
-  if (c.quest === 'matricula-ficha' || c.quest === 'matricula-entrega') { await say(null, ['A porta está fechada. Primeiro a matrícula: fale com Iruka em frente à escadaria.']); return; }
-  if (c.period !== 0) { await say(null, ['As salas estão vazias a esta hora. A aula é de manhã.']); return; }
-  if (c.lessonsDone.includes(c.day)) { await say(null, ['A aula de hoje já terminou.']); return; }
-  if (c.rank !== 'Estudante da Academia') { await say(null, ['Você já se formou. A Academia agora é passado, e as missões são o futuro.']); return; }
+  const closure = academyEntranceClosure(c);
+  if (closure) { await say(null, [closure]); return; }
   const session = academyMorning(c);
   if (session === 'exam') { await runExam(); return; }
   const lesson = todayLesson(c);
@@ -5503,12 +7808,18 @@ function moveNpcs(dt: number) {
   }
 }
 
+function walkingExitClosure(camp: Campaign, from: MapId, to: MapId) {
+  if (from === 'campo' && to === 'bosque' && woodsPatrolClosed(camp)) return 'A patrulha fechou a trilha para proteger a vila.';
+  if (to === 'campo' && camp.quest.startsWith('matricula')) return 'Faça a matrícula na Academia. A ficha está no quadro de avisos.';
+}
+
 function update(dt: number) {
   if (!c) return;
   const dx = Number(held.has('right')) - Number(held.has('left')), dy = Number(held.has('down')) - Number(held.has('up'));
   let moved = false;
   if ((dx || dy) && !busy && !blockedWrites) {
-    const v = (78 + c.stats.Velocidade * 1.5) * dt / Math.hypot(dx, dy);
+    const stretcherSpeed = kaguyaDrillCarrying(c) ? .82 : 1;
+    const v = (78 + c.stats.Velocidade * 1.5) * akimichiCargoSpeed(c) * senjuAnnexSpeed(c) * stretcherSpeed * dt / Math.hypot(dx, dy);
     c.dir = dy < 0 ? 'up' : dy > 0 ? 'down' : dx > 0 ? 'right' : 'left';
     const m = map(), x0 = c.x, y0 = c.y;
     const ok = (a: number, b: number) => !blocked(m, a, b) && !npcs.some((n) => Math.abs(a - n.x) < 8 && Math.abs(b - n.y) < 5);
@@ -5519,11 +7830,11 @@ function update(dt: number) {
       phase += Math.hypot(c.x - x0, c.y - y0) / 8; dirty = true;
       const exit = m.exits.find((e) => c!.x >= e.rect.x && c!.x <= e.rect.x + e.rect.w && c!.y >= e.rect.y && c!.y <= e.rect.y + e.rect.h);
       if (exit) {
-        if (c.map === 'campo' && exit.to === 'bosque' && woodsPatrolClosed(c)) {
+        const closure = walkingExitClosure(c, c.map, exit.to);
+        if (closure) {
           c.x = x0; c.y = y0;
-          toast('A patrulha fechou a trilha para proteger a vila.');
-        } else if (exit.to === 'campo' && c.quest.startsWith('matricula')) { c.x = x0; c.y = y0; toast('Primeiro a matrícula: a ficha está no quadro de avisos.'); }
-        else {
+          toast(closure);
+        } else {
           if (c.map === 'rua' && narutoSafety(c) === 'escolta') toast('Naruto espera na Rua da Academia. Volte para continuar a escolta.');
           if (exit.to === 'bosque' || c.map === 'bosque') {
             turningAtForestExit = held.has('left');
@@ -5541,7 +7852,8 @@ function update(dt: number) {
   walkFrame = moved ? Math.floor(phase) % 4 : -1;
   if ((c.map === 'rua' && (escortGroup(c) || narutoSafety(c) === 'escolta'))
       || (c.map === 'floresta' && c.flags['resgate-aliado'] && classicChapter(c)?.id === 'som')
-      || (c.map === 'bosque' && ((woodsSearch(c) === 'escolta' && !woodsPatrolClosed(c)) || inuzukaPatrolCompanion(c)))) {
+      || (c.map === 'bosque' && ((woodsSearch(c) === 'escolta' && !woodsPatrolClosed(c)) || inuzukaPatrolCompanion(c)))
+      || inuzukaYardCompanion(c)) {
     const lastPoint = escortTrail[0];
     if (!lastPoint || Math.hypot(c.x - lastPoint.x, c.y - lastPoint.y) >= 3) {
       escortTrail.unshift({ x: c.x, y: c.y, dir: c.dir });
@@ -5570,6 +7882,13 @@ function paintWorld(gg: CanvasRenderingContext2D, m: GameMap, cam: { x: number; 
   const ox = Math.round(cam.x), oy = Math.round(cam.y);
   gg.translate(-ox, -oy);
   gg.drawImage(m.ground, 0, 0);
+  m.floorOverlay?.(gg, ambient && !calm.matches ? clock : 0, !ambient || calm.matches);
+  if (m.id === 'dojo-hyuga') drawHyugaHallGate(gg, !!c && hyugaHallOpen(c));
+  if (m.id === 'bosque' && c && yukiIcePath(c)) drawYukiShelf(gg);
+  if (m.id === 'bosque' && c && !AKIMICHI_TRAIL.suspended(c)) {
+    if (akimichiLogBlocking(c)) drawAkimichiLog(gg, false);
+    else if (akimichiTrailMethod(c)) drawAkimichiLog(gg, true);
+  }
   const list = m.things
     .filter((o) => o.x + o.img.width / 2 >= ox && o.x - o.img.width / 2 <= ox + w && o.y >= oy && o.y - o.img.height <= oy + h)
     .map((o) => ({ y: o.depth, draw: () => gg.drawImage(o.img, Math.round(o.x - o.img.width / 2), o.y - o.img.height) }));
@@ -5620,6 +7939,49 @@ function paint() {
   if (!c) return;
   const m = map();
   const actors = npcs.map((n) => ({ y: n.y, draw: () => drawActor(g, n.x, n.y, n.actor, n.dir, n.frame < 0 ? idlePose(clock, n.x * 0.017, calm.matches) : n.frame) }));
+  if (c.map === KAGUYA_DRILL_MAP && !kaguyaDrillCarrying(c)) {
+    const rack = kaguyaDrillDone(c) ? KAGUYA_DRILL_REST : KAGUYA_DRILL_RACK;
+    const edge = rack.y - RESCUE_RACK_DEPTH;
+    actors.push({ y: edge, draw: () => drawLoadedRescueRack(g, rack.x, edge) });
+  }
+  if ((c.map === 'bosque' || c.map === KAGUYA_DRILL_MAP) && clock - kaguyaBraceAt < .7) {
+    const { x, y, dir } = c;
+    actors.push({ y: y + 1, draw: () => drawCombatEffect(g,
+      { kind: 'bone', age: clock - kaguyaBraceAt, side: dir === 'left' ? 1 : 0, duration: .7, offset: 0 },
+      x, y, 1, calm.matches) });
+  }
+  if (c.map === 'cisterna' && clock - cisternHydrationAt < .85) {
+    const { x, y } = c;
+    actors.push({ y: y + 1, draw: () => drawCombatEffect(g,
+      { kind: 'hydration', age: clock - cisternHydrationAt, side: 0, duration: .85, offset: 0 },
+      x, y, 1, calm.matches) });
+  }
+  if (c.map === SARUTOBI_POST_MAP && sarutobiPostDone(c)) {
+    actors.push({ y: SARUTOBI_POST_REPLY.y + 1, draw: () => drawWatchpostBeacon(g, clock, calm.matches) });
+  }
+  const round = uchihaLanternTrial(c);
+  if (round) for (const lantern of round.lit) {
+    actors.push({ y: lantern.y, draw: () => drawUchihaLanternLight(g, lantern, clock, calm.matches) });
+  }
+  const seal = sealRoomTrial(c);
+  if (seal) actors.push({ y: seal.target.y, draw: () => drawSealRoomAura(g, seal.step === 'aferir', clock, calm.matches) });
+  const garden = aburameGardenTrial(c);
+  if (garden?.step === 'recolha' || garden?.step === 'recuo') {
+    const { step, route, target } = garden;
+    actors.push({ y: target.y, draw: () => drawGardenScouts(g, step, route, clock - gardenLaunchAt, calm.matches) });
+  }
+  const yardPartner = inuzukaYardCompanion(c);
+  if (inuzukaPatrolCompanion(c) || yardPartner) {
+    const point = escortTrail[Math.min(5, escortTrail.length - 1)] ?? c;
+    const x = point.x - (escortTrail.length <= 5 && !blocked(m, point.x - 12, point.y) ? 12 : 0);
+    actors.push({ y: point.y, draw: () => drawInuzukaCompanion(g, x, point.y, point.dir, calm.matches ? -1 : walkFrame, yardPartner?.borrowed) });
+  }
+  if (inuzukaScentActive(c)) {
+    for (const station of INUZUKA_SCENT_STATIONS) {
+      const noted = c.flags[station.id] === true;
+      actors.push({ y: station.y, draw: () => drawInuzukaScentMark(g, station, noted) });
+    }
+  }
   const drawFollower = (id: string, actor = actorFor(id)) => {
     const point = escortTrail[Math.min(7, escortTrail.length - 1)] ?? c!;
     const x = point.x - (escortTrail.length <= 7 ? 11 : 0);
@@ -5637,6 +7999,15 @@ function paint() {
     actors.push({ y, draw: () => drawActor(g, x + offset, y, actor, dir, frame) });
   };
   if (c.map === 'bosque') {
+    if (naraGroundsOpen(c)) drawAt(REN.actor, NARA_WARDEN_FEET.x, NARA_WARDEN_FEET.y);
+    const groundsSpots = naraGroundsSpots(c);
+    const markedTrail = naraMarkedTrail(c);
+    for (const route of ['norte', 'sul'] as const) {
+      const spot = NARA_TRAILS[route];
+      if (route === markedTrail || groundsSpots.includes(spot)) {
+        actors.push({ y: spot.y, draw: () => drawNaraTrailMarker(g, route, route === markedTrail) });
+      }
+    }
     const wind = sarutobiTailwind(c).wind === 'encosta' ? -1 : 1;
     const lit = sarutobiSignalStage(c) === 'resposta' && !SARUTOBI_SIGNAL.suspended(c)
       ? sarutobiSignalReport(c)?.post : undefined;
@@ -5644,20 +8015,19 @@ function paint() {
     for (const spot of spots) {
       const { id, x, y } = spot;
       if (id.startsWith('sarutobi-')) actors.push({ y, draw: () => drawSarutobiSignal(g, spot, calm.matches ? 0 : clock, wind, false) });
+      else if (id.startsWith('kurama-')) actors.push({ y, draw: () => drawKuramaEcho(g, id, x, y, calm.matches ? 0 : clock) });
+      else if (id.startsWith('akimichi-')) actors.push({ y, draw: () => drawAkimichiProp(g, id) });
       else if (id === SEARCH_THREAT.id) drawAt(storyOpponentActor(SABI_ID), x, y);
       else if (id === SEARCH_IORI.id) drawAt(IORI_SPEAKER.actor, x, y);
       else if (id.startsWith('uchiha-') || id.startsWith('hyuga-') || id.startsWith('uzumaki-') || id.startsWith('nara-')
-        || id.startsWith('yamanaka-') || id.startsWith('aburame-') || id.startsWith('inuzuka-') || id.startsWith('senju-')) {
+        || id.startsWith('yamanaka-') || id.startsWith('aburame-') || id.startsWith('inuzuka-')
+        || id.startsWith('senju-') || id.startsWith('kaguya-') || id.startsWith('fuma-') || id.startsWith('chinoike-')
+        || id.startsWith('yuki-')) {
         actors.push({ y, draw: () => drawMissionSpot(spot) });
       }
       else actors.push({ y, draw: () => drawWoodsClue(id, x, y) });
     }
     if (woodsSearch(c) === 'escolta' && !woodsPatrolClosed(c)) drawFollower(IORI_ID, IORI_SPEAKER.actor);
-    if (inuzukaPatrolCompanion(c)) {
-      const point = escortTrail[Math.min(5, escortTrail.length - 1)] ?? c;
-      const x = point.x - (escortTrail.length <= 5 && !blocked(m, point.x - 12, point.y) ? 12 : 0);
-      actors.push({ y: point.y, draw: () => drawInuzukaCompanion(g, x, point.y, point.dir, calm.matches ? -1 : walkFrame) });
-    }
     if (woodsMentorPresent(c)) drawAt(IORI_SPEAKER.actor, WOODS_MENTOR.x, WOODS_MENTOR.y);
     if (herbMission(c) === 'concluida') {
       const stage = woodsSupply(c);
@@ -5667,7 +8037,9 @@ function paint() {
         const ready = c.flags[site.id] !== c.day;
         actors.push({ y: site.y, draw: () => drawWoodsSupply(g, site, ready) });
       }
-      if (stage === 'concluida') actors.push({ y: CISTERN_MOUTH.y - 4, draw: () => drawCisternMouth(g) });
+    }
+    if (cisternEntranceAvailable(c) || woodsSupply(c) === 'concluida') {
+      actors.push({ y: CISTERN_MOUTH.y - 4, draw: () => drawCisternMouth(g) });
     }
   } else {
     for (const spot of spots) actors.push({ y: spot.y, draw: () => drawMissionSpot(spot) });
@@ -5681,12 +8053,19 @@ function paint() {
       illustratedActor(post.shizune ? 'shizune' : 'moradora-academia'), postSpot.x - 12, postSpot.y - 4,
     );
   }
+  const bouquet = flowerOrder(c);
+  const flowerStage = flowerShopStage(c);
+  if (bouquet && m.id === BOUQUETS[bouquet].map && (flowerStage === 'entrega' || flowerStage === 'concluida')) {
+    const { x, y } = BOUQUETS[bouquet].spot;
+    actors.push({ y: y - 5, draw: () => drawBouquetDelivery(g, x, y - 5, m.id === 'hospital', flowerStage === 'concluida') });
+  }
   if (c.map === 'hospital' && hospital(c).state === 'aberto') {
     drawAt(KAEDE.actor, HOSPITAL_DESK.x, 151);
     if (firstCare(c) === 'observacao' || firstCare(c) === 'pratica') {
       drawAt(illustratedActor('morador-academia'), HOSPITAL_PATIENT.x, HOSPITAL_PATIENT.y);
     }
   }
+  if (c.map === 'dojo-hyuga' && hyugaDojoOpen(c)) drawAt(SAYO.actor, HYUGA_HOST_FEET.x, HYUGA_HOST_FEET.y);
   if (c.map === 'torre') {
     drawAt(TOWER_RECEPTIONIST.actor, TOWER_RECEPTION.x, 163);
     drawAt(TOWER_CLERK.actor, TOWER_DESK.x, 163);
@@ -5788,7 +8167,14 @@ function paint() {
     }
   }
   const me: Actor = { role: 'player', look: { ...c.profile }, bandana: c.rank !== 'Estudante da Academia' };
-  actors.push({ y: c.y, draw: () => drawActor(g, c!.x, c!.y, me, c!.dir, walkFrame < 0 ? idlePose(clock, 0, calm.matches) : walkFrame, clock < gestureUntil) });
+  const cargo = akimichiCargo(c);
+  const supply = senjuAnnexTrial(c);
+  actors.push({ y: c.y, draw: () => {
+    drawActor(g, c!.x, c!.y, me, c!.dir, walkFrame < 0 ? idlePose(clock, 0, calm.matches) : walkFrame, clock < gestureUntil);
+    if (cargo) drawAkimichiBale(g, c!.x, c!.y, c!.dir, cargo.load);
+    if (kaguyaDrillCarrying(c!)) drawRescueCarry(g, c!.x, c!.y, c!.dir);
+    if (supply?.step === 'entregar') drawSenjuParcel(g, c!.x, c!.y, c!.dir, SENJU_ANNEX_REQUESTS[supply.request].package);
+  } });
   paintWorld(g, m, camera, cv.width, cv.height, actors, c.period);
   if (contact && !busy) {
     const activeContact = contact;
@@ -5883,11 +8269,49 @@ function isChapterActor(camp: Campaign, id: string) {
 // ——— Seta de objetivo ———
 const EXIT_TO: Partial<Record<MapId, { x: number; y: number }>> = {
   campo: { x: 622, y: 240 }, sala: { x: 240, y: 262 }, torre: { x: TOWER_ENTRY.x, y: TOWER_EXIT.y }, hospital: { x: HOSPITAL_ENTRY.x, y: HOSPITAL_EXIT.y },
+  [AKIMICHI_PATIO_MAP]: { x: AKIMICHI_PATIO_ENTRY.x, y: AKIMICHI_PATIO_EXIT.y },
+  [INUZUKA_YARD_MAP]: { x: INUZUKA_YARD_EXIT.x + INUZUKA_YARD_EXIT.w, y: INUZUKA_YARD_ENTRY.y },
+  [ABURAME_GARDEN_MAP]: { x: ABURAME_GARDEN_ENTRY.x, y: ABURAME_GARDEN_EXIT.y },
+  [SEAL_ROOM_MAP]: { x: SEAL_ROOM_ENTRY.x, y: SEAL_ROOM_EXIT.y },
+  [UCHIHA_COURT_MAP]: { x: UCHIHA_COURT_ENTRY.x, y: UCHIHA_COURT_EXIT.y },
+  [SENJU_ANNEX_MAP]: { x: SENJU_ANNEX_ENTRY.x, y: SENJU_ANNEX_EXIT.y },
+  [SARUTOBI_POST_MAP]: { x: SARUTOBI_POST_ENTRY.x, y: SARUTOBI_POST_EXIT.y },
+  [FUMA_POST_MAP]: { x: FUMA_POST_ENTRY.x, y: FUMA_POST_EXIT.y },
+  [KAGUYA_DRILL_MAP]: { x: KAGUYA_DRILL_ENTRY.x, y: KAGUYA_DRILL_EXIT.y },
+  [KURAMA_ROOM_MAP]: { x: KURAMA_ROOM_ENTRY.x, y: KURAMA_ROOM_EXIT.y },
+  [CHINOIKE_ROOM_MAP]: { x: CHINOIKE_ROOM_ENTRY.x, y: CHINOIKE_ROOM_EXIT.y },
+  [YUKI_ROOM_MAP]: { x: YUKI_ROOM_ENTRY.x, y: YUKI_ROOM_EXIT.y },
 };
 
 function questLocation(): MapGoal | null {
+  if (c?.map === YUKI_ROOM_MAP) return { map: YUKI_ROOM_MAP, ...(yukiRoomTrial(c)?.target ?? YUKI_ROOM_BOOK), lift: 20 };
+  if (c?.map === CHINOIKE_ROOM_MAP) return { map: CHINOIKE_ROOM_MAP, ...(chinoikeRoomTrial(c)?.target ?? CHINOIKE_ROOM_BOOK), lift: 20 };
+  if (c?.map === KURAMA_ROOM_MAP) return { map: KURAMA_ROOM_MAP, ...(kuramaRoomTrial(c)?.target ?? KURAMA_ROOM_BOOK), lift: 20 };
+  const brace = c && kaguyaDrill(c);
+  if (brace) return { map: KAGUYA_DRILL_MAP, ...brace.target, lift: 22 };
+  const flow = c && cisternFlowTrial(c);
+  if (flow) return { map: 'cisterna', ...flow.target, lift: 25 };
+  const cargo = c && akimichiCargo(c);
+  if (cargo) return { map: AKIMICHI_PATIO_MAP, ...cargo.target, lift: 18 };
+  const watch = c && sarutobiPostTrial(c);
+  if (watch) return { map: SARUTOBI_POST_MAP, ...watch.target, lift: 22 };
+  const fuma = c && fumaPostTrial(c);
+  if (fuma) return { map: FUMA_POST_MAP, ...fuma.target, lift: 22 };
+  const supply = c && senjuAnnexTrial(c);
+  if (supply) return supply.step === 'entregar' ? { map: 'hospital', ...HOSPITAL_DESK, lift: 27 }
+    : { map: SENJU_ANNEX_MAP, ...(supply.step === 'embalar' ? SENJU_ANNEX_PACK : SENJU_ANNEX_REGISTER), lift: 18 };
+  const round = c && uchihaLanternTrial(c);
+  if (round) return round.count === round.order.length ? { map: UCHIHA_COURT_MAP, ...UCHIHA_COURT_DESK, lift: 17 } : null;
+  const seal = c && sealRoomTrial(c);
+  if (seal) return { map: SEAL_ROOM_MAP, ...seal.target, lift: 30 };
+  const garden = c && aburameGardenTrial(c);
+  if (garden) return garden.step === 'escolha' ? null : { map: ABURAME_GARDEN_MAP, ...garden.target, lift: 18 };
+  if (c && inuzukaScentActive(c)) {
+    const next = INUZUKA_SCENT_STATIONS.find(station => c!.flags[station.id] !== true) ?? INUZUKA_SCENT_BOARD;
+    return { map: INUZUKA_YARD_MAP, ...next, lift: 17 };
+  }
   if (!c || missionDeferred(c) || assignmentPaused(c)) return null;
-  if (c.map === 'cisterna' || c.map === 'dojo-hyuga') return null;
+  if (c.map === 'cisterna' || c.map === 'dojo-hyuga' || c.map === KAGUYA_DRILL_MAP) return null;
   if (valleyReportPending(c)) return { map: 'rua', ...VALE_REPORT, lift: 47 };
   if (c.map === 'torre') {
     const desk = towerMissionDesk(c);
@@ -5962,6 +8386,7 @@ function questTarget(): { x: number; y: number; lift: number } | null {
   if (goal.regional && (c.map === goal.map || (geninStage(c) !== 'busca' && c.map !== 'rua'))) return null;
   if (goal.map !== c.map) {
     if (c.map === 'rua' && goal.map === 'campo') return { x: 22, y: 248, lift: 18 };
+    if (c.map === 'hospital' && goal.map === SENJU_ANNEX_MAP) return { ...SENJU_ANNEX_DOOR, lift: 18 };
     const ex = EXIT_TO[c.map] ?? (map().exits[0]?.to === 'rua' ? { x: 16, y: 160 } : undefined);
     return ex ? { x: ex.x, y: ex.y, lift: 18 } : null;
   }
@@ -6015,6 +8440,7 @@ function paintCover() {
 type Tab = 'ficha' | 'tecnicas' | 'relacoes' | 'diario' | 'calendario' | 'itens' | 'mapa' | 'sistema';
 const TABS: [Tab, string][] = [['ficha', 'Ficha'], ['tecnicas', 'Técnicas'], ['relacoes', 'Relações'], ['diario', 'Diário'], ['calendario', 'Calendário'], ['itens', 'Itens'], ['mapa', 'Mapa'], ['sistema', 'Sistema']];
 let tab: Tab = 'ficha';
+let atlasGuide: (ClanGuide & { target: ClanGuideTarget }) | undefined;
 function el(tag: string, cls = '', text = '') { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
 function row(a: string, b: string) { const r = el('div', 'row'); r.append(el('span', '', a), el('b', '', b)); return r; }
 function examScrollRow(label: string, status: string, kind: ExamScroll) {
@@ -6033,6 +8459,7 @@ function bar(v: number) { const b = el('div', 'bar-mini'); const i = el('i'); i.
 function openMenu() {
   if (!c || busy) return;
   held.clear();
+  atlasGuide = undefined;
   $('menuName').textContent = c.profile.name;
   $('menuSub').textContent = `${c.rank} · Dia ${c.day} · ${PERIODS[c.period]} · ${c.ryo} ryō`;
   refreshMenuPortrait();
@@ -6092,10 +8519,89 @@ function gearBenefit(gear: (typeof GEAR)[GearId]) {
   return 'stat' in gear ? `+${gear.bonus} ${gear.stat}` : `−${Math.round(gear.reduction * 100)}% de dano recebido`;
 }
 
+function clanGuideShortcut(camp: Campaign) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'clan-guide-button';
+  button.textContent = camp.profile.clan === 'Sem clã' ? 'Dicas de missões' : 'Dicas do clã';
+  button.onclick = () => {
+    tab = 'diario';
+    atlasGuide = undefined;
+    renderMenu();
+    $('tabBody').scrollTop = 0;
+    $('clan-guide-heading').focus();
+  };
+  return button;
+}
+
+function renderClanGuide(camp: Campaign) {
+  const section = el('section', 'clan-guide');
+  section.setAttribute('aria-labelledby', 'clan-guide-heading');
+  const heading = el('h3', '', camp.profile.clan === 'Sem clã' ? 'Dicas de missões' : `Dicas do clã ${camp.profile.clan}`);
+  heading.id = 'clan-guide-heading';
+  heading.tabIndex = -1;
+  section.append(heading);
+  function appendGuide(guide: ClanGuide) {
+    if (!guide.active && guide.title !== 'Missão de clã concluída') {
+      section.append(row(guide.title, guide.status), el('p', 'muted', guide.detail));
+    }
+    const target = guide.target;
+    if (target) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'clan-guide-button';
+      button.textContent = `Ver no mapa · ${target.label}`;
+      button.onclick = () => {
+        atlasGuide = { ...guide, target };
+        tab = 'mapa';
+        renderMenu();
+        $('tabBody').scrollTop = 0;
+      };
+      section.append(button);
+    }
+  }
+  appendGuide(clanGuide(camp));
+  const taijutsu = taijutsuGuide(camp);
+  if (taijutsu) appendGuide(taijutsu);
+  const residence = residenceGuide(camp);
+  if (residence) appendGuide(residence);
+  const grounds = naraGroundsGuide(camp);
+  if (grounds) appendGuide(grounds);
+  const flowers = flowerShopGuide(camp);
+  if (flowers) appendGuide(flowers);
+  const pavilion = akimichiPavilionGuide(camp);
+  if (pavilion) appendGuide(pavilion);
+  const kennel = inuzukaYardGuide(camp);
+  if (kennel) appendGuide(kennel);
+  const garden = aburameGardenGuide(camp);
+  if (garden) appendGuide(garden);
+  const sealRoom = sealRoomGuide(camp);
+  if (sealRoom) appendGuide(sealRoom);
+  const courtyard = uchihaCourtyardGuide(camp);
+  if (courtyard) appendGuide(courtyard);
+  const annex = senjuAnnexGuide(camp);
+  if (annex) appendGuide(annex);
+  const watch = sarutobiPostGuide(camp);
+  if (watch) appendGuide(watch);
+  const fuma = fumaPostGuide(camp);
+  if (fuma) appendGuide(fuma);
+  const flow = cisternFlowGuide(camp);
+  if (flow) appendGuide(flow);
+  const brace = kaguyaDrillGuide(camp);
+  if (brace) appendGuide(brace);
+  const echoes = kuramaRoomGuide(camp);
+  if (echoes) appendGuide(echoes);
+  const measurements = yukiRoomGuide(camp);
+  if (measurements) appendGuide(measurements);
+  const plates = chinoikeRoomGuide(camp);
+  if (plates) appendGuide(plates);
+  return section;
+}
+
 function renderMenu() {
   if (!c) return;
   const tabs = $('tabs');
-  tabs.replaceChildren(...TABS.map(([id, label]) => { const b = el('button', '', label); b.setAttribute('aria-selected', String(id === tab)); b.onclick = () => { tab = id; renderMenu(); if (id === 'mapa') tabs.querySelector<HTMLButtonElement>('[aria-selected=true]')?.focus(); }; return b; }));
+  tabs.replaceChildren(...TABS.map(([id, label]) => { const b = el('button', '', label); b.setAttribute('aria-selected', String(id === tab)); b.onclick = () => { atlasGuide = undefined; tab = id; renderMenu(); $('tabBody').scrollTop = 0; if (id === 'mapa') tabs.querySelector<HTMLButtonElement>('[aria-selected=true]')?.focus(); }; return b; }));
   const body = $('tabBody');
   body.replaceChildren();
   if (tab === 'ficha') {
@@ -6107,7 +8613,7 @@ function renderMenu() {
     const g2 = el('div', 'grid2');
     g2.append(row('Patente', c.rank), row('Nível', String(level(c))), row('Poder de combate', bonus ? `${power} (+${bonus})` : String(power)), row('Reputação', String(c.reputation)),
       row('Clã', c.profile.clan), row('Afinidade', c.profile.element), row('Aldeia natal', c.profile.village), row('Idade', `${c.age} anos`));
-    body.append(g2);
+    body.append(g2, clanGuideShortcut(c));
     const gearId = equippedGear(c);
     if (gearId) {
       const gear = GEAR[gearId];
@@ -6120,86 +8626,27 @@ function renderMenu() {
     const g3 = el('div', 'grid2');
     const visibleStats: Stat[] = [...ACADEMY_STATS];
     if (Object.hasOwn(c.jutsus, MEDICAL_PALM)) visibleStats.push('Ninjutsu médico');
-    if (campaignJutsus(c).some(j => j.category === 'Fūinjutsu')) visibleStats.push('Fūinjutsu');
+    if (sealRoomKnown(c) || campaignJutsus(c).some(j => j.category === 'Fūinjutsu')) visibleStats.push('Fūinjutsu');
     for (const s of visibleStats) {
       const d = el('div');
       const drill = trainingFor(s);
       const bonus = effective[s] - c.stats[s];
       d.append(row(s, bonus ? `${effective[s]} (+${bonus})` : String(effective[s])), bar(progressPercent(c, s)));
       if (drill) d.append(el('small', 'stat-training', drill.station));
+      else if (s === 'Fūinjutsu' && sealRoomUnlocked(c)) d.append(el('small', 'stat-training', 'Sala dos Selos · Torre do Hokage'));
       g3.append(d);
     }
     body.append(g3);
   } else if (tab === 'tecnicas') {
-    const heritage = yukiHint(c);
-    if (heritage) {
+    body.append(clanGuideShortcut(c));
+    if (knowsByakuganScan(c)) {
       const card = el('div', 'card');
-      card.append(row('Herança Yuki', 'Hyōton'), el('p', 'muted', heritage));
-      body.append(card);
-    }
-    const sight = byakuganLesson(c);
-    if (sight || knowsByakuganScan(c)) {
-      const card = el('div', 'card');
-      const note = sight ? sight.ready ? 'Procure Neji no Campo de Treino à tarde.'
-        : `Domínio da Palma do Jūken ${sight.mastery}/${sight.minimum}%.`
-        : 'Use na leitura de rastros e em situações de reconhecimento. Custa 5 CH por uso.';
-      card.append(row('Byakugan', 'Visão de campo'), el('p', 'muted', note));
-      if (HYUGA_PATROL.eligible(c) && !hyugaPatrolStage(c)) {
-        card.append(el('p', 'muted', 'Converse com Hinata no Campo de Treino à tarde para usar a visão em uma ronda.'));
-      }
-      body.append(card);
-    }
-    const palms = hyugaPalmsTrial(c);
-    if (palms) {
-      const card = el('div', 'card');
-      card.append(row('Jūken', 'Treino de precisão'), el('p', 'muted', 'Converse com Neji no Campo de Treino à tarde.'));
-      if (palms.missing.length) card.append(el('p', 'muted', palms.missing.join(' · ')));
+      card.append(row('Byakugan', 'Visão de campo'),
+        el('p', 'muted', 'Use na leitura de rastros e em situações de reconhecimento. Custa 5 CH por uso.'));
       body.append(card);
     }
     if (hyugaDojoPracticeOptions(c).length && hyugaDojoOpen(c)) {
       body.append(el('p', 'muted', 'Prática de precisão com Neji pela manhã no Dojô Hyūga, a leste da Torre do Hokage.'));
-    }
-    const kaiten = kaitenLesson(c);
-    if (kaiten) {
-      const card = el('div', 'card');
-      card.append(row(kaiten.technique.name, 'Treino defensivo'));
-      card.append(el('p', 'muted', kaiten.missing.length ? kaiten.missing.join(' · ') : 'Procure Neji no Dojô Hyūga pela manhã.'));
-      body.append(card);
-    }
-    const akimichi = akimichiRollLesson(c);
-    if (akimichi) {
-      const card = el('div', 'card');
-      card.append(row(akimichi.technique.name, AKIMICHI_DRILL_TITLE));
-      card.append(el('p', 'muted', akimichi.missing.length ? akimichi.missing.join(' · ') : 'Fale com Chōji no Campo de Treino à tarde.'));
-      body.append(card);
-    }
-    const clan = clanLesson(c);
-    if (clan) {
-      const card = el('div', 'card');
-      card.append(row(`Tradição ${c.profile.clan}`, 'Treino de clã'), el('p', 'muted', clan.locationHint));
-      if (clan.missing.length) card.append(el('p', 'muted', clan.missing.join(' · ')));
-      body.append(card);
-    }
-    if (UZUMAKI_ARCHIVE.eligible(c) && !uzumakiArchiveStage(c)) {
-      body.append(el('p', 'muted', 'Converse com Aki na Torre do Hokage sobre um uso do Selo de Dissipação em campo.'));
-    }
-    if (NARA_CROSSING.eligible(c) && !naraCrossingStage(c)) {
-      body.append(el('p', 'muted', 'Converse com Shikamaru no Campo de Treino à tarde para usar a Sombra de Imitação em campo.'));
-    }
-    if (YAMANAKA_SIGNAL.eligible(c) && !yamanakaSignalStage(c)) {
-      body.append(el('p', 'muted', 'Converse com Ino no Campo de Treino à tarde para usar o Pulso Mental em campo.'));
-    }
-    if (ABURAME_SCOUT.eligible(c) && !aburameScoutStage(c)) {
-      body.append(el('p', 'muted', 'Converse com Shino no Campo de Treino à tarde para usar a colônia em reconhecimento.'));
-    }
-    if (INUZUKA_PATROL.eligible(c) && !inuzukaPatrolStage(c)) {
-      body.append(el('p', 'muted', 'Converse com Kiba no Campo de Treino à tarde para praticar o faro em uma patrulha.'));
-    }
-    if (SENJU_DELIVERY.eligible(c) && !senjuDeliveryStage(c)) {
-      body.append(el('p', 'muted', 'Converse com Kaede no Hospital de Konoha para praticar o Segundo Fôlego em campo.'));
-    }
-    if (SARUTOBI_SIGNAL.eligible(c) && !sarutobiSignalStage(c)) {
-      body.append(el('p', 'muted', 'Converse com Asuma no Campo de Treino à tarde para aplicar a Brasa de Cobertura em uma ronda.'));
     }
     const tomoe = sharinganStage(c);
     if (tomoe) {
@@ -6262,7 +8709,17 @@ function renderMenu() {
       body.append(card);
     }
   } else if (tab === 'diario') {
-    body.append(row('Momento da campanha', WORLD_PHASE_LABELS[worldPhase(c)]));
+    const clanJournal = renderClanGuide(c);
+    const naraTrail = naraSafeTrail(c);
+    if (naraTrail && naraGroundsStage(c) !== 'concluida') for (const route of naraTrailReads(c)) {
+      clanJournal.append(row(NARA_TRAILS[route].label, NARA_TRAIL_NOTES[naraTrail][route]));
+    }
+    if (naraGroundsStage(c) === 'concluida') clanJournal.append(row(NARA_GROUNDS.title, naraGroundsLabel(c) ?? 'Concluída'));
+    const delivered = flowerOrder(c);
+    if (delivered && flowerShopStage(c) === 'concluida') {
+      clanJournal.append(row(FLOWER_MISSION_TITLE, `Concluída · Entrega ao ${BOUQUETS[delivered].recipient}`));
+    }
+    body.append(clanJournal, row('Momento da campanha', WORLD_PHASE_LABELS[worldPhase(c)]));
     const stage = geninStage(c);
     const preferred = guyPreference(c);
     if (preferred && !stage) body.append(row('Preferência de equipe', `Time Guy · ${CHARACTERS[preferred].name}`));
@@ -6295,7 +8752,7 @@ function renderMenu() {
       body.append(card);
     }
     const mentoring = fieldMentoringProgress(c);
-    if (mentoring) body.append(row('Mentoria de taijutsu', mentoring));
+    if (mentoring && !taijutsuGuide(c)) body.append(row('Mentoria de taijutsu', mentoring));
     const relief = reliefPost(c);
     for (const mission of [ICHIRAKU_MISSION, bridgeShipment(c), RELIEF_RESUPPLY]) {
       const state = localMissionState<string>(c, mission);
@@ -6329,8 +8786,17 @@ function renderMenu() {
     if (supply) body.append(row(WOODS_SUPPLY_TITLE, supply));
     const cistern = cisternJournal(c);
     if (cistern) body.append(row(CISTERN_NAME, cistern));
+    const cylinder = hozukiCisternLabel(c);
+    if (cylinder) {
+      const card = el('div', 'card');
+      card.append(row(HOZUKI_CISTERN.title, cylinder));
+      const method = hozukiRecovery(c);
+      if (method) card.append(el('p', 'muted', method === 'fresta'
+        ? 'Cilindro recuperado com Hidratação Parcial.' : 'Cilindro recuperado na galeria seca.'), el('p', 'muted', HOZUKI_CYLINDER_NOTE));
+      clanJournal.append(card);
+    }
     const search = woodsSearchLabel(c);
-    if (search) body.append(row(WOODS_SEARCH_TITLE, search));
+    if (search && (c.profile.clan !== 'Sem clã' || woodsSearch(c) === 'concluida')) body.append(row(WOODS_SEARCH_TITLE, search));
     const mentorship = woodsMentorshipLabel(c);
     if (mentorship) body.append(row(WOODS_MENTORSHIP, mentorship));
     const legacy = legacyLabel(c);
@@ -6342,7 +8808,7 @@ function renderMenu() {
       if (uchihaRecordStage(c) === 'pistas') {
         for (const note of uchihaRecordNotes(c)) card.append(el('p', 'muted', note.journal));
       }
-      body.append(card);
+      clanJournal.append(card);
     }
     const hyuga = hyugaPatrolLabel(c);
     if (hyuga) {
@@ -6351,14 +8817,14 @@ function renderMenu() {
       if (hyugaPatrolStage(c) === 'sondagem') {
         for (const note of hyugaPatrolNotes(c)) card.append(el('p', 'muted', note.evidence));
       }
-      body.append(card);
+      clanJournal.append(card);
     }
     const uzumaki = uzumakiArchiveLabel(c);
     if (uzumaki) {
       const card = el('div', 'card');
       card.append(row(UZUMAKI_ARCHIVE.title, uzumaki));
       if (uzumakiArchiveStage(c) === 'fecho') card.append(el('p', 'muted', UZUMAKI_NOTE));
-      body.append(card);
+      clanJournal.append(card);
     }
     const nara = naraCrossingLabel(c);
     if (nara) {
@@ -6370,7 +8836,7 @@ function renderMenu() {
         const post = naraSuccessfulPost(c);
         if (post) card.append(el('p', 'muted', `Posição usada · ${post.label}`));
       }
-      body.append(card);
+      clanJournal.append(card);
     }
     const signal = yamanakaSignalLabel(c);
     if (signal) {
@@ -6380,7 +8846,7 @@ function renderMenu() {
       if (stage === 'escuta') card.append(el('p', 'muted', YAMANAKA_SIGNAL_NOTE));
       if (stage === 'aviso') card.append(el('p', 'muted', YAMANAKA_SIGNAL_FINDING));
       if (stage === 'relato') card.append(el('p', 'muted', yamanakaReport(c) === 'mensagem' ? 'Resposta enviada pela baliza.' : 'Aviso registrado no livro do abrigo.'));
-      body.append(card);
+      clanJournal.append(card);
     }
     const scouts = aburameScoutLabel(c);
     if (scouts) {
@@ -6395,7 +8861,7 @@ function renderMenu() {
         const route = aburameChosenRoute(c);
         if (route) card.append(el('p', 'muted', `Passagem confirmada · ${route.name}`));
       }
-      body.append(card);
+      clanJournal.append(card);
     }
     const scentPatrol = inuzukaPatrolLabel(c);
     if (scentPatrol) {
@@ -6409,13 +8875,22 @@ function renderMenu() {
       const report = inuzukaPatrolReport(c);
       if (report) card.append(el('p', 'muted', `${report.trail.name} · ${report.choice === 'dupla'
         ? 'Bolsa recuperada pelo jogador e seu companheiro.' : 'Local sinalizado para a guarda.'}`));
-      body.append(card);
+      clanJournal.append(card);
     }
     const medicineDelivery = senjuDeliveryLabel(c);
     if (medicineDelivery) {
-      body.append(row(SENJU_DELIVERY.title, medicineDelivery));
+      clanJournal.append(row(SENJU_DELIVERY.title, medicineDelivery));
       const bridge = senjuDeliveryRoute(c);
-      if (bridge) body.append(el('p', 'muted', bridge.landing.label));
+      if (bridge) clanJournal.append(el('p', 'muted', bridge.landing.label));
+    }
+    const stretcher = kaguyaRescueLabel(c);
+    if (stretcher) {
+      const card = el('div', 'card');
+      card.append(row(KAGUYA_RESCUE.title, stretcher));
+      const method = kaguyaRescueMethod(c);
+      if (method) card.append(el('p', 'muted', method === 'espora'
+        ? 'Maca solta com a Espora Óssea.' : 'Maca solta com a corda e a cunha da ronda.'));
+      clanJournal.append(card);
     }
     const emberSignal = sarutobiSignalLabel(c);
     if (emberSignal) {
@@ -6425,7 +8900,49 @@ function renderMenu() {
       const report = sarutobiSignalReport(c);
       if (report) card.append(el('p', 'muted', `${report.post.label} · ${report.method === 'direto'
         ? 'Sinal enviado a favor do vento.' : 'Sinal conduzido com o anteparo.'}`));
-      body.append(card);
+      clanJournal.append(card);
+    }
+    const echo = kuramaEchoLabel(c);
+    if (echo) {
+      const card = el('div', 'card');
+      card.append(row(KURAMA_ECHO.title, echo));
+      if (kuramaEchoStage(c) !== 'concluida') {
+        for (const probe of kuramaEchoNotes(c)) card.append(el('p', 'muted', kuramaEchoClue(c, probe)));
+      }
+      clanJournal.append(card);
+    }
+    const returnCourse = fumaFieldLabel(c);
+    if (returnCourse) clanJournal.append(row(FUMA_FIELD.title, returnCourse));
+    const expedition = chinoikeExpeditionLabel(c);
+    if (expedition) {
+      const card = el('div', 'card');
+      card.append(row(CHINOIKE_EXPEDITION.title, expedition));
+      if (chinoikeExpeditionStage(c) === 'lacres') {
+        card.append(el('p', 'muted', chinoikeLedgerNote(c)));
+        for (const seal of CHINOIKE_SEALS) {
+          const state = chinoikeSealState(c, seal);
+          if (state !== 'intacto') card.append(row(seal.label, state === 'replica' ? 'Cópia de treino' : 'Reforço enfraquecido'));
+        }
+      }
+      clanJournal.append(card);
+    }
+    const supplyTrail = akimichiTrailLabel(c);
+    if (supplyTrail) {
+      const card = el('div', 'card');
+      card.append(row(AKIMICHI_TRAIL.title, supplyTrail));
+      const method = akimichiTrailMethod(c);
+      if (method) card.append(el('p', 'muted', method === 'calco'
+        ? 'Passagem liberada com o calço da patrulha.' : 'Passagem liberada com o impulso do Tanque Humano.'));
+      clanJournal.append(card);
+    }
+    const floodMark = yukiSurveyLabel(c);
+    if (floodMark) {
+      const card = el('div', 'card');
+      card.append(row(YUKI_SURVEY.title, floodMark));
+      const support = yukiReinforcement(c);
+      if (support) card.append(el('p', 'muted', support === 'guarda' ? 'Gelo reforçado com a Guarda Cristalina.'
+        : 'Gelo preso ao apoio com as amarras da ronda.'));
+      clanJournal.append(card);
     }
     const evacuation = invasionRoute(c);
     if (evacuation) {
@@ -6550,6 +9067,18 @@ function renderMenu() {
   } else if (tab === 'mapa') {
     renderMapAtlas(body, {
       maps, player: c, objective: objective(c), goal: questLocation(), missionSpots, serviceSpots,
+      guide: atlasGuide,
+      walkingClosure: (from, to) => walkingExitClosure(c!, from, to),
+      passages: [
+        { from: 'rua', to: 'sala', door: maps.rua.spots.find(spot => spot.id === 'academia')!, closure: academyEntranceClosure(c) ?? (academyMorning(c) === 'free' ? 'Hoje o Campo de Treino está livre.' : undefined) },
+        { from: 'rua', to: 'torre', door: TOWER_DOOR, closure: towerEntranceClosure(c) },
+        { from: 'rua', to: 'hospital', door: HOSPITAL_DOOR, closure: hospitalEntranceClosure(c) },
+        ...CLAN_ENTRANCES.map(({ from, to, door, closure }) => ({ from, to, door, closure: closure(c!) })),
+        ...(cisternEntranceKnown(c) ? [{
+          from: 'bosque' as const, to: 'cisterna' as const, door: { ...CISTERN_MOUTH, label: CISTERN_NAME },
+          closure: cisternEntranceAvailable(c) ? undefined : 'A entrada da cisterna reabre quando a patrulha liberar a trilha.',
+        }] : []),
+      ],
       paint: (g, area) => paintWorld(g, area, { x: 0, y: 0 }, area.w, area.h, [], 0, false),
     });
   } else if (tab === 'sistema') {

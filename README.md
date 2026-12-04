@@ -1,10 +1,10 @@
 # Naruto: Ascensão Shinobi
 
-RPG 2D em pixel art, jogo de fã sem fins lucrativos. A **v0.5.44** dá uma nova arte à Cisterna da Patrulha na Floresta de Konoha.
+RPG 2D em pixel art, jogo de fã sem fins lucrativos.
 
 ## Jogar
 
-Abra `naruto_ascensao_v0.5.44.html` no navegador. O arquivo contém o jogo inteiro e funciona offline. Para apagar uma campanha, vá à lista de jornadas, use **Excluir save** no slot desejado e confirme.
+Abra a [build atual](deploy/index.html) no navegador. O arquivo contém o jogo inteiro e funciona offline. Para apagar uma campanha, vá à lista de jornadas, use **Excluir save** no slot desejado e confirme.
 
 Controles:
 
@@ -50,18 +50,18 @@ O histórico e a arquitetura estão em [STATUS.md](STATUS.md). A auditoria, a or
 
 - [Projeto Mestre](Projeto_Mestre.md), visão completa do jogo, sistemas e etapas de desenvolvimento.
 - [Status do desenvolvimento](STATUS.md), com o que foi feito, o que falta, os testes e a arquitetura.
-- [Versão 0.5.10](naruto_ascensao_v0.5.10.html), revisão de compatibilidade e progressão da campanha.
-- [Versão 0.5.9](naruto_ascensao_v0.5.9.html), travessia do Vale, duelo com avisos e desfechos relatados a Iruka.
-- [Versão 0.5.8](naruto_ascensao_v0.5.8.html), travessias e apoio de equipe na perseguição ao Quarteto do Som.
-- [Versão 0.5.7](naruto_ascensao_v0.5.7.html), investigação no Ichiraku, duelo com Kisame e duas rotas de retirada.
-- [Versão 0.5.6](naruto_ascensao_v0.5.6.html), dois postos na fronteira e dois caminhos para encontrar Tsunade.
-- [Versão 0.5.5](naruto_ascensao_v0.5.5.html), evacuação de Konoha com duas rotas e progresso salvo por grupo.
-- [Versão 0.5.4](naruto_ascensao_v0.5.4.html), sinais de Gaara e estados dos pergaminhos no Diário.
-- [Versão 0.5.3](naruto_ascensao_v0.5.3.html), prova escrita com situações táticas, duas rotas na floresta e troca de pergaminhos.
-- [Versão 0.5.2](naruto_ascensao_v0.5.2.html), investigação no cais, evacuação na ponte e duelos revisados.
-- [Versão 0.5.1](naruto_ascensao_v0.5.1.html), capítulos do Clássico até o Vale do Fim.
-- [Versão 0.5.0](naruto_ascensao_v0.5.0.html), partida de Konoha, estrada do riacho e primeiro acampamento.
-- [Versão 0.4.13](naruto_ascensao_v0.4.13.html), conversas e vínculos de equipe.
+- Versão 0.5.10, revisão de compatibilidade e progressão da campanha.
+- Versão 0.5.9, travessia do Vale, duelo com avisos e desfechos relatados a Iruka.
+- Versão 0.5.8, travessias e apoio de equipe na perseguição ao Quarteto do Som.
+- Versão 0.5.7, investigação no Ichiraku, duelo com Kisame e duas rotas de retirada.
+- Versão 0.5.6, dois postos na fronteira e dois caminhos para encontrar Tsunade.
+- Versão 0.5.5, evacuação de Konoha com duas rotas e progresso salvo por grupo.
+- Versão 0.5.4, sinais de Gaara e estados dos pergaminhos no Diário.
+- Versão 0.5.3, prova escrita com situações táticas, duas rotas na floresta e troca de pergaminhos.
+- Versão 0.5.2, investigação no cais, evacuação na ponte e duelos revisados.
+- Versão 0.5.1, capítulos do Clássico até o Vale do Fim.
+- Versão 0.5.0, partida de Konoha, estrada do riacho e primeiro acampamento.
+- Versão 0.4.13, conversas e vínculos de equipe.
 - [Versão 0.4.12](naruto_ascensao_v0.4.12.html), retratos de conversa ilustrados para os colegas, senseis e personagens de missão.
 - [Versão 0.4.11](naruto_ascensao_v0.4.11.html), ritmo livre para treinar entre as missões, Tazuna interativo e bônus de equipamento na Ficha.
 - [Versão 0.4.10](naruto_ascensao_v0.4.10.html), bandanas reposicionadas e personalizáveis.

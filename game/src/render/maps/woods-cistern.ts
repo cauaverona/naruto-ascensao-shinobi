@@ -1,5 +1,6 @@
 import materialsUrl from '../../assets/woods-cistern-materials.png';
 import { insidePolygon } from '../../core/geometry';
+import { CISTERN_FLOW_RACK, CISTERN_FLOW_WEIR } from '../../data/cistern-flow';
 import { WOODS_NAME } from '../../data/konoha-forest';
 import {
   CISTERN_CROSSING, CISTERN_DRAIN, CISTERN_EXIT, CISTERN_GALLERY, CISTERN_HALL, CISTERN_MOUTH, CISTERN_NAME, CISTERN_POOL,
@@ -214,6 +215,41 @@ function props(g: G, drained: boolean, tiles?: Materials) {
   px(g, seat.x + 9, seat.y - 5, 3, 4, '#614935');
 }
 
+function flowProps(g: G, tiles?: Materials) {
+  const bench = CISTERN_FLOW_RACK;
+  const x = bench.x, y = bench.y - 4;
+  ovalpx(g, x, y, 18, 4, '#2d382f');
+  for (const post of [x - 13, x + 9]) {
+    px(g, post, y - 14, 5, 14, '#443b2f');
+    px(g, post + 1, y - 12, 2, 10, '#846a48');
+  }
+  surface(g, x - 16, y - 21, 33, 9, '#75664e', tiles?.cedro);
+  px(g, x - 16, y - 21, 33, 2, '#a08354');
+  px(g, x - 15, y - 13, 31, 1, '#534a39');
+  px(g, x - 12, y - 22, 12, 6, '#d0bb83');
+  px(g, x - 9, y - 21, 7, 1, '#776848');
+  ovalpx(g, x + 9, y - 22, 5, 4, '#4d593f');
+  ovalpx(g, x + 9, y - 23, 4, 3, '#bc9d67');
+  px(g, x + 8, y - 24, 3, 1, '#e9d4a0');
+
+  const weir = CISTERN_FLOW_WEIR;
+  const wx = weir.x, wy = weir.y - 4;
+  ovalpx(g, wx, wy + 1, 20, 4, '#2e4037');
+  surface(g, wx - 15, wy - 33, 30, 32, '#54655a', tiles?.alvenaria);
+  px(g, wx - 15, wy - 34, 30, 3, '#899175');
+  for (const offset of [-10, 0, 10]) {
+    const width = 4 + (offset + 10) / 5;
+    const pipeX = wx + offset - Math.round(width / 2);
+    px(g, pipeX - 1, wy - 29, width + 2, 24, '#806543');
+    px(g, pipeX, wy - 27, width, 1, '#c7a373');
+    px(g, pipeX, wy - 26, width, 16, '#213e3a');
+    px(g, pipeX, wy - 17, width, 5, '#63998c');
+    px(g, pipeX, wy - 17, width, 1, '#a2ccad');
+  }
+  px(g, wx - 16, wy - 6, 32, 4, '#384940');
+  px(g, wx - 14, wy - 5, 28, 1, '#91ae8d');
+}
+
 function paintCistern(g: G, drained: boolean, water: number[][], tiles?: Materials) {
   const { w, h } = CISTERN_SIZE;
   px(g, 0, 0, w, h, '#1c292a');
@@ -242,6 +278,7 @@ function paintCistern(g: G, drained: boolean, water: number[][], tiles?: Materia
   for (const y of [232, 238, 244]) tread(g, 165, y, 39, 6, tiles?.alvenaria);
   for (const [x, y] of lanterns) lanternGlow(g, x, y);
   props(g, drained, tiles);
+  flowProps(g, tiles);
 }
 
 const mouth = offscreen(57, 40);
@@ -279,7 +316,7 @@ export function buildWoodsCistern(drained: boolean): GameMap {
     id: 'cisterna', name: CISTERN_NAME, region: 'Floresta de Konoha · Câmara de manutenção',
     w, h, ground, things: [], walls: [], bounds: { x: 25, y: 51, w: 320, h: 193 },
     walkable: (x, y) => onCisternFloor(x, y, drained), interior: true, lights: [],
-    spots: [CISTERN_DRAIN, CISTERN_TABLET, CISTERN_WHEEL, ...(drained ? [CISTERN_RECORD, CISTERN_REST] : [])],
+    spots: [CISTERN_DRAIN, CISTERN_TABLET, CISTERN_WHEEL, CISTERN_FLOW_RACK, CISTERN_FLOW_WEIR, ...(drained ? [CISTERN_RECORD, CISTERN_REST] : [])],
     exits: [{ rect: CISTERN_EXIT, to: 'bosque', arrive: CISTERN_RETURN, label: WOODS_NAME }],
     ambient: (screen, time, reduced) => {
       if (reduced) return;

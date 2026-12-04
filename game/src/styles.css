@@ -209,6 +209,13 @@ button:disabled{opacity:.45;cursor:default}
 .bandana-controls select{min-height:38px;padding:4px 8px;font:inherit;color:var(--ink);background:#fff8e6;border:2px solid var(--wood-light)}
 .bandana-controls select:focus-visible{outline:2px solid var(--fire);outline-offset:2px}
 .bandana-picker canvas{display:block;width:160px;max-width:100%;height:auto;image-rendering:pixelated;border:1px solid var(--paper3);background:#d9ccac}
+.clan-guide{margin:0 0 12px;padding:10px 12px;background:#f4e9cf;border:2px solid #a99c74;border-left:5px solid #657354}
+.tabbody .clan-guide h3{margin:0 0 6px;color:#394838}
+.clan-guide h3:focus{outline:none}
+.clan-guide p{margin:6px 0 0}
+.clan-guide-button{display:inline-block;max-width:100%;min-height:36px;margin:8px 0 4px;padding:5px 10px;border:2px solid #4f6349;background:#e0e5ce;color:#293d2c;text-align:left;cursor:pointer}
+.clan-guide-button:hover{background:#edf0dd}
+.clan-guide-button:focus-visible{outline:2px solid #9a583c;outline-offset:2px}
 .stat-training{display:block;margin-top:3px;font-size:.86em;color:var(--ink-soft)}
 .bar-mini{height:6px;background:var(--paper2);overflow:hidden;margin:2px 0 6px}.bar-mini i{display:block;height:100%;background:var(--fire)}
 .entry{padding:8px 0;border-bottom:2px dotted var(--paper3)}
@@ -233,7 +240,7 @@ button:disabled{opacity:.45;cursor:default}
 .atlas-legend{display:flex;flex-wrap:wrap;gap:4px 13px;padding:8px 2px 0;color:#654d37;font-size:14px}
 .atlas-legend span,.atlas-point{display:flex;align-items:center;gap:7px}
 .atlas-key,.atlas-pin span{display:block;width:11px;height:11px;flex:none;background:var(--marker);border:2px solid #302b24}
-.atlas-player{--marker:#fff7e0}.atlas-objective{--marker:#f8cf68}.atlas-exit{--marker:#8fd3e4}
+.atlas-player{--marker:#fff7e0}.atlas-objective{--marker:#f8cf68}.atlas-exit{--marker:#8fd3e4}.atlas-closed{--marker:#ae785c}
 .atlas-key.atlas-place,.atlas-pin.atlas-place{--marker:#e7dda8}.atlas-mission{--marker:#e49ca4}
 .atlas-key.atlas-objective,.atlas-pin.atlas-objective span{transform:rotate(45deg)}
 .atlas-key.atlas-player,.atlas-pin.atlas-player span{border-radius:50%;border:2px solid #473824}
@@ -254,6 +261,10 @@ button:disabled{opacity:.45;cursor:default}
 .atlas-places{display:grid;gap:3px}
 .atlas-places .atlas-point{width:100%;min-height:29px;cursor:pointer;text-align:left;line-height:1.2;color:#4e3b2c;border:1px solid #d5bd91;background:#fbf1db;font-size:14px;padding:5px 6px;overflow-wrap:anywhere}
 .atlas-places .atlas-point:hover,.atlas-places .atlas-point[aria-pressed=true]{background:#ead2a0;border-color:#a57a4c}
+.atlas-places .atlas-point.is-active{background:#ead2a0;border-color:#a57a4c}
+.atlas-guide{background:#e3e5c9;border-left-color:#617853}
+.atlas-guide-status{color:#405a46;font-weight:bold}
+.atlas-guide .atlas-go{margin-right:4px}
 .atlas-point b{margin-left:auto;color:#3d6467}
 @media(max-width:650px){
   .atlas-layout{grid-template-columns:minmax(0,1fr)}
@@ -344,12 +355,14 @@ button:disabled{opacity:.45;cursor:default}
   box-shadow:inset 0 0 0 2px #b59eb0,inset 0 0 0 4px #60546d,0 6px #292135;
 }
 .mini[data-presentation="yamanaka-signal"] .mini-opts button:only-child{grid-column:1/-1}
+.mini[data-presentation="sarutobi-post"] .mini-opts button:only-child,.mini[data-presentation="kurama-room"] .mini-opts button:only-child,.mini[data-presentation="kurama-room"] .mini-opts button:nth-child(4),.mini[data-presentation="chinoike-room"] .mini-opts button:nth-child(4){grid-column:1/-1}
 .mini[data-presentation="akimichi-track"]{
   background:#47362e;border-color:#312720;
   box-shadow:inset 0 0 0 2px #b5966c,inset 0 0 0 4px #645042,0 6px #30251d;
 }
 .mini[data-presentation="akimichi-track"] .mini-opts{grid-template-columns:repeat(2,minmax(0,1fr))}
 .mini[data-presentation="akimichi-track"] .mini-opts button:only-child{grid-column:1/-1}
+.mini[data-presentation="fuma-return"] .mini-opts{grid-template-columns:repeat(2,minmax(0,1fr))}
 .mini[data-presentation="hyuga-dojo"]{
   background:#41374f;border-color:#2a2437;
   box-shadow:inset 0 0 0 2px #a990ae,inset 0 0 0 4px #595067,0 6px #261d31;

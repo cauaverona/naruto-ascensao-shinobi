@@ -187,6 +187,30 @@ class GameAudio {
     }
   }
 
+  playEchoBells(notes: readonly { frequency: number; at: number }[]) {
+    const ctx = this.ctx;
+    if (!ctx || !this.sfxOn || ctx.state !== 'running') return;
+    const start = ctx.currentTime + .025;
+    const bells = ctx.createGain();
+    bells.connect(this.sfxBus);
+    for (const { frequency, at } of notes) {
+      const time = start + at;
+      const envelope = ctx.createGain();
+      envelope.gain.setValueAtTime(.0001, time);
+      envelope.gain.exponentialRampToValueAtTime(.22, time + .008);
+      envelope.gain.exponentialRampToValueAtTime(.0001, time + .22);
+      envelope.connect(bells);
+      for (const [harmonic, volume] of [[1, 1], [2.39, .17]]) {
+        const oscillator = ctx.createOscillator(), partial = ctx.createGain();
+        oscillator.frequency.value = frequency * harmonic;
+        partial.gain.value = volume;
+        oscillator.connect(partial); partial.connect(envelope);
+        oscillator.start(time); oscillator.stop(time + .24);
+      }
+    }
+    return () => bells.disconnect();
+  }
+
   dispose() { clearInterval(this.timer); }
 }
 

@@ -11,6 +11,9 @@ export const CISTERN_WHEEL = { id: 'cisterna-roda', x: 281, y: 174, r: 19, label
 export const CISTERN_TABLET = { id: 'cisterna-placa', x: 179, y: 188, r: 18, label: 'Placa de manutenção' };
 export const CISTERN_RECORD = { id: 'cisterna-registro', x: 127, y: 87, r: 20, label: 'Prateleira de registros' };
 export const CISTERN_REST = { id: 'cisterna-descanso', x: 238, y: 88, r: 20, label: 'Banco seco' };
+export const HOZUKI_SLIT = { id: 'hozuki-fresta', x: 183, y: 160, r: 16, label: 'Fresta da comporta' };
+export const HOZUKI_GALLERY = { id: 'hozuki-galeria', x: 183, y: 91, r: 16, label: 'Nicho da galeria' };
+export const HOZUKI_CYLINDER_NOTE = 'Há três ondas gravadas no fecho. A cera está intacta e a marca da água cobre parte do desenho.';
 
 export const CISTERN_CROSSING = { x: 165, y: 115, w: 37, h: 36 };
 

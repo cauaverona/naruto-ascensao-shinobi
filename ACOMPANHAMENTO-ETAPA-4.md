@@ -1,7 +1,7 @@
 # Acompanhamento permanente da Etapa 4
 
 **Escopo:** concluir Naruto Clássico sobre a campanha existente. A Etapa 5 permanece fora do planejamento de execução.
-**Base auditada:** v0.5.13. **Versão local verificada:** v0.5.62.
+**Base auditada:** v0.5.13. **Versão local verificada:** v0.5.94.
 **Referências:** [Projeto Mestre 2.0](Projeto_Mestre.md), *Expansão e consolidação da Etapa 4* (4.1–4.15) e *Sistemas fundamentais, liberdade narrativa e conclusão de Naruto Clássico* (4.16–4.37), enviados como planejamento oficial.
 
 ## Como ler e atualizar
@@ -77,8 +77,8 @@ Depende das condições de A e B. Distritos reaproveitam estruturas de C. Primei
 
 | Subetapa | Estado e evidência | Critério para concluir |
 | --- | --- | --- |
-| 4.16 Clãs e linhagens | **Parcial.** Os 16 clãs e a origem sem clã têm caminhos próprios. Uchiha evolui o Sharingan até três tomoe e tem uma investigação que libera treino de Katon. Hyūga investiga sinais e pratica Jūken e Kaiten no dojô. Uzumaki usa selamento em campo, Nara usa cobertura numa interceptação e Akimichi aprende o Tanque Humano. Yamanaka usa o Pulso Mental para orientar uma ronda. Aburame divide a colônia entre reconhecimento e combate. Inuzuka rastreia com o companheiro em uma patrulha que pode fortalecer a dupla. Senju usa o Segundo Fôlego para levar remédios ao abrigo. Sarutobi usa a Brasa de Cobertura para sinalizar uma ronda. Yuki tem duas técnicas. | Ampliar os efeitos em exploração e combate, integrar mais missões e residências de clã e testar os perfis ao longo da campanha. |
-| 4.17 Residências | **Ausente.** Integrantes dos clãs já têm presença e conversas em locais compartilhados. | Integrar distritos e áreas familiares aos mapas existentes, com pessoas, treinamento e acesso condicionado. Testar morador, visitante e reputação. |
+| 4.16 Clãs e linhagens | **Parcial.** Os 16 clãs e a origem sem clã têm caminhos próprios. Uchiha evolui o Sharingan até três tomoe e tem uma investigação que libera treino de Katon. Hyūga investiga sinais e pratica Jūken e Kaiten no dojô. Uzumaki usa selamento em campo, Nara usa cobertura numa interceptação e Akimichi usa o Tanque Humano para liberar a ponte sul e conferir os mantimentos da patrulha. Yamanaka usa o Pulso Mental para orientar uma ronda. Aburame divide a colônia entre reconhecimento e combate. Inuzuka rastreia com o companheiro em uma patrulha que pode fortalecer a dupla. Senju usa o Segundo Fôlego para levar remédios ao abrigo. Sarutobi usa a Brasa de Cobertura para sinalizar uma ronda. Hōzuki usa a Hidratação Parcial para alcançar um trinco na cisterna e praticar entre pulsos de vazão. Kaguya usa a Espora Óssea para recuperar a maca da ronda e escorar a maca de treino antes do transporte. Kurama usa o Véu dos Sentidos para separar pistas de ecos ilusórios e treina ritmo e timbre com Kurenai na Sala dos Ecos. Fūma testa o retorno da shuriken em dois anéis. Chinoike usa o Olhar Escarlate para recuperar uma folha de expedição e ler o verso de chapas no anexo da Sala dos Selos. Yuki cria uma passagem de gelo para acessar a régua de cheia. | Ampliar os efeitos em exploração e combate, integrar mais missões e residências de clã e testar os perfis ao longo da campanha. |
+| 4.17 Residências | **Parcial.** No Dojô Hyūga, Sayo orienta as visitas e a confiança com Hinata ou Neji abre o treino comum. Moradores têm acesso ao caderno. Ren recebe moradores e convidados de Shikamaru para a ronda Nara. Ino orienta uma encomenda na Floricultura Yamanaka, com destinos e recompensas próprios. O Pátio Akimichi oferece um circuito de carga de dois níveis, acessível pela travessa ao sul do Ichiraku. O Canil Inuzuka tem uma pista de faro com o cão do jogador ou com Akamaru. O Horto Aburame tem um treino de voo e retorno dos batedores a partir da leitura do vento. A Sala dos Selos, na Torre do Hokage, oferece treino de conservação e restauro Uzumaki conectado ao caderno da margem. O Pátio do Leque preserva a decisão do registro Uchiha e oferece treino da Chama de Vigília. O Anexo Senju fornece pedidos de reposição que o jogador entrega a Kaede no Hospital. O Posto Sarutobi liga a Torre à ronda e oferece treino de leitura de sinais e de Brasa de Cobertura. O atlas informa o estado das entradas e o motivo do fechamento. Na margem leste da Floresta, o Posto Fūma oferece um circuito de Bukijutsu supervisionado por Tenten. | Estender a integração aos demais clãs, com pessoas, atividades, restrições de acesso e consequências próprias. |
 | 4.22 Mentoria | **Parcial.** Senseis ensinam em cenas próprias. Guy ensina a especialização sem clã e Neji ensina visão de campo. As lições de clã usam instrutores do Campo, do Hospital e da Torre, com exercícios, requisitos e recursos. A Floresta de Konoha mantém a mentoria opcional retomável. | Ampliar especialidades, desafios e mentores. Testar mudança de mentor e progressão em campanhas completas. |
 | 4.23 Jutsus e maestria | **Parcial.** Catálogo, domínio, treinamento e repertório montado automaticamente. O domínio de Estilhaços de Gelo libera uma segunda prova Yuki. O posto de técnicas oferece treino físico ou de selos conforme a técnica e cobra fôlego ou chakra. | Ampliar aquisição, preparo, custos e efeitos. Integrar variações, limites e configuração persistente do repertório. Testar restrições e efeitos em combate. |
 | 4.12 Recompensas e progressão | **Parcial.** Há XP, reputação, bônus condicionais, equipamentos e jutsus aprendidos em ações. | Usar 4.5 para recompensas, 4.32 para propriedade e D para desbloqueio de treino. Verificar recompensa coerente com participação, única, utilizável e preservada no save. |
@@ -471,4 +471,248 @@ Apoia A–G desde o início. A rodada final depende de todas as funcionalidades 
 - **Verificação automatizada.** 288 testes, TypeScript e build offline. Foram verificados os pontos acessíveis pela trilha, os dois regimes de vento, a tentativa dispersa, o anteparo, a resposta, a recarga e a recompensa única.
 - **Verificação no Chrome.** Usei um save da v0.5.61 para testar a oferta com Asuma, o cancelamento, a leitura do Diário, uma tentativa dispersa e os dois métodos de sinalização. Depois de recarregar, caminhei até a lanterna, entreguei os relatos e usei a Brasa de Cobertura em duelo.
 
-**Próxima prioridade.** Dar à Fluidez Hōzuki uma aplicação de campo ligada a um obstáculo de água.
+### v0.5.63 — O cilindro da cheia
+
+- Aki oferece a missão na Torre do Hokage para Genin Hōzuki que aprenderam a Hidratação Parcial. Aceitar libera a passagem da cisterna no atlas. A descoberta pela missão da reserva da patrulha continua disponível.
+- A Hidratação Parcial custa 8 CH e alcança o trinco pela fresta com a galeria ainda alagada. Pela rota alternativa, o jogador aciona a comporta e o volante, atravessa os degraus e retira o mesmo cilindro pelo nicho sem gastar chakra. Ambas as rotas preservam o cilindro e o estado da cisterna ao salvar.
+- O Diário registra os sinais do lacre para a conversa com Aki. Uma leitura incorreta pode ser revista. A entrega paga uma única vez 75 XP, 55 ryō, 1 de reputação e treino de domínio da técnica. O laudo fica disponível no arquivo da Torre.
+- **Verificação automatizada.** 291 testes, TypeScript e build offline. Foram verificados a autorização, as coordenadas, os custos, as duas rotas, o bloqueio durante a escolta, a recarga e a recompensa única.
+- **Verificação no Chrome.** Usei um save da v0.5.62 para conferir a oferta, a passagem no atlas, a caminhada até a fresta e o acesso pelo nicho após esvaziar a cisterna. Também conferi a falta de chakra, uma resposta incorreta a Aki, a entrega única após recarregar, o laudo no arquivo e a técnica em duelo.
+
+### v0.5.64 — A maca da ronda
+
+- Kaede oferece a busca no Hospital para Genin Kaguya que aprenderam a Espora Óssea. A maca ficou presa perto da ponte sul da Floresta de Konoha.
+- Usar a espora para soltar a maca custa 4 PV e 5 RES. O personagem precisa terminar com pelo menos 1 PV. Quem quiser poupar o braço pode examinar o suporte e buscar uma cunha e uma corda em pontos diferentes da floresta. Essa rota pode ser concluída mesmo com pouco PV ou sem fôlego.
+- O atlas marca os pontos disponíveis e o Diário acompanha a coleta. O save guarda as ferramentas e o método escolhido. A missão pausa quando a trilha está fechada ou durante a escolta de Iori.
+- Entregar a maca concede 70 XP, 55 ryō e uma compressa de Kaede uma única vez. O uso em campo dá mais domínio da Espora Óssea do que a revisão da técnica depois de usar ferramentas.
+- **Verificação automatizada.** 294 testes, TypeScript e build offline. Foram verificados os acessos pela trilha, o limite de PV e fôlego, a coleta persistente, a suspensão, as duas rotas e a recompensa única.
+- **Verificação no Chrome.** Usei um save da v0.5.63 para conferir a oferta, a chegada à maca, o cancelamento, o limite da Espora Óssea e a alternativa sem fôlego. Recarreguei entre as coletas, voltei a Kaede com as duas rotas e usei a compressa recebida. A técnica também foi usada em duelo.
+
+### v0.5.65 — Dicas do clã
+
+- Ficha e Técnicas têm o atalho **Dicas do clã** para o topo do Diário. O guia consulta o clã, a formação Genin, as técnicas, o domínio e a agenda para mostrar o próximo treino ou a próxima missão. O caderno Yuki e os exercícios sem missão de campo ganham indicação própria. Sem clã, o guia orienta a consultar Daizen pelas missões de Konoha.
+- **Ver no mapa** abre a área correspondente e marca o ponto de encontro quando conhecido. Ao aceitar uma missão, o Diário atualiza o destino conforme o passo atual. Anotações e pistas já descobertas ficam junto ao guia. O título de uma missão só aparece depois do desbloqueio.
+- **Verificação automatizada.** 308 testes, TypeScript e build offline. Os testes conferem as 11 ofertas de campo disponíveis e os próximos passos dos demais perfis, o horário dos mentores, os requisitos e o destino após aceitar uma missão ou recarregar um save.
+- **Verificação no Chrome.** Testei o atalho e a abertura do atlas pelo teclado, o marcador de Kaede, a troca de destino após aceitar a missão Kaguya, a Pedra de meditação dos Yuki, a agenda de Shikamaru e a orientação para personagem sem clã. Conferi o guia em 1280×720, 2560×1080 e 390×844.
+
+### v0.5.66 — O eco na trilha
+
+- Kurenai oferece a investigação à tarde no Campo de Treino para Genin Kurama que aprenderam o Véu dos Sentidos. Dicas do clã marca a mentora antes de aceitar, a floresta durante a busca e o Campo de Treino na entrega.
+- Cada aplicação do Véu dos Sentidos custa 7 CH e registra um detalhe no Diário. O jogador compara as observações antes de conferir uma das três estacas. A combinação varia por campanha. Escolher um eco falso permite rever as pistas sem perder recursos.
+- Voltar com a sineta concede uma única vez 75 XP, 55 ryō, domínio da técnica e vínculo com Kurenai. As escutas persistem ao recarregar e a investigação aguarda a reabertura da trilha durante a escolta.
+- **Verificação automatizada.** 313 testes, TypeScript e build offline. Os testes cobrem a agenda e os alvos do guia, os pontos alcançáveis, os três possíveis resultados, o custo das escutas, a suspensão, a recarga e a recompensa única.
+- **Verificação no Chrome.** Com um save da v0.5.65, conferi a oferta e seu cancelamento, os destinos no guia, a falta de chakra, as duas escutas, a recarga, a escolha incorreta e a entrega única. Usei o Véu dos Sentidos em duelo e confirmei que Asuma ainda oferece a missão Sarutobi.
+
+### v0.5.67 — A curva de volta
+
+- Tenten oferece a prática à tarde para Genin Fūma que aprenderam a Shuriken de Retorno. O guia aponta para o Campo de Treino ou para a clareira da floresta, conforme a agenda dela.
+- A prova tem dois anéis em alturas diferentes. O jogador escolhe a curva do lançamento e a faixa para receber a arma. Cada lançamento custa uma shuriken e 5 RES. Receber a arma devolve a munição e libera o próximo objetivo. Se cair, o atlas marca onde recolhê-la.
+- Cancelar antes do lançamento preserva os recursos. Faltas e interrupções depois do lançamento ficam registradas no save. A missão aguarda a reabertura da trilha durante a escolta.
+- O relato dos dois anéis concede uma única vez 75 XP, 55 ryō, domínio da Shuriken de Retorno e vínculo com Tenten.
+- **Verificação automatizada.** 317 testes, TypeScript e build offline. Foram verificados os arcos, os pontos alcançáveis, a agenda, os custos, a recarga, a suspensão, o recolhimento sem duplicar munição e a recompensa única.
+- **Verificação no Chrome.** Com um save da v0.5.66, conferi o marcador de Tenten, a falta de munição, os cancelamentos antes e depois do lançamento e a recuperação após recarregar. Completei os dois anéis, relatei a Tenten na floresta e usei a Shuriken de Retorno em duelo.
+
+### v0.5.68 — O lacre da expedição
+
+- Aki oferece a investigação para Genin Chinoike que aprenderam o Olhar Escarlate. O guia destaca o livro na ala direita da Torre. Copiar a descrição revela no Diário como distinguir a chapa original da réplica de treino.
+- Na floresta, cada reforço intacto custa 4 RES para enfraquecer. Só então o Olhar Escarlate pode ler o interior por 9 CH. As chapas enfraquecidas e as réplicas reconhecidas persistem no save. A investigação pausa com a trilha fechada ou durante a escolta.
+- A entrega concede uma única vez 75 XP, 60 ryō, 1 de reputação e domínio da técnica. A folha de rota fica consultável no arquivo da Torre.
+- **Verificação automatizada.** 321 testes, TypeScript e build offline. Foram verificados os dois possíveis originais, o guia, a ordem dos passos, os custos, as coordenadas da floresta, a recarga, a suspensão e a recompensa única.
+- **Verificação no Chrome.** Com um save da v0.5.67, confirmei os destinos no guia, caminhei até o livro, comparei os lacres e conferi os custos e a persistência do reforço ao recarregar. Entreguei a folha uma única vez, consultei o arquivo e usei o Olhar Escarlate após baixar os PV da rival no duelo.
+
+### v0.5.69 — A marca da cheia
+
+- Depois de aprender os Estilhaços de Gelo, o Genin Yuki pode aceitar a tarefa no caderno da família, na Pedra de meditação. O guia indica a ponte norte da floresta e acompanha a volta.
+- Formar a base custa 11 CH. O jogador pode firmá-la com a Guarda Cristalina por mais 8 CH ou buscar as amarras da ronda e usá-las por 5 RES. O gelo só se torna caminhável depois do reforço.
+- A régua fica sobre o trecho de gelo. A passagem continua firme depois da leitura e ao recarregar, permitindo voltar à ponte. O registro no caderno encerra a missão e paga uma vez 80 XP, 55 ryō e domínio dos Estilhaços. Quem usou a Guarda Cristalina ganha domínio também nela.
+- **Verificação automatizada.** 325 testes, TypeScript e build offline. A suíte verifica a conexão da plataforma com o piso original, a permanência após recarregar, as duas formas de sustentar o gelo, os custos, a suspensão e a entrega única.
+- **Verificação no Chrome.** Com um save da v0.5.68, conferi o guia, o limite da ponte antes de criar a passagem e os dois reforços. Caminhei até a régua, recarreguei sobre o gelo e voltei à ponte. Testei o registro único e a disponibilidade do treino da Guarda Cristalina depois de concluir pela rota das amarras.
+
+### v0.5.70 — A trilha do abastecimento
+
+- Depois de aprender o Tanque Humano, o Genin Akimichi pode aceitar a missão com Chōji à tarde no Campo de Treino. O Diário marca o tronco, o calço se o jogador decidir buscá-lo, a carroça e a entrega.
+- O tronco bloqueia a aproximação da ponte sul durante a missão. Usar o Tanque Humano custa 6 CH e 10 RES. O impulso sozinho exige que ainda sobrem 8 RES. Buscar o calço remove essa exigência. A ponte norte continua acessível e a colisão do tronco fica suspensa durante a escolta de Iori.
+- O jogador atravessa para conferir a carga e volta a Chōji. A entrega dá uma vez 80 XP, 60 ryō, um onigiri, domínio do Tanque Humano e vínculo com Chōji.
+- **Verificação automatizada.** 332 testes, TypeScript e build offline. A suíte confere a cobertura do guia para os 16 clãs, o acesso pela ponte norte durante a missão, os custos e a entrega uma única vez.
+- **Verificação no Chrome.** Com um save da v0.5.69, confirmei o bloqueio caminhando, os marcadores do mapa e as duas soluções. Recarreguei depois de mover o tronco, atravessei a ponte sul a pé e conferi a entrega a Chōji.
+
+### v0.5.71 — Ordens da vila e mentoria de taijutsu
+
+- O Diário de quem joga sem clã indica Daizen para as ordens Rank D e mostra quando a equipe pode aceitar, retomar ou entregar. Quando Aki oferece a busca na floresta, o Diário aponta para a recepção e passa a acompanhar a investigação, a escolta e o relatório.
+- O mesmo guia indica o treino de Rock Lee, o condicionamento com Guy e a prova do Passo de Contraguarda. Mostra os requisitos de vínculo e atributos conforme a etapa, além do horário e da necessidade de uma ação de treino.
+- A carroça Akimichi foi afastada da área de interação de Sabi. Quando a busca de Iori chega ao encontro na trilha sul, a missão Akimichi pausa e libera a passagem até terminar a escolta. Depois, volta ao mesmo ponto.
+- A revisão encontrou pagamentos-base de 55 a 80 XP e de 50 a 60 ryō nas missões de clã, com ganhos próprios de domínio, vínculos ou itens. O resgate público mantém 90 XP, 80 ryō e o pergaminho de rastreio tanto para personagens de clã quanto para os sem clã. Aki informa o pagamento antes da aceitação, e a escolha entre confronto e distração preserva o valor do resgate.
+- **Verificação automatizada.** 337 testes, TypeScript e build offline. Foram conferidos os gatilhos do guia, a ordem adiada e pausada, a mentoria até aprender a técnica, a sobreposição das missões e o pagamento único por dois perfis e métodos.
+- **Verificação no Chrome.** Em saves da v0.5.70, conferi o atlas, resolvi o resgate por distração, entreguei o relatório e passei na prova de Guy. No perfil Akimichi, confirmei a passagem livre durante o encontro de Sabi, a retomada da missão após a escolta e a travessia após remover o tronco pelas duas rotas.
+
+### v0.5.72 — Revisão da versão jogável
+
+- Interações próximas na floresta respeitam a distância entre os pontos. A carroça Akimichi e a coleta de cedro podem ser usadas na mesma visita.
+- No atlas, a passagem continua navegável quando também é o objetivo. Isso corrige o acesso ao mapa da sala pelo marcador da Academia na manhã de aula.
+- O save registra a leitura da introdução do primeiro dia. Se o jogador sair durante a introdução, pode lê-la na volta.
+- O README aponta para o HTML offline atual. O histórico mantém as notas das versões antigas presentes no texto e os links dos arquivos disponíveis.
+- **Verificação automatizada.** 337 testes, TypeScript, build offline e verificação de links da documentação. A suíte cobre os arcos, a graduação e a repescagem, missões de clã, combate, navegação e saves.
+- **Verificação no Chrome.** Reproduzi a disputa entre interações e a perda do clique no atlas na v0.5.71 e conferi as correções na v0.5.72. Testei criação e retomada de jornada, importação de save anterior, exportação, cancelamento e confirmação da exclusão. Também conferi as duas soluções Akimichi e a missão de Iori com o treino de Guy em um perfil sem clã.
+
+### v0.5.73 — Residência Hyūga
+
+- A varanda é acessível a Genin pela ala leste do Dojô Hyūga. Sayo explica como visitar a sala da família. Moradores entram diretamente. Visitantes desbloqueiam a sala com 8 de confiança com Hinata ou Neji.
+- O exercício **Passos no assoalho** treina Percepção e Controle de chakra de manhã ou à tarde. Uma tentativa completa custa 4 CH e 4 RES. Um sucesso por dia fica no save. O caderno da família é exclusivo para moradores. A instrução de Jūken e Kaiten continua no tatami central.
+- O Diário tem a indicação da residência e o atlas destaca Sayo ou as faixas do assoalho de acordo com o acesso. O anexo foi desenhado em código com a paleta de pedra, madeira e papel do dojô existente.
+- **Verificação automatizada.** 341 testes, TypeScript e build offline. Foram conferidos o corredor com a porta aberta e fechada, a volta à rua, as permissões de moradores e convidados, o encerramento durante a invasão, os custos e o limite diário.
+- **Verificação no Chrome.** Com um save da v0.5.72, caminhei até Sayo, confirmei o bloqueio sem convite e entrei como convidado. Testei o cancelamento e a conclusão da prova, o limite diário após recarregar, a leitura do caderno como morador, o alvo central e a saída para a rua.
+
+### v0.5.74 — Bosque dos Cervos
+
+- A clareira da Floresta de Konoha tem um abrigo Nara, visitável por Genin. Ren oferece **A ronda dos cervos** aos Nara ou a quem tem 8 de confiança com Shikamaru. O abrigo, a corça e os marcos foram desenhados em código sobre o mapa existente.
+- O jogador confere as pistas em dois pontos, compara as notas no Diário e marca a rota segura no próprio terreno. O cenário e as pistas sobrevivem à troca de dia ou recarga. Antes da entrega, a ronda pausa durante a escolta de Iori e volta ao mesmo ponto depois.
+- A rota escolhida fica sinalizada na floresta. A entrega única dá 60 XP pela ronda, 45 ryō, treino de Inteligência e Percepção e vínculo com Shikamaru. A atividade tem progresso próprio e convive com **Entre as sombras da ponte**.
+- **Verificação automatizada.** 344 testes, TypeScript e build offline. Foram cobertos o acesso por convite, as duas rotas, pistas e custos após recarregar, suspensão, recompensa única e as conexões pelas duas pontes.
+- **Verificação no Chrome.** Com saves da v0.5.73, conferi a visita pública, percorri os dois cenários como convidado e morador, testei a escolha malsucedida e a entrega única. Também confirmei o marcador da missão anterior dos Nara e repeti a visita e o treino da Residência Hyūga.
+
+### v0.5.75 — Floricultura Yamanaka
+
+- A casa a leste da praça virou uma floricultura com fachada, vasos e mesa de arranjos desenhados em pixel art no código. Após as primeiras missões Genin, Ino atende pela manhã quando está livre na vila. À tarde, segue a agenda existente no Campo de Treino.
+- Os Yamanaka e os visitantes com 8 de confiança com Ino escolhem uma encomenda para o Hospital ou o Memorial. O Diário guarda a ficha do pedido. Na mesa, é preciso escolher o maço e a proteção que atendem às condições do destino. A escolha e o arranjo sobrevivem à recarga e ao fechamento dos serviços.
+- A entrega deixa as flores no destino e paga uma única vez 60 XP, 50 ryō e vínculo com Ino. O Hospital concede uma compressa de Kaede. O Memorial concede 1 de reputação. A missão **A pausa no sinal** tem progresso independente.
+- **Verificação automatizada.** 348 testes, TypeScript e build offline. Foram verificados a agenda, os limites de acesso, a composição do arranjo, os destinos, a pausa durante o alarme e o pagamento único.
+- **Verificação no Chrome.** Com saves da v0.5.74, visitei a loja, fiz as duas entregas, conferi o Hospital fechado, a recarga e as recompensas. Testei também a retomada de uma posição antiga junto à mesa e o atendimento de Ino para **A pausa no sinal** à tarde.
+
+### v0.5.76 — Fachada da Floricultura Yamanaka
+
+- Fachada original gerada com a casa do protagonista e o Ichiraku como referências de textura, perspectiva e materiais. O sprite transparente de 106 × 79 pixels tem telhas em relevo, madeira sombreada, vidros e floreiras. Os tons da mesa de arranjos acompanham a nova fachada.
+- Para as próximas estruturas, usar a arte da Academia, da casa, do Ichiraku e do Hospital como referência e conferir a escala, a luz e a perspectiva no próprio mapa antes de fechar a arte.
+- **Verificação.** 348 testes, TypeScript e build offline. No Chrome, conferi a fachada de manhã e à noite e refiz as entregas ao Hospital e ao Memorial com saves da v0.5.75.
+
+### v0.5.77 — Pavilhão Akimichi
+
+- O Campo de Treino tem um pavilhão de madeira e telha com arte original de 84 × 55 pixels, usando a casa do protagonista e a Floricultura Yamanaka como referência. A abertura na fileira de árvores deixa a fachada e a baliza visíveis a partir do caminho.
+- Chōji orienta o **Circuito de carga** à tarde, após as primeiras missões Genin. Akimichi e visitantes com 8 de confiança podem levar um fardo pela baliza e pelo cavalete. O fardo leve treina Resistência. O reforçado exige Força 6 e treina Força e Resistência. O peso reduz a velocidade de caminhada e é visível no personagem.
+- O objetivo e o Diário indicam o próximo ponto. A ação e a Resistência são cobradas na entrega, limitada a uma por dia. O jogador pode interromper sem gastar recursos. Sair do Campo devolve o fardo. Reabrir um save do mesmo dia mantém a carga e o próximo ponto.
+- **Verificação automatizada.** 350 testes, TypeScript e build offline. Foram verificados o acesso, os custos, a ordem e a posição dos pontos, a retomada, a entrega única e a convivência com o aprendizado Akimichi.
+- **Verificação no Chrome.** Com saves da v0.5.76, percorri o circuito leve a pé, retomei entre os marcos e concluí o reforçado com a última ação do dia. Conferi a recuperação de uma posição antiga, o cancelamento manual e na saída, o limite diário e as opções **Circuito da expansão** e **A trilha do abastecimento** com Chōji.
+
+### v0.5.78 — Circuito transferido para o Pátio Akimichi
+
+- O pavilhão e os dois pontos do circuito foram levados a um pátio próprio. A entrada sinalizada fica na travessa ao sul do Ichiraku e consta no atlas. O Diário mostra a entrada ou a próxima parada do circuito. O Campo de Treino recuperou a disposição anterior.
+- Chōji supervisiona o circuito no pátio quando está livre na vila. Seus treinos e a trilha do abastecimento continuam disponíveis no Campo. Saves com carga ativa na v0.5.77 retomam o percurso no pátio, com a etapa, a ação e a Resistência preservadas.
+- **Verificação.** 351 testes, TypeScript e build offline. No Chrome, percorri a travessa, entrei no pátio e concluí o treino passando pelos dois pontos a pé. Conferi o atlas, a recarga durante o circuito, a migração de um save anterior, a saída que devolve o fardo e a conversa com Chōji no Campo.
+
+### v0.5.79 — Canil Inuzuka
+
+- No fim da Rua da Academia, depois da floricultura, a placa com uma pata leva ao canil. O atlas liga as duas áreas. O abrigo de madeira tem telhas verde-oliva e sprite original de 108 × 70 pixels, gerado com o Pavilhão Akimichi e a Floricultura Yamanaka como referências. O PNG foi normalizado com transparência e escala de pixels inteiros.
+- À tarde, depois das primeiras missões Genin, Kiba oferece a **Pista de faro** aos Inuzuka e a visitantes com 8 de confiança. O cão acompanha a caminhada e fareja o cesto e a caixa. O Diário conserva a descrição das amostras. Akamaru acompanha a pista quando o jogador ainda não tem um companheiro.
+- A comparação correta custa 1 ação e 4 RES, treina Percepção e fortalece o vínculo com o companheiro próprio em 4. Há uma conclusão por dia. Uma resposta errada pode ser revista sem custo. Sair ou cancelar encerra a tentativa. Recarregar dentro do canil preserva a tentativa do mesmo dia. A patrulha **Rastro de cânfora** tem progresso independente.
+- **Verificação.** 353 testes, TypeScript, build offline e análise da transparência do sprite. No Chrome, conferi a entrada pelo atlas e a pé, o percurso, a recarga com uma amostra lida, a resposta errada e a correta, os limites de confiança e de dia, o cancelamento e a volta à rua. No mesmo save, concluí **Rastro de cânfora** e entreguei o relato a Kiba. Também repeti o circuito Akimichi.
+
+### v0.5.80 — Horto Aburame
+
+- A placa azul com o besouro, antes da primeira bifurcação da Floresta de Konoha, leva ao horto. O atelier usa um sprite original de 112 × 72 pixels, gerado com o canil e a floricultura como referência para iluminação, escala, telhas e madeira. O pátio tem canteiros, dois anteparos e uma pedra de pouso.
+- À tarde, após as primeiras missões Genin, Shino oferece **Voo de retorno** a Aburame e visitantes com 8 de confiança. A direção do vento muda com o dia. Escolha o anteparo, recolha os batedores e registre o voo. Se o vento devolver os insetos ao anteparo, recolha-os e tente de novo.
+- Há uma conclusão diária. O relatório custa 1 ação e 3 CH, treina Inteligência e aumenta o domínio da Colônia de Drenagem para quem usa a colônia própria. As porções em reconhecimento na floresta continuam ocupadas. Cancelar ou sair encerra o treino sem cobrança. Recarregar no horto retoma o voo do mesmo dia.
+- **Verificação.** 355 testes, TypeScript, build offline e controle de transparência do sprite. No Chrome, conferi a entrada a pé, o atlas, os dois anteparos, a retomada durante o voo, o limite de confiança, a saída e a conclusão de **Por baixo das folhas** depois do treino. Os testes cobrem também o bloqueio com todas as porções em reconhecimento.
+
+### v0.5.81 — Sala dos Selos Uzumaki
+
+- A porta com a espiral fica à esquerda da entrada da Torre do Hokage. Aki indica a sala e o atlas liga os dois espaços. A estante original de 188 × 72 pixels foi gerada com as artes da Torre e do Horto como referência. A sala usa madeira, tapetes estampados e lanternas próprias.
+- **Selagem de conservação** fica disponível à tarde após as primeiras missões Genin. O jogador consulta a condição do papel, escolhe um molde, executa três selos na mesa e confere o trabalho na caixa. A entrega custa 1 ação e 3 CH e treina Fūinjutsu. O atributo aparece na ficha depois da visita.
+- Entregar o caderno de **O fecho da margem** a Aki abre **Restauro da espiral**, com quatro selos, custo de 5 CH e progresso no Selo de Dissipação. Os dois exercícios compartilham o limite de uma conclusão por dia. Sair da sala encerra a tentativa sem cobrança. Recarregar dentro da sala retoma o traçado já registrado.
+- **Verificação.** 357 testes, TypeScript, build offline e análise de transparência do sprite. No Chrome, percorri a Torre e a sala a pé, testei o molde errado, o cancelamento, a recarga e a aferição. Concluí **O fecho da margem** pelos diálogos e pelo minijogo e conferi que a entrega liberou o restauro no mesmo save.
+
+### v0.5.82 — Pátio do Leque Uchiha
+
+- A placa com o leque, a oeste do Ichiraku, liga a Rua da Academia ao pátio. A entrada abre após as primeiras missões Genin e fecha durante os alertas da guarda. A saída continua disponível. A casa de vigília tem sprite original de 126 × 82 pixels, gerado com a casa do protagonista e o Horto Aburame como referência para a projeção, a madeira e a iluminação.
+- **A assinatura na margem** continua passando pelo Memorial, pela floresta e por Aki. A escolha de guardar o registro reservado ou publicar uma cópia sem nomes se reflete no painel do pátio. Depois da entrega, a mesa de vigília também ensina **Katon: Chama de Vigília**, mantendo a alternativa anterior no Campo de Treino.
+- Depois de aprender a técnica, a **Ronda das três lanternas** usa uma sequência diária que pode ser consultada no Diário. As luzes aparecem conforme o jogador passa pelos pontos. Errar a ordem apaga os focos. Cancelar ou sair interrompe a tentativa sem cobrança. O registro da ronda custa 1 ação e 6 CH e treina Controle de chakra e o domínio da técnica.
+- **Verificação.** 359 testes, TypeScript, build offline e análise de transparência do sprite. No Chrome, conferi o bloqueio e a reabertura, a ligação com o atlas, a investigação antiga, as duas formas de exibir o registro, o minijogo da técnica e a ronda com erro, recarga e recompensa.
+
+### v0.5.83 — Anexo Senju
+
+- A porta verde no corredor leste do Hospital de Konoha leva ao anexo quando o atendimento está aberto e as primeiras missões Genin foram concluídas. O atlas liga as duas salas. O armário original de 158 × 72 pixels foi gerado com o Hospital e a estante Uzumaki como referências para a madeira, a iluminação e a perspectiva.
+- Na **Reposição da enfermaria**, o pedido alterna entre a roupa dos leitos e os kits do plantão. O Diário guarda a ficha. Escolha a prateleira e a embalagem, carregue o volume e entregue-o a Kaede. A entrega treina Resistência e custa 1 ação e 5 RES. O volume aparece nas mãos e reduz a velocidade da caminhada.
+- O recibo de **Remédios para o abrigo** libera o pedido da reserva da ronda. A entrega reforça o domínio do Segundo Fôlego, concede uma compressa de Kaede e custa 1 ação e 8 RES. O Segundo Fôlego também pode ser usado na bancada uma vez por dia, com o custo de chakra da própria técnica.
+- Há uma entrega diária entre os pedidos. Cancelar ou sair do Hospital encerra a preparação. Recarregar no anexo ou no Hospital mantém o pedido do mesmo dia, inclusive o volume já embalado.
+- **Verificação.** 361 testes, TypeScript, build offline e análise da transparência do sprite. No Chrome, conferi o fechamento noturno, o atlas, a escolha de material e embalagem, a caminhada ao balcão, a recarga com o volume, a missão da floresta e a entrega da reserva.
+
+### v0.5.84 — Posto Sarutobi
+
+- A saída direita da Torre do Hokage leva ao terraço de vigilância após as primeiras missões Genin, enquanto a ronda estiver aberta. Aki indica o acesso e o atlas liga os espaços. A torre de vigia usa um sprite original de 84 × 104 pixels inspirado nas estruturas de madeira da vila.
+- No **Turno de vigília**, consulte o mirante, repita o código de Ponto, Traço e Duplo na bancada e responda no braseiro. O turno básico custa 1 ação e 4 RES e treina Percepção. A resposta avançada tem quatro sinais, usa 9 CH e treina também o domínio da **Brasa de Cobertura** após a entrega de **Sinal entre as margens**.
+- Os turnos compartilham uma conclusão diária. Sair do posto cancela a tentativa sem cobrança. Recarregar dentro do posto retoma a etapa registrada no mesmo dia.
+- **Verificação.** 363 testes, TypeScript, build offline e análise de transparência do sprite. No Chrome, conferi a entrada e o alerta, a leitura do código, o erro, a recarga, a resposta no braseiro e o turno avançado depois de concluir a missão na floresta.
+
+### v0.5.85 — Acessos e agendas dos clãs
+
+- As oito entradas de clã consultam a mesma regra no mundo e no atlas. O marcador de porta fechada informa o motivo ao ser selecionado. Durante o alerta, o Pátio Akimichi, o Canil Inuzuka e o Horto Aburame também suspendem visitas. As visitas públicas a esses três locais continuam possíveis antes da graduação, e os exercícios têm seus próprios requisitos.
+- Conferi as rotas de volta nas oito áreas. Todas permitem sair durante o fechamento. O Anexo Senju acompanha o plantão do Hospital, inclusive a extensão após o retorno de Tsunade.
+- O Diário consulta os tutores no local sugerido e evita indicar Neji no dojô durante expedições. A Floricultura mostra quando Ino está ausente ou quando a bancada está fechada e conserva a encomenda para o próximo turno. A ronda de Ren conserva o horário diurno.
+- **Verificação.** 372 testes, TypeScript e build offline. No Chrome, conferi as oito portas no atlas e no mundo durante um alerta, a entrada na reabertura, a saída a pé durante o fechamento e os horários do Anexo Senju e da bancada Yamanaka. Repeti o turno Sarutobi, a missão da floresta e o turno com Brasa no mesmo save de teste.
+
+### v0.5.86 — Posto Fūma
+
+- A placa da shuriken fica na margem leste da Floresta de Konoha. O posto abre após as primeiras missões Genin, conforme a guarda e a passagem da escolta. O atlas identifica a entrada, e a trilha de volta permanece livre. Os anteparos do Cedro e da Pedra têm cores, texturas e fundações próprias na mesma escala dos mapas da vila.
+- À tarde, Tenten supervisiona a bancada quando está disponível. Ela continua com sua agenda do Campo e da clareira para **A curva de volta**. Fūma e visitantes com 8 de confiança podem usar o equipamento de treino da bancada.
+- O circuito de madeira passa por dois alvos, usa 1 ação e 4 RES no registro e treina Bukijutsu. Entregar **A curva de volta** abre o circuito de retorno, que alterna a faixa dos alvos por dia e acrescenta uma terceira passada. Ele custa 7 RES e reforça o domínio da Shuriken de Retorno.
+- O posto empresta os discos e recolhe os arremessos errados. Os dois circuitos compartilham uma conclusão por tarde. Interromper ou sair devolve o equipamento. A recarga no posto mantém a sequência e os acertos do mesmo dia.
+- **Verificação.** 376 testes, TypeScript e build offline. No Chrome, conferi o atlas, a entrada, o alerta, o erro de arremesso, a recarga, o limite diário, os dois circuitos e a saída com cancelamento. Concluí **A curva de volta** no Campo e nas duas margens da floresta, entreguei o relato a Tenten e fiz o circuito avançado no mesmo save.
+
+### v0.5.87 — Exercício de vazão Hōzuki
+
+- O atlas marca a passagem da cisterna assim que a reserva da patrulha ou a investigação de Aki revela a entrada. Marca também o fechamento durante alertas e escoltas. O Diário leva à entrada antes da primeira visita e passa a indicar os pontos da cisterna depois da descoberta.
+- A bancada e os canais de teste funcionam com a galeria alagada ou seca. Cada leitura exige escolher a largura do canal conforme o visor. O exercício de Percepção custa 1 ação e 3 RES ao registrar. Ele fica disponível à tarde após as primeiras missões Genin.
+- Entregar **O cilindro da cheia** a Aki libera quatro leituras com pulsos de subida e recuo. O circuito treina Controle de chakra e domínio da **Hidratação Parcial** pelo custo de 8 CH e 1 ação. O efeito aquático aparece no uso pela fresta e ao registrar o circuito avançado.
+- A recarga conserva a medição do mesmo dia. Interromper ou sair encerra sem cobrança. A ação e o recurso são debitados no registro único da tarde, e os dois modos compartilham esse limite. A comporta, o volante, o nicho, o registro e a saída continuam na rota original.
+- **Verificação.** 379 testes, TypeScript e build offline. Testes cobrem as duas formas de recuperar o cilindro, a saída nos dois níveis da água, a medição e o custo do último turno. No Chrome, concluí a descoberta guiada, a medição alagada com erro e recarga, o cilindro pela fresta, a abertura da galeria e o registro do circuito avançado no mesmo save. Conferi também a saída a pé com o exercício aberto, sem consumo.
+
+### v0.5.88 — Exercício da maca Kaguya
+
+- A bancada fica na trilha sul da Floresta de Konoha. O jogador compara o peso nos dois lados da maca, escolhe os apoios e carrega a armação até o suporte a leste. O percurso fica inteiro na mesma margem, antes da ponte. A maca sai da bancada durante o transporte, aparece no personagem e reduz a velocidade da caminhada.
+- O exercício com calços fica disponível à tarde após as primeiras missões Genin. Ele cobra 1 ação e 4 RES na entrega e treina Força. Após devolver a maca de **A maca da ronda** a Kaede, o exercício com **Espora Óssea** acrescenta um ajuste, usa 4 PV e 5 RES e desenvolve Taijutsu e domínio da técnica.
+- O Diário aponta a bancada ou o suporte conforme o progresso. Ele também indica o suporte da missão original ou a próxima ferramenta. Errar um apoio permite tentar de novo. Interromper ou sair encerra o exercício sem débito. Recarregar na floresta preserva o transporte do mesmo dia. Os dois modos compartilham um registro diário.
+- **Verificação.** 382 testes, TypeScript e build offline. O teste de percurso confirma que a rota permanece livre com o bloqueio da ponte. No Chrome, conferi o Diário, um erro sem gasto, a recarga durante o transporte, a entrega a pé, o alerta, o cancelamento na bancada e a saída para o Campo com a maca em transporte. Concluí **A maca da ronda** com Kaede e registrei a prática com a Espora no mesmo save.
+
+### v0.5.89 — Pátio de resgate do abrigo
+
+- A bancada e o suporte da maca de treino foram transferidos para um pátio de madeira em frente ao abrigo dos guardas, na margem leste da Floresta de Konoha. O deck se liga à entrada do abrigo e agrupa a maca, o suporte e os materiais da patrulha.
+- O Diário, o atlas e as falas de Kaede e do abrigo apontam o novo endereço. Se um save da v0.5.88 estiver no meio do transporte, o objetivo passa a indicar o suporte do pátio, com a maca ainda em mãos.
+- **Verificação.** 383 testes, TypeScript e build offline. No Chrome, percorri o pátio a pé, conferi os dois exercícios e repeti **A maca da ronda**. Testei o alerta, a recarga durante o transporte, a saída para o Campo e o marcador atualizado em um save da versão anterior.
+
+### v0.5.90 — Sala de Resgate do Hospital
+
+- O treino Kaguya foi transferido para a Sala de Resgate, atrás da porta à esquerda da recepção do Hospital de Konoha. A bancada e o suporte ficam em lados opostos de uma pista interna. O atlas e o Diário apontam para a sala.
+- A floresta recuperou o piso, os caminhos e os pontos de interação anteriores ao pátio. O suporte da maca encalhada, a cunha, a corda e o relato a Kaede pertencem à missão original **A maca da ronda**.
+- Saves antigos com o exercício em andamento mantêm o personagem no mapa salvo e guardam a etapa até a chegada à sala, no mesmo dia. O transporte só aparece dentro da sala. Sair pela porta da sala encerra o exercício sem débito.
+- **Verificação.** 384 testes, TypeScript e build offline. No Chrome, conferi a retirada dos pontos de treino do atlas da floresta, a entrada pelo corredor oeste, os dois exercícios e a missão original no mesmo save. Também retomei um transporte da v0.5.89 no Hospital, conferi o cancelamento pela saída e testei o fechamento noturno.
+
+### v0.5.91 — Sala dos Ecos Kurama
+
+- A porta violeta à esquerda da recepção da Torre do Hokage leva à Sala dos Ecos. Aki e o Diário indicam a entrada. Kurenai acompanha o exercício à tarde quando está na vila e continua atendendo no Campo de Treino para **O eco na trilha**.
+- Na **Escuta das sinetas**, o jogador compara os três toques e seus retornos. A sineta real conserva o ritmo e o timbre. É possível repetir a reprodução e conferir as mesmas pistas em texto e no visor. A série básica tem duas comparações, usa 1 ação e 3 RES e treina Percepção.
+- Entregar a sineta de **O eco na trilha** abre o exercício de **Véu dos Sentidos**. Uma das ilusões conserva o ritmo e muda o timbre. São três comparações com custo de 7 CH e 1 ação, com treino de Genjutsu e domínio do Véu.
+- Cada acerto é salvo no mesmo dia. Erros permitem tentar novamente. Os dois modos compartilham um registro diário. Sair da sala encerra a série e guarda o equipamento sem consumo.
+- **Verificação.** 388 testes, TypeScript e build offline. No Chrome, conferi o alerta, o atlas, o percurso a pé, a reprodução, o erro, a recarga após um acerto e a saída sem cobrança. Concluí a missão da floresta com Kurenai e registrei o exercício avançado no mesmo save.
+
+### v0.5.92 — Anexo das Chapas Chinoike
+
+- A porta de bronze do lado leste da Sala dos Selos leva ao Anexo das Chapas. Aki, o Diário e o atlas indicam o caminho. O anexo reúne a mesa de impressão, o livro de cópias e as caixas do arquivo, fora da trilha da expedição.
+- Na **Impressão das chapas**, gire as três peças até reproduzir as ranhuras e leve a cópia ao livro. O modo básico funciona à tarde após as primeiras missões Genin e treina Percepção por 1 ação e 3 RES.
+- Entregar **O lacre da expedição** a Aki abre a leitura do verso com **Olhar Escarlate**. A impressão espelha Leste e Oeste. O registro usa 1 ação e 9 CH e treina Genjutsu e domínio da técnica.
+- A impressão validada se mantém ao recarregar no mesmo dia. Errar permite refazer a cópia. Sair encerra a tentativa sem custo. A cobrança ocorre no registro diário.
+- **Verificação.** 392 testes, TypeScript e build offline. No Chrome, conferi o acesso durante o alerta, o atlas, o trajeto pela Sala dos Selos, a cópia básica, o erro e a recarga. Concluí a expedição com Aki, registrei a cópia pelo verso no mesmo save e confirmei a saída sem cobrança.
+
+### v0.5.93 — Câmara de Medições Yuki
+
+- A Câmara de Medições fica atrás da porta azul-esverdeada no lado oeste da Sala dos Selos, na Torre do Hokage. Aki, o Diário e o atlas indicam o caminho.
+- Na **Calibração da régua**, confira o nível da água, monte uma passarela no apoio indicado, cruze até a régua e volte ao livro. O apoio varia entre dias. A prática básica fica disponível à tarde após a Vida Genin, treina Percepção e custa 1 ação e 3 RES no registro.
+- Completar **A marca da cheia** libera a passarela de gelo. O registro treina Controle de chakra e domínio dos Estilhaços de Gelo por 1 ação e 11 CH. Os dois modos compartilham um registro diário.
+- A passarela e a leitura persistem no save no mesmo dia, inclusive na outra margem. Escolher o apoio errado permite tentar de novo. Interromper no livro ou sair pela porta sul encerra a prática sem débito.
+- **Verificação.** 396 testes, TypeScript e build offline. No Chrome, percorri o acesso pela Torre, conferi o atlas e o alerta, errei um apoio, atravessei nos dois sentidos, recarreguei na outra margem e conferi os custos, a saída e o desbloqueio pela missão original.
+
+### v0.5.94 — Revisão dos acessos e das dicas de clã
+
+- As dicas do Diário destacam no atlas a entrada ou estação indicada. Quando a atividade fica em outro mapa, **Próxima passagem** mostra por onde começar a partir da posição atual. O destino indicado continua consultável no mapa.
+- O atlas e o jogo usam as mesmas regras de bloqueio para a Torre, Hospital, Academia, matrícula e trilha da Floresta de Konoha durante o alerta. A rota ignora passagens fechadas e o atlas informa o motivo ao selecionar a entrada.
+- Na vigília Uchiha, o Diário aponta a próxima lanterna da sequência. Na reposição Senju, aponta a prateleira do pedido, a bancada e a recepção conforme o progresso.
+- **Verificação.** 398 testes, TypeScript e build offline. No Chrome, conferi o guia entre Campo, Rua, Torre, Sala dos Selos e Câmara, o foco por teclado e os bloqueios da floresta e do Hospital. Conferi o pedido Senju da v0.5.83, a maca Kaguya da v0.5.89 e a prática Yuki com madeira e gelo.
+
+**Próxima prioridade.** Retomar o pacote de equipes e mentoria da Etapa 4 pelo primeiro treino em equipe, com teste em times diferentes e respeito à agenda dos colegas.

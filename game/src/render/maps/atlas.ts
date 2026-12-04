@@ -1,9 +1,6 @@
 import type { MapId } from '../../data/characters';
 import type { GameMap, Spot } from './types';
-import { TOWER_DOOR } from '../../data/hokage-tower';
-import { HOSPITAL_DOOR } from '../../data/hospital';
-import { CISTERN_MOUTH } from '../../data/woods-cistern';
-import { HYUGA_DOJO_DOOR } from '../../data/hyuga-dojo';
+import type { ClanGuide, ClanGuideTarget } from '../../systems/clan-guide';
 
 export interface MapGoal {
   map: MapId;
@@ -13,7 +10,7 @@ export interface MapGoal {
   regional?: boolean;
 }
 
-type MarkerKind = 'player' | 'objective' | 'exit' | 'place' | 'mission';
+type MarkerKind = 'player' | 'objective' | 'exit' | 'closed' | 'place' | 'mission';
 interface Marker {
   id: string;
   name: string;
@@ -21,6 +18,14 @@ interface Marker {
   x: number;
   y: number;
   to?: MapId;
+  closure?: string;
+}
+
+export interface AtlasPassage {
+  from: MapId;
+  to: MapId;
+  door: Pick<Spot, 'id' | 'label' | 'x' | 'y'>;
+  closure?: string;
 }
 
 interface AtlasInput {
@@ -28,14 +33,17 @@ interface AtlasInput {
   player: { map: MapId; x: number; y: number; seen: string[] };
   objective: string;
   goal: MapGoal | null;
+  guide?: ClanGuide & { target: ClanGuideTarget };
+  passages: readonly AtlasPassage[];
+  walkingClosure(from: MapId, to: MapId): string | undefined;
   missionSpots(map: MapId): Spot[];
   serviceSpots?: (map: MapId) => Spot[];
   paint(g: CanvasRenderingContext2D, area: GameMap): void;
 }
 
-const KONOHA: MapId[] = ['rua', 'campo', 'sala', 'torre', 'hospital', 'bosque', 'dojo-hyuga'];
+const KONOHA: MapId[] = ['rua', 'campo', 'sala', 'torre', 'hospital', 'bosque'];
 const LEGEND: Record<MarkerKind, string> = {
-  player: 'Você', objective: 'Objetivo', exit: 'Passagem', place: 'Local', mission: 'Missão',
+  player: 'Você', objective: 'Objetivo', exit: 'Passagem', closed: 'Acesso suspenso', place: 'Local', mission: 'Missão',
 };
 
 function node<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text = '') {
@@ -45,33 +53,55 @@ function node<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', tex
   return element;
 }
 
-function markersFor(input: AtlasInput, area: GameMap): Marker[] {
-  const { goal, player } = input;
-  const mission = input.missionSpots(area.id);
-  const exits: Marker[] = area.exits.map(({ rect, label, to }) =>
-    ({ id: `saida-${to}`, name: label, kind: 'exit', to, x: rect.x + rect.w / 2, y: rect.y + rect.h / 2 }));
-  if (area.id === 'rua') {
-    const indoorDoors = { academia: 'sala', [TOWER_DOOR.id]: 'torre', [HOSPITAL_DOOR.id]: 'hospital', [HYUGA_DOJO_DOOR.id]: 'dojo-hyuga' } as const;
-    for (const door of area.spots) {
-      const to = indoorDoors[door.id as keyof typeof indoorDoors];
-      if (to) exits.push({ id: door.id, name: door.label, kind: 'exit', to, x: door.x, y: door.y });
+export function nextAtlasPassage(passages: readonly AtlasPassage[], from: MapId, to: MapId): AtlasPassage | undefined {
+  if (from === to) return;
+  const visited = new Set<MapId>([from]);
+  const queue = [{ map: from, first: undefined as AtlasPassage | undefined }];
+  for (const { map, first } of queue) {
+    for (const passage of passages) {
+      if (passage.from !== map || passage.closure || visited.has(passage.to)) continue;
+      const step = first ?? passage;
+      if (passage.to === to) return step;
+      visited.add(passage.to);
+      queue.push({ map: passage.to, first: step });
     }
   }
-  if (area.id === 'bosque' && player.seen.includes('cisterna')) {
-    const { id, x, y } = CISTERN_MOUTH;
-    exits.push({ id, name: input.maps.cisterna.name, kind: 'exit', to: 'cisterna', x, y });
-  }
+}
+
+function mapPassages(input: AtlasInput, area: GameMap): AtlasPassage[] {
+  return [
+    ...area.exits.map(({ rect, to, label }) => ({
+      from: area.id, to, closure: input.walkingClosure(area.id, to),
+      door: { id: `saida-${to}`, label, x: rect.x + rect.w / 2, y: rect.y + rect.h / 2 },
+    })),
+    ...input.passages.filter(({ from }) => from === area.id),
+  ];
+}
+
+function markersFor(input: AtlasInput, area: GameMap, passages: readonly AtlasPassage[]): Marker[] {
+  const { goal, player } = input;
+  const mission = input.missionSpots(area.id);
+  const exits: Marker[] = passages.filter(({ from }) => from === area.id)
+    .map(({ to, door: { id, label, x, y }, closure }) => closure
+      ? { id, name: label, kind: 'closed', x, y, closure }
+      : { id, name: label, kind: 'exit', to, x, y });
   const points: Marker[] = [
     ...exits,
     ...[...area.spots, ...(input.serviceSpots?.(area.id) ?? [])].filter(({ id }) => !exits.some((exit) => exit.id === id))
       .map(({ id, label, x, y }): Marker => ({ id, name: label, kind: 'place', x, y })),
     ...mission.map(({ id, label, x, y }): Marker => ({ id, name: label, kind: 'mission', x, y })),
   ];
+  const target = input.guide?.target;
+  const guide = target?.map === area.id ? target.spot : undefined;
+  if (guide && !points.some(point => point.id === guide.id)) {
+    points.push({ id: guide.id, name: guide.label, kind: 'mission', x: guide.x, y: guide.y });
+  }
   if (goal?.map === area.id && !goal.regional) {
-    const nearby = points.findIndex((point) => Math.hypot(point.x - goal.x, point.y - goal.y) < 17);
-    const target: Marker = { id: 'objetivo', name: 'Objetivo atual', kind: 'objective', x: goal.x, y: goal.y };
-    if (nearby >= 0) points.splice(nearby, 1, { ...target, name: points[nearby].name, to: points[nearby].to });
-    else points.unshift(target);
+    const guideId = target?.map === area.id ? target.spot?.id ?? target.spotId : undefined;
+    const nearby = points.findIndex((point) => point.id !== guideId && point.kind !== 'exit' && point.kind !== 'closed' && Math.hypot(point.x - goal.x, point.y - goal.y) < 17);
+    const objective: Marker = { id: 'objetivo', name: 'Objetivo atual', kind: 'objective', x: goal.x, y: goal.y };
+    if (nearby >= 0) points.splice(nearby, 1, { ...objective, name: points[nearby].name });
+    else points.unshift(objective);
   }
   if (player.map === area.id) points.unshift({ id: 'jogador', name: 'Sua posição', kind: 'player', x: player.x, y: player.y });
   return points;
@@ -82,11 +112,18 @@ export function renderMapAtlas(root: HTMLElement, input: AtlasInput) {
   nav.setAttribute('aria-label', 'Áreas de Konoha');
   const content = node('section', 'atlas-area');
   const areaButtons = new Map<MapId, HTMLButtonElement>();
-  const showArea = (id: MapId) => {
+  const passages = Object.values(input.maps).flatMap(area => mapPassages(input, area));
+  const guide = input.guide;
+  const guidedDoor = guide && passages.find(({ from, door }) => from === guide.target.map
+    && door.id === (guide.target.spot?.id ?? guide.target.spotId));
+  const next = guide && !guidedDoor?.closure ? nextAtlasPassage(passages, input.player.map, guide.target.map) : undefined;
+  const showArea = (id: MapId, selectedId?: string) => {
     const area = input.maps[id];
     for (const [mapId, button] of areaButtons) button.setAttribute('aria-pressed', String(mapId === id));
     const heading = node('header', 'atlas-heading');
-    heading.append(node('h3', '', area.name), node('p', '', id === input.player.map ? 'Área atual' : area.region));
+    const title = node('h3', '', area.name);
+    title.tabIndex = -1;
+    heading.append(title, node('p', '', id === input.player.map ? 'Área atual' : area.region));
     const layout = node('div', 'atlas-layout');
     const mapColumn = node('div', 'atlas-art');
     const board = node('div', 'atlas-board');
@@ -111,25 +148,22 @@ export function renderMapAtlas(root: HTMLElement, input: AtlasInput) {
     if (input.goal && input.goal.map !== id) {
       const go = node('button', 'atlas-go', `Ver ${input.maps[input.goal.map].name}`);
       go.type = 'button';
-      go.onclick = () => { showArea(input.goal!.map); areaButtons.get(input.goal!.map)?.focus(); };
+      go.onclick = () => showArea(input.goal!.map);
       goal.append(go);
     }
     const list = node('div', 'atlas-places');
     const controls: { marker: Marker; pin: HTMLButtonElement; row: HTMLButtonElement }[] = [];
-    const activate = (marker: Marker) => {
-      if (marker.to && marker.kind === 'exit') {
-        showArea(marker.to);
-        areaButtons.get(marker.to)?.focus();
-        return;
-      }
+    const highlight = (marker: Marker) => {
       for (const control of controls) {
         const active = control.marker.id === marker.id;
         control.pin.classList.toggle('is-active', active);
-        control.row.setAttribute('aria-pressed', String(active));
+        if (control.marker.to) control.row.classList.toggle('is-active', active);
+        else control.row.setAttribute('aria-pressed', String(active));
       }
-      detail.textContent = marker.kind === 'objective' ? input.objective : `${LEGEND[marker.kind]} · ${marker.name}`;
+      detail.textContent = marker.closure ?? (marker.kind === 'objective' ? input.objective : `${LEGEND[marker.kind]} · ${marker.name}`);
     };
-    const marks = markersFor(input, area);
+    const activate = (marker: Marker) => marker.to ? showArea(marker.to) : highlight(marker);
+    const marks = markersFor(input, area, passages);
     for (const marker of marks) {
       const pin = node('button', `atlas-pin atlas-${marker.kind}`);
       pin.type = 'button';
@@ -142,9 +176,13 @@ export function renderMapAtlas(root: HTMLElement, input: AtlasInput) {
       pin.onclick = () => activate(marker);
       const row = node('button', 'atlas-point');
       row.type = 'button';
-      if (marker.kind !== 'exit') row.setAttribute('aria-pressed', 'false');
-      row.append(node('i', `atlas-key atlas-${marker.kind}`), node('span', '', marker.name));
-      if (marker.kind === 'exit') row.append(node('b', '', '↗'));
+      if (!marker.to) row.setAttribute('aria-pressed', 'false');
+      row.append(node('i', `atlas-key atlas-${marker.kind}`), node('span', '', marker.closure ? `${marker.name} · Fechado` : marker.name));
+      if (marker.to) {
+        const arrow = node('b', '', '↗');
+        arrow.setAttribute('aria-hidden', 'true');
+        row.append(arrow);
+      }
       row.onclick = () => activate(marker);
       controls.push({ marker, pin, row });
       board.append(pin);
@@ -158,12 +196,41 @@ export function renderMapAtlas(root: HTMLElement, input: AtlasInput) {
       legend.append(item);
     }
     mapColumn.append(board, legend, detail);
+    if (guide) {
+      const route = node('div', 'atlas-goal atlas-guide');
+      route.append(node('strong', '', guide.title), node('p', 'atlas-guide-status', guide.status), node('p', '', guide.detail));
+      if (guidedDoor?.closure) {
+        route.append(node('p', '', guidedDoor.closure));
+      } else if (next) {
+        const step = node('button', 'atlas-go', `Próxima passagem · ${next.door.label}`);
+        step.type = 'button';
+        step.onclick = () => showArea(next.from, next.door.id);
+        route.append(step);
+      } else if (guide.target.map !== input.player.map) {
+        route.append(node('p', '', 'Nenhuma rota aberta até a área indicada.'));
+      }
+      if (id !== guide.target.map) {
+        const view = node('button', 'atlas-go', `Ver destino · ${guide.target.label}`);
+        view.type = 'button';
+        view.onclick = () => showArea(guide.target.map);
+        route.append(view);
+      }
+      panel.append(route);
+    }
     panel.append(goal, node('h4', '', 'Pontos no mapa'), list);
     layout.append(mapColumn, panel);
     content.replaceChildren(heading, layout);
+    const target = guide?.target;
+    const point = selectedId ?? (target?.map === id ? target.spot?.id ?? target.spotId : undefined);
+    const selected = controls.find(control => control.marker.id === point);
+    if (selected) highlight(selected.marker);
+    content.parentElement?.scrollTo({ top: 0 });
+    const focus = selectedId ? title : areaButtons.get(id) ?? title;
+    focus.focus({ preventScroll: true });
   };
   for (const id of Object.keys(input.maps) as MapId[]) {
-    if (!KONOHA.includes(id) && id !== input.player.map && !input.player.seen?.includes(id)) continue;
+    if (!KONOHA.includes(id) && !input.passages.some(entrance => entrance.to === id && !entrance.closure)
+      && id !== input.player.map && !input.player.seen?.includes(id)) continue;
     const button = node('button', '', input.maps[id].name);
     button.type = 'button';
     button.onclick = () => showArea(id);
@@ -171,5 +238,5 @@ export function renderMapAtlas(root: HTMLElement, input: AtlasInput) {
     nav.append(button);
   }
   root.append(nav, content);
-  showArea(input.player.map);
+  showArea(guide?.target.map ?? input.player.map);
 }

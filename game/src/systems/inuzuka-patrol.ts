@@ -41,8 +41,9 @@ export function startInuzukaPatrol(c: Campaign) {
 }
 
 export function inuzukaPatrolCompanion(c: Campaign) {
+  if (c.map !== 'bosque') return;
   const stage = inuzukaPatrolStage(c);
-  if (c.map === 'bosque' && (stage === 'faro' || stage === 'relato') && !INUZUKA_PATROL.suspended(c)) return inuzukaCompanion(c);
+  if ((stage === 'faro' || stage === 'relato') && !INUZUKA_PATROL.suspended(c)) return inuzukaCompanion(c);
 }
 
 export function inuzukaScentIsFresh(c: Campaign, trail: InuzukaTrail) {

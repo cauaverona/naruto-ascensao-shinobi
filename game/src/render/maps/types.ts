@@ -22,6 +22,7 @@ export interface GameMap {
   exits: Exit[];
   lights: Light[];
   interior?: boolean;
+  floorOverlay?(g: G, t: number, calm: boolean): void;
   /** Desenho animado por cima do chão, antes dos atores (ex.: bandeirolas). */
   ambient?(g: G, t: number, calm: boolean): void;
   /** Imagens grandes desenhadas na ordem de profundidade. */

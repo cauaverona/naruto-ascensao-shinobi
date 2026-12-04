@@ -1,8 +1,19 @@
+import { CHINOIKE_ROOM_BOOK, CHINOIKE_ROOM_MAP, CHINOIKE_ROOM_PLATE, mirrorPlateMark } from '../src/data/chinoike-room';
+import { CHINOIKE_ROOM_COSTS, chinoikeRoomTrial, finishChinoikeRoom, printChinoikeRoomPlate,
+  startChinoikeRoom, stopChinoikeRoom } from '../src/systems/chinoike-room';
+import { KURAMA_ROOM_BELLS, KURAMA_ROOM_BOOK, KURAMA_ROOM_KURENAI, KURAMA_ROOM_MAP } from '../src/data/kurama-room';
+import { finishKuramaRoom, kuramaRoomDone, kuramaRoomKurenai, kuramaRoomTrial, recordKuramaRoomRound, startKuramaRoom } from '../src/systems/kurama-room';
+import { KAGUYA_DRILL_MAP, KAGUYA_DRILL_RACK, KAGUYA_DRILL_REST, braceSide } from '../src/data/kaguya-drill';
+import { braceKaguyaDrill, finishKaguyaDrill, kaguyaDrill, kaguyaDrillCarrying, kaguyaDrillDone, kaguyaDrillProgress,
+  startKaguyaDrill, stopKaguyaDrill } from '../src/systems/kaguya-drill';
+import { CISTERN_FLOW_RACK, CISTERN_FLOW_WEIR } from '../src/data/cistern-flow';
+import { alignCisternFlow, cisternFlowDone, cisternFlowTrial, finishCisternFlow, startCisternFlow, stopCisternFlow } from '../src/systems/cistern-flow';
 import { SEARCH_BYPASS, SEARCH_CLUES, SEARCH_IORI, SEARCH_THREAT, TRACKING_SCROLL } from '../src/data/woods-search';
 import { CISTERN_DRAIN, CISTERN_ENTRY, CISTERN_EXIT, CISTERN_MOUTH, CISTERN_RECORD, CISTERN_REST, CISTERN_RETURN,
-  CISTERN_SIZE, CISTERN_TABLET, CISTERN_WHEEL, onCisternFloor } from '../src/data/woods-cistern';
-import { canEnterCistern, cisternDrained, cisternDrainOpen, cisternJournal, lowerCisternWater,
-  openCisternDrain, readCisternRecord, restInCistern } from '../src/systems/woods-cistern';
+  CISTERN_SIZE, CISTERN_TABLET, CISTERN_WHEEL, HOZUKI_GALLERY, HOZUKI_SLIT, onCisternFloor } from '../src/data/woods-cistern';
+import { HOZUKI_CISTERN_COST, canEnterCistern, cisternDrained, cisternDrainOpen, cisternJournal, lowerCisternWater,
+  finishHozukiCistern, hozukiCisternSpots, hozukiCisternStage, hozukiRecovery, openCisternDrain,
+  readCisternRecord, recoverHozukiCylinder, restInCistern, startHozukiCistern } from '../src/systems/woods-cistern';
 import { finishWoodsEscort, finishWoodsSearch, passWoodsThreat, recordSearchClue, scoutWoodsThreat, startWoodsEscort,
   startWoodsSearch, woodsSearch, woodsSearchSpots } from '../src/systems/woods-search';
 import { attemptWoodsSubstitution, passWoodsObservation, startWoodsMentorship, WOODS_MENTOR,
@@ -27,12 +38,94 @@ import {
   KURAMA_VEIL, NARA_SHADOW, SARUTOBI_EMBERS, SENJU_BREATH, UZUMAKI_SEAL, YAMANAKA_PULSE,
 } from '../src/data/clan-techniques';
 import { clanLesson, completeClanLesson, inuzukaCompanion, localClanLesson, practiceWithCompanion } from '../src/systems/clan-training';
+import { cisternFlowGuide, aburameGardenGuide, akimichiPavilionGuide, clanGuide, flowerShopGuide, inuzukaYardGuide, naraGroundsGuide, residenceGuide, sarutobiPostGuide, sealRoomGuide, senjuAnnexGuide, taijutsuGuide, uchihaCourtyardGuide } from '../src/systems/clan-guide';
+import { BOUQUETS, YAMANAKA_INO, YAMANAKA_SHOP, YAMANAKA_TABLE } from '../src/data/yamanaka-shop';
+import {
+  FLOWER_REWARD, FLOWER_TRUST, deliverFlowerOrder, flowerOrder, flowerShopSpots, flowerShopStage, inoAtFlowerShop,
+  packFlowerOrder, startFlowerOrder, visitFlowerShop,
+} from '../src/systems/yamanaka-shop';
+import { NARA_SHELTER_WALL, NARA_TRAILS, NARA_WARDEN } from '../src/data/nara-grounds';
+import {
+  NARA_GROUNDS, NARA_GROUNDS_TRUST, NARA_ROUTE_COST, NARA_ROUTE_REWARD, finishNaraGrounds, markNaraRoute,
+  meetNaraWarden, naraGroundsSpots, naraGroundsStage, naraMarkedTrail, naraSafeTrail, naraTrailReads, observeNaraTrail, startNaraGrounds,
+} from '../src/systems/nara-grounds';
+import {
+  HYUGA_FAMILY_NOTES, HYUGA_FLOOR_MARKS, HYUGA_GATE, HYUGA_HOST, HYUGA_RESIDENCE_BOUNDS, HYUGA_RESIDENCE_WALLS, onHyugaResidenceFloor,
+} from '../src/data/hyuga-residence';
+import {
+  HYUGA_FLOOR_COST, HYUGA_INVITATION_TRUST, completeHyugaFloorPractice, hyugaFloorPractice, hyugaHallOpen,
+  hyugaResidenceAccess, hyugaResidenceSpots, readHyugaFamilyNotes,
+} from '../src/systems/hyuga-residence';
+import { CLAN_NAMES } from '../src/data/clans';
+import { AKIMICHI_BLOCK, AKIMICHI_CART, AKIMICHI_LOG, AKIMICHI_WEDGE, onAkimichiBlockedTrail } from '../src/data/akimichi-trail';
+import {
+  AKIMICHI_TRAIL_COST, AKIMICHI_TRAIL_REWARD, akimichiLogBlocking, akimichiTrailMethod, akimichiTrailSpots,
+  akimichiTrailStage, canClearAkimichiLog, clearAkimichiLog, collectAkimichiWedge, finishAkimichiTrail,
+  inspectAkimichiCart, planAkimichiWedge, startAkimichiTrail,
+} from '../src/systems/akimichi-trail';
+import { YUKI_ROOM_BANK, YUKI_ROOM_BOOK, YUKI_ROOM_GAUGE, YUKI_ROOM_LANES, YUKI_ROOM_MAP, YUKI_ROOM_WATER, yukiRoomWalkable } from '../src/data/yuki-room';
+import { crossYukiRoom, finishYukiRoom, measureYukiRoom, startYukiRoom, yukiRoomBridge, yukiRoomDone, yukiRoomLevel } from '../src/systems/yuki-room';
+import { yukiRoomGuide } from '../src/systems/clan-guide';
+import { YUKI_SURVEY } from '../src/systems/yuki-gauge';
+import { onYukiIce, YUKI_BANK, YUKI_GAUGE, YUKI_ROPE } from '../src/data/yuki-gauge';
+import {
+  collectYukiRope, finishYukiSurvey, formYukiIce, planYukiRope, readYukiGauge, stabilizeYukiIce, startYukiSurvey,
+  yukiIcePath, yukiReinforcement, yukiSurveySpots, yukiSurveyStage,
+} from '../src/systems/yuki-gauge';
+import { CHINOIKE_LEDGER, CHINOIKE_SEALS } from '../src/data/chinoike-seal';
+import {
+  chinoikeExpeditionSpots, chinoikeExpeditionStage, chinoikeLedgerNote, chinoikeSealState, copyChinoikeLedger,
+  finishChinoikeExpedition, readChinoikeSeal, startChinoikeExpedition, weakenChinoikeSeal,
+} from '../src/systems/chinoike-seal';
 import { akimichiRollLesson, completeAkimichiRollLesson } from '../src/systems/akimichi-roll';
+import { AKIMICHI_CARGO_POSTS, AKIMICHI_COACH_POST, AKIMICHI_PATIO_DOOR, AKIMICHI_PATIO_ENTRY, AKIMICHI_PATIO_MAP, AKIMICHI_PAVILION } from '../src/data/akimichi-pavilion';
+import {
+  advanceAkimichiCargo, akimichiCargo, akimichiCargoSpeed, akimichiPavilionDone,
+  finishAkimichiCargo, relocateAkimichiCargo, startAkimichiCargo, stopAkimichiCargo, visitAkimichiPavilion,
+} from '../src/systems/akimichi-pavilion';
 import { YAMANAKA_LISTEN_POSTS, YAMANAKA_RETURN_POSTS } from '../src/data/yamanaka-signal';
 import { ABURAME_RETURN, ABURAME_ROUTES } from '../src/data/aburame-scout';
+import {
+  ABURAME_GARDEN_DESK, ABURAME_GARDEN_DOOR, ABURAME_GARDEN_LANES, ABURAME_GARDEN_MAP, ABURAME_GARDEN_RETURN, ABURAME_GARDEN_SHINO,
+} from '../src/data/aburame-garden';
+import {
+  aburameGardenDone, aburameGardenTrial, aburameGardenWind, dispatchGardenScouts, finishAburameGardenTrial,
+  gatherGardenScouts, startAburameGardenTrial, stopAburameGardenTrial, visitAburameGarden,
+} from '../src/systems/aburame-garden';
 import { INUZUKA_TRAILS } from '../src/data/inuzuka-patrol';
+import { INUZUKA_COACH, INUZUKA_SCENT_BOARD, INUZUKA_SCENT_STATIONS, INUZUKA_YARD_DOOR, INUZUKA_YARD_MAP } from '../src/data/inuzuka-yard';
+import {
+  INUZUKA_REFERENCE_SCENT, finishInuzukaScent, inuzukaScentActive, inuzukaScentClue, inuzukaScentNotes, inuzukaYardCompanion,
+  inuzukaYardDone, readInuzukaScent, startInuzukaScent, stopInuzukaScent, visitInuzukaYard,
+} from '../src/systems/inuzuka-yard';
 import { SENJU_CROSSINGS, SENJU_LOAD, SENJU_SHELTER } from '../src/data/senju-delivery';
+import { HOSPITAL_DESK } from '../src/data/hospital';
+import { SENJU_ANNEX_DOOR, SENJU_ANNEX_MAP, SENJU_ANNEX_PACK, SENJU_ANNEX_REGISTER, SENJU_ANNEX_SHELVES } from '../src/data/senju-annex';
+import {
+  breatheInSenjuAnnex, finishSenjuAnnexTrial, packSenjuAnnex, pickSenjuAnnexStock, senjuAnnexDaily, senjuAnnexDone,
+  senjuAnnexOpen, senjuAnnexReserve, senjuAnnexSpeed, senjuAnnexTrial, startSenjuAnnexTrial, stopSenjuAnnexTrial, visitSenjuAnnex,
+} from '../src/systems/senju-annex';
+import { KAGUYA_BRACE, KAGUYA_PARTS } from '../src/data/kaguya-brace';
+import { FUMA_STATIONS } from '../src/data/fuma-return';
+import {
+  catchFumaThrow, finishFumaField, fumaFieldSpots, fumaFieldStage, launchFumaThrow, recoverFumaThrow, startFumaField,
+} from '../src/systems/fuma-return';
+import { KURAMA_PROBES, KURAMA_SOURCES, kuramaKnotsLabel } from '../src/data/kurama-echo';
+import {
+  checkKuramaSource, finishKuramaEcho, kuramaEchoClue, kuramaEchoNotes, kuramaEchoSpots, kuramaEchoStage,
+  listenWithKuramaVeil, startKuramaEcho,
+} from '../src/systems/kurama-echo';
+import {
+  collectKaguyaPart, finishKaguyaRescue, kaguyaRescueMethod, kaguyaRescueSpots, kaguyaRescueStage,
+  planKaguyaParts, releaseKaguyaStretcher, startKaguyaRescue,
+} from '../src/systems/kaguya-brace';
 import { SARUTOBI_BEACON, SARUTOBI_POSTS, SARUTOBI_WINDSOCK } from '../src/data/sarutobi-signal';
+import { SARUTOBI_POST_ASUMA, SARUTOBI_POST_BOOK, SARUTOBI_POST_DOOR, SARUTOBI_POST_LENS, SARUTOBI_POST_MAP, SARUTOBI_POST_REPLY } from '../src/data/sarutobi-post';
+import { WatchSignalGame } from '../src/scenes/sarutobi-post';
+import {
+  SARUTOBI_POST_COSTS, copySarutobiPostSignal, finishSarutobiPostTrial, sarutobiPostAdvanced, sarutobiPostDone,
+  sarutobiPostOpen, sarutobiPostTrial, startSarutobiPostTrial, stopSarutobiPostTrial, visitSarutobiPost,
+} from '../src/systems/sarutobi-post';
 import {
   castSarutobiSignal, confirmSarutobiReply, finishSarutobiSignal, recordSarutobiWind,
   sarutobiSignalReport, sarutobiSignalSpots, sarutobiSignalStage, sarutobiTailwind, startSarutobiSignal,
@@ -65,8 +158,13 @@ import { onValleyFloor, VALLEY_ENTRY, VALLEY_MAP_FLAG, VALLEY_SASUKE } from '../
 import { canReconcile, classicChapter, recordForestAmbush, resolveChapter } from '../src/systems/classic';
 import { followsRoutine, ichirakuService, worldPhase } from '../src/systems/narrative';
 import { fileTowerAssignmentReport, towerAdministration, towerFieldArchive, towerMissionDesk } from '../src/systems/hokage-tower';
-import { TOWER_ENTRY, TOWER_RECEPTION } from '../src/data/hokage-tower';
+import { TOWER_DESK, TOWER_ENTRY, TOWER_RECEPTION } from '../src/data/hokage-tower';
 import { UCHIHA_CLUES, UCHIHA_WATCHFIRE } from '../src/data/uchiha-legacy';
+import { UCHIHA_COURT_DESK, UCHIHA_COURT_DOOR, UCHIHA_COURT_MAP } from '../src/data/uchiha-courtyard';
+import {
+  finishUchihaLanternTrial, lightUchihaLantern, startUchihaLanternTrial, stopUchihaLanternTrial, uchihaCourtyardOpen,
+  uchihaCourtyardRecord, uchihaLanternDone, uchihaLanternOrder, uchihaLanternTrial, visitUchihaCourtyard,
+} from '../src/systems/uchiha-courtyard';
 import { HYUGA_KAITEN, HYUGA_LOOKOUTS, HYUGA_PALMS, HYUGA_WARD } from '../src/data/hyuga-patrol';
 import {
   attemptHyugaPalms, attemptHyugaScan, finishHyugaPatrol, hyugaPalmsTrial, hyugaPatrolNotes,
@@ -76,6 +174,11 @@ import {
   UZUMAKI_CHEST, UZUMAKI_MARK, UZUMAKI_VEIL, attemptUzumakiVeil, finishUzumakiArchive,
   offerUzumakiArchive, readUzumakiMark, recoverUzumakiLedger, startUzumakiArchive, uzumakiArchiveSpots, uzumakiArchiveStage,
 } from '../src/systems/uzumaki-archive';
+import { SEAL_ROOM_CASE, SEAL_ROOM_DOOR, SEAL_ROOM_INDEX, SEAL_ROOM_MAP, SEAL_ROOM_TRACE } from '../src/data/uzumaki-room';
+import {
+  checkSealRoomMold, finishSealRoomTrial, recordSealRoomTrace, sealRoomBrief, sealRoomDone, sealRoomRestoration,
+  sealRoomTrial, startSealRoomTrial, stopSealRoomTrial, visitSealRoom,
+} from '../src/systems/uzumaki-room';
 import { NARA_LOOKOUT, NARA_POSTS } from '../src/data/nara-crossing';
 import {
   HYUGA_DOJO_BOARD, HYUGA_DOJO_BOUNDS, HYUGA_DOJO_DOOR, HYUGA_DOJO_ENTRY, HYUGA_DOJO_EXIT, HYUGA_DOJO_TARGET,
@@ -101,6 +204,11 @@ import {
   receiveHospitalCare, recordHospitalPractice, recordMedicalCalibration, recordMedicalExam, startFirstCare,
 } from '../src/systems/hospital';
 import { npcAgenda, recordTeamDeployment } from '../src/systems/npc-agenda';
+import { FUMA_POST_MAP, FUMA_POST_RACK, FUMA_POST_RANGES, FUMA_POST_TENTEN } from '../src/data/fuma-post';
+import { FUMA_POST_TRUST, finishFumaPost, fumaPostDone, fumaPostInstructor, fumaPostTrial, hitFumaPostRange,
+  startFumaPost, stopFumaPost } from '../src/systems/fuma-post';
+import { nextAtlasPassage, type AtlasPassage } from '../src/render/maps/atlas';
+import { CLAN_ENTRANCES } from '../src/systems/clan-entrances';
 import { deliverReliefSupplies, receiveReliefTreatment, reliefPost, reliefTreatment } from '../src/systems/relief-post';
 import { advanceNpcDay, npcTechniques } from '../src/systems/npc-progression';
 import { finishSparringReview, friendlyBattleResult, recordSparring, sparringReview } from '../src/systems/sparring';
@@ -143,6 +251,60 @@ const profile: Profile = {
 };
 const fresh = (fidelity: Campaign['settings']['fidelity'] = 'equilibrado', seed = 42) =>
   newCampaign(profile, { difficulty: 'normal', fidelity }, seed);
+
+describe('Rotas do Diário no atlas', () => {
+  const road = (from: Campaign['map'], to: Campaign['map'], closure?: string): AtlasPassage =>
+    ({ from, to, closure, door: { id: `${from}-${to}`, label: to, x: 0, y: 0 } });
+
+  it('indica somente a próxima passagem e encontra o caminho pelos dois andares da Torre', () => {
+    const street = road('campo', 'rua'), tower = road('rua', 'torre'), archive = road('torre', 'sala-selos');
+    const edges = [street, road('rua', 'campo'), tower, archive, road('sala-selos', 'camara-medicoes')];
+    expect(nextAtlasPassage(edges, 'campo', 'camara-medicoes')).toBe(street);
+    expect(nextAtlasPassage(edges, 'rua', 'camara-medicoes')).toBe(tower);
+    expect(nextAtlasPassage(edges, 'torre', 'camara-medicoes')).toBe(archive);
+    expect(nextAtlasPassage(edges, 'sala-selos', 'sala-selos')).toBeUndefined();
+  });
+
+  it('respeita o alerta nas entradas e permite sair de dentro sem reabrir o acesso', () => {
+    const back = road('bosque', 'campo');
+    const edges = [road('rua', 'campo'), road('campo', 'bosque', 'Alerta'), back, road('bosque', 'horto-aburame')];
+    expect(nextAtlasPassage(edges, 'rua', 'horto-aburame')).toBeUndefined();
+    expect(nextAtlasPassage(edges, 'bosque', 'campo')).toBe(back);
+  });
+});
+
+describe('Entradas dos clãs no atlas e no mundo', () => {
+  const campaign = () => {
+    const c = fresh();
+    Object.assign(c, { era: 'classico', rank: 'Genin', period: 1, day: 20 });
+    Object.assign(c.flags, { 'academia-concluida': true, 'genin-etapa': 'concluida',
+      'patrulha-concluida': true, 'ondas-acampamento': true, 'classico-capitulo': 9 });
+    return c;
+  };
+
+  it.each(CLAN_ENTRANCES)('fecha $door.label no alerta e reabre depois', ({ closure }) => {
+    const c = campaign();
+    expect(closure(c)).toBeUndefined();
+    c.flags['classico-capitulo'] = 10;
+    expect(closure(c)).toMatch(/alerta|recepção/);
+    c.flags['classico-capitulo'] = 11;
+    expect(closure(c)).toBeUndefined();
+  });
+
+  it('permite visitas públicas antes da graduação e distingue o fechamento noturno do anexo', () => {
+    const byDestination = (map: Campaign['map']) => CLAN_ENTRANCES.find(entrance => entrance.to === map)!;
+    expect(byDestination('patio-akimichi').closure(fresh())).toBeUndefined();
+    expect(byDestination('canil-inuzuka').closure(fresh())).toBeUndefined();
+    expect(byDestination('horto-aburame').closure(fresh())).toBeUndefined();
+    expect(byDestination('dojo-hyuga').closure(fresh())).toMatch(/graduação/);
+    const c = campaign();
+    c.period = 2;
+    expect(byDestination('anexo-senju').closure(c)).toMatch(/recepção/);
+    expect(byDestination('posto-sarutobi').closure(c)).toBeUndefined();
+    c.flags['classico-tsunade'] = 'aliados';
+    expect(byDestination('anexo-senju').closure(c)).toBeUndefined();
+  });
+});
 
 describe('A ronda do ponto cego', () => {
   function genin() {
@@ -222,6 +384,80 @@ describe('A ronda do ponto cego', () => {
     const restored = decode(JSON.stringify(c));
     expect(restored.jutsus[HYUGA_PALMS]).toBe(35);
     expect(attemptHyugaPalms(restored, 1)).toBeUndefined();
+  });
+});
+
+describe('Sala dos Selos', () => {
+  function player(clan: Profile['clan']) {
+    const c = fresh('equilibrado', 48);
+    Object.assign(c, { version: '0.5.80', era: 'classico', rank: 'Genin', map: SEAL_ROOM_MAP,
+      day: 20, period: 1, actions: 3, chakra: 20, x: SEAL_ROOM_INDEX.x, y: SEAL_ROOM_INDEX.y });
+    c.profile.clan = clan;
+    Object.assign(c.flags, { 'academia-concluida': true, 'genin-etapa': 'concluida',
+      'patrulha-concluida': true, 'ondas-acampamento': true, 'classico-capitulo': 8 });
+    return c;
+  }
+
+  it('treina conservação sem exigir jutsu e cobra apenas depois da conferência', () => {
+    let c = player('Sem clã');
+    expect(visitSealRoom(c)).toBe(true);
+    expect(sealRoomRestoration(c)).toBe(false);
+    expect(startSealRoomTrial(c, 'restauro')).toBe(false);
+    c.period = 0;
+    expect(startSealRoomTrial(c, 'conservacao')).toBe(false);
+    c.period = 1;
+    expect(startSealRoomTrial(c, 'conservacao')).toBe(true);
+    expect(stopSealRoomTrial(c)).toBe(true);
+    expect(c).toMatchObject({ chakra: 20, actions: 3 });
+    expect(startSealRoomTrial(c, 'conservacao')).toBe(true);
+    expect(recordSealRoomTrace(c, 'anel', .95)).toBeUndefined();
+    ({ x: c.x, y: c.y } = SEAL_ROOM_TRACE);
+    expect(checkSealRoomMold(c, 'intervalos')).toEqual({ matches: false });
+    expect(recordSealRoomTrace(c, 'intervalos', 1)).toBeUndefined();
+    expect(recordSealRoomTrace(c, 'anel', .55)).toEqual({ passed: false });
+    expect(recordSealRoomTrace(c, 'anel', .92)).toEqual({ passed: true });
+    c = decode(JSON.stringify(c));
+    expect(sealRoomTrial(c)).toMatchObject({ step: 'aferir', target: SEAL_ROOM_CASE });
+    expect(finishSealRoomTrial(c)).toBeUndefined();
+    ({ x: c.x, y: c.y } = SEAL_ROOM_CASE);
+    expect(finishSealRoomTrial(c)).toEqual({ mastery: 0, nightfall: false });
+    expect(c).toMatchObject({ chakra: 17, actions: 2, statXp: { Fūinjutsu: .7 } });
+    expect(finishSealRoomTrial(c)).toBeUndefined();
+    expect(sealRoomDone(c)).toBe(true);
+    c.map = 'torre';
+    expect(sealRoomGuide(c)?.target).toMatchObject({ map: 'torre', spot: SEAL_ROOM_DOOR });
+  });
+
+  it('libera o restauro com o caderno entregue, mantém a missão e melhora o Selo de Dissipação', () => {
+    const c = player('Uzumaki');
+    learn(c, UZUMAKI_SEAL, 35);
+    c.flags['missao-fecho-da-margem'] = 'relato';
+    expect(sealRoomRestoration(c)).toBe(false);
+    expect(startSealRoomTrial(c, 'restauro')).toBe(false);
+    c.map = 'torre';
+    ({ x: c.x, y: c.y } = TOWER_RECEPTION);
+    expect(finishUzumakiArchive(c)).toBeDefined();
+    const mastery = c.jutsus[UZUMAKI_SEAL];
+    c.map = SEAL_ROOM_MAP;
+    ({ x: c.x, y: c.y } = SEAL_ROOM_INDEX);
+    expect(sealRoomRestoration(c)).toBe(true);
+    expect(startSealRoomTrial(c, 'restauro')).toBe(true);
+    ({ x: c.x, y: c.y } = SEAL_ROOM_TRACE);
+    expect(sealRoomBrief(c, 'restauro').mold).toBe('intervalos');
+    expect(recordSealRoomTrace(c, 'intervalos', .85)).toEqual({ passed: true });
+    ({ x: c.x, y: c.y } = SEAL_ROOM_CASE);
+    c.actions = 1;
+    const skill = c.stats.Fūinjutsu;
+    const previous = c.statXp.Fūinjutsu;
+    const chakra = c.chakra;
+    expect(finishSealRoomTrial(c)).toMatchObject({ nightfall: true });
+    expect(c.stats.Fūinjutsu).toBe(skill);
+    expect(c.statXp.Fūinjutsu).toBeCloseTo(previous + 1.1);
+    expect(c).toMatchObject({ chakra: chakra - 5, actions: 0, period: 2 });
+    expect(c.jutsus[UZUMAKI_SEAL]).toBeGreaterThan(mastery);
+    expect(uzumakiArchiveStage(c)).toBe('concluida');
+    c.day++;
+    expect(sealRoomBrief(c, 'restauro').mold).toBe('anel');
   });
 });
 
@@ -384,6 +620,83 @@ describe('Dojô Hyūga', () => {
     expect(blocked(map, HYUGA_DOJO_TARGET.x, 125)).toBe(true);
   });
 
+  it.each([false, true])('preserva o caminho de volta pelo dojô com a sala aberta = %s', open => {
+    const map = {
+      bounds: HYUGA_RESIDENCE_BOUNDS, walls: [...HYUGA_DOJO_WALLS, ...HYUGA_RESIDENCE_WALLS],
+      walkable: (x: number, y: number) => onHyugaResidenceFloor(x, y, open),
+    } as GameMap;
+    const queue: [number, number][] = [[HYUGA_DOJO_ENTRY.x, HYUGA_DOJO_ENTRY.y]];
+    const reached = new Set([queue[0].join(',')]);
+    for (const [x, y] of queue) {
+      for (const [dx, dy] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) {
+        const next = [x + dx, y + dy] as [number, number];
+        const key = next.join(',');
+        if (reached.has(key) || blocked(map, ...next)) continue;
+        reached.add(key);
+        queue.push(next);
+      }
+    }
+    const reaches = (spot: { x: number; y: number }) => queue.some(([x, y]) => Math.hypot(x - spot.x, y - spot.y) < 3);
+    for (const point of [HYUGA_DOJO_TARGET, HYUGA_DOJO_BOARD, HYUGA_HOST, HYUGA_GATE]) expect(reaches(point)).toBe(true);
+    expect(reaches({ x: HYUGA_DOJO_ENTRY.x, y: HYUGA_DOJO_EXIT.y })).toBe(true);
+    expect(reaches(HYUGA_FLOOR_MARKS)).toBe(open);
+    expect(reaches(HYUGA_FAMILY_NOTES)).toBe(open);
+  });
+
+  it('abre a sala pela confiança, preserva o caderno e mantém o acesso na recarga', () => {
+    const c = graduate();
+    c.profile.clan = 'Sem clã';
+    c.seen.push('dojo-hyuga');
+    expect(canEnterHyugaDojo(c)).toBe(true);
+    expect(hyugaResidenceAccess(c)).toBe('visitante');
+    expect(hyugaResidenceSpots(c)).toEqual([]);
+    expect(residenceGuide(c)?.target?.spot).toEqual(HYUGA_HOST);
+    c.npcs.hinata.bond.confianca = HYUGA_INVITATION_TRUST - 1;
+    expect(hyugaHallOpen(c)).toBe(false);
+    c.npcs.hinata.bond.confianca++;
+    Object.assign(c, { map: 'dojo-hyuga', x: HYUGA_FAMILY_NOTES.x, y: HYUGA_FAMILY_NOTES.y });
+    const restored = decode(JSON.stringify(c));
+    expect(hyugaResidenceAccess(restored)).toBe('convidado');
+    expect(hyugaResidenceSpots(restored)).toEqual([HYUGA_FLOOR_MARKS]);
+    expect(residenceGuide(restored)?.target?.spot).toEqual(HYUGA_FLOOR_MARKS);
+    expect(readHyugaFamilyNotes(restored)).toBe(false);
+    expect(hyugaDojoPracticeOptions(restored)).toEqual([]);
+    restored.profile.clan = 'Hyūga';
+    expect(hyugaResidenceAccess(restored)).toBe('morador');
+    expect(hyugaResidenceSpots(restored)).toContainEqual(HYUGA_FAMILY_NOTES);
+    expect(readHyugaFamilyNotes(restored)).toBe(true);
+    expect(readHyugaFamilyNotes(restored)).toBe(true);
+    expect(restored.log.filter(({ text }) => text.startsWith('Leu no caderno Hyūga'))).toHaveLength(1);
+    restored.flags['classico-capitulo'] = CHAPTERS.findIndex(chapter => chapter.id === 'invasao');
+    expect(hyugaResidenceAccess(restored)).toBe('fechado');
+    expect(hyugaResidenceSpots(restored)).toEqual([]);
+  });
+
+  it('treina percepção e controle sem dar técnica secreta, com custo e um sucesso por dia', () => {
+    const c = graduate();
+    c.profile.clan = 'Sem clã';
+    delete c.jutsus['juken-inicial'];
+    c.npcs.neji.bond.confianca = HYUGA_INVITATION_TRUST;
+    Object.assign(c, { map: 'dojo-hyuga', x: HYUGA_FLOOR_MARKS.x, y: HYUGA_FLOOR_MARKS.y, chakra: 15, stamina: 15, period: 2 });
+    expect(hyugaFloorPractice(c)).toBe('noite');
+    expect(completeHyugaFloorPractice(c, 1)).toBeUndefined();
+    c.period = 1;
+    expect(completeHyugaFloorPractice(c, Infinity)).toBeUndefined();
+    expect(completeHyugaFloorPractice(c, .5)).toEqual({ passed: false });
+    expect(c.chakra).toBe(15 - HYUGA_FLOOR_COST.chakra);
+    expect(c.statXp.Percepção).toBe(0);
+    expect(completeHyugaFloorPractice(c, .75)).toEqual({ passed: true });
+    const restored = decode(JSON.stringify(c));
+    expect(hyugaFloorPractice(restored)).toBe('feito');
+    expect(completeHyugaFloorPractice(restored, 1)).toBeUndefined();
+    expect(restored.statXp.Percepção).toBeGreaterThan(0);
+    expect(restored.statXp['Controle de chakra']).toBeGreaterThan(0);
+    expect(restored.actions).toBe(3);
+    expect(restored.jutsus).toEqual({});
+    sleep(restored);
+    expect(hyugaFloorPractice(restored)).toBe('livre');
+  });
+
   it('conserva a prática e o local ao recarregar, gasta recursos e permite uma conclusão por manhã', () => {
     let c = graduate();
     expect(completeDojoPractice(c, 'juken-inicial', 1)).toBeUndefined();
@@ -407,6 +720,179 @@ describe('Dojô Hyūga', () => {
     sleep(c);
     expect(dojoPracticeUsed(c)).toBe(false);
     expect(completeDojoPractice(c, 'juken-inicial', 1)?.passed).toBe(true);
+  });
+});
+
+describe('Floricultura Yamanaka', () => {
+  function visitor(clan: string) {
+    const c = fresh('equilibrado', 75);
+    c.profile.clan = clan;
+    Object.assign(c, { version: '0.5.74', map: 'rua', era: 'classico', rank: 'Genin', day: 20,
+      period: 0, x: YAMANAKA_SHOP.x, y: YAMANAKA_SHOP.y });
+    Object.assign(c.flags, { 'academia-concluida': true, 'genin-etapa': 'concluida', 'patrulha-concluida': true,
+      'ondas-acampamento': true, 'classico-capitulo': 8 });
+    return c;
+  }
+
+  it('adiciona a visita da manhã, mantém o Campo à tarde e exige vínculo dos visitantes', () => {
+    const c = visitor('Sem clã');
+    expect(flowerShopGuide(c)).toBeUndefined();
+    expect(visitFlowerShop(c)).toBe(true);
+    expect(visitFlowerShop(c)).toBe(false);
+    expect(flowerShopGuide(c)).toMatchObject({ status: 'Visita', target: { spot: YAMANAKA_SHOP } });
+    expect(inoAtFlowerShop(c)).toBe(true);
+    expect(npcAgenda(c).filter(({ id }) => id === 'ino')).toEqual([expect.objectContaining(YAMANAKA_INO)]);
+    expect(npcAgenda(c, false, 1).filter(({ id }) => id === 'ino')).toEqual([expect.objectContaining({ map: 'campo' })]);
+    c.npcs.ino.bond.confianca = FLOWER_TRUST - 1;
+    expect(startFlowerOrder(c, 'hospital')).toBe(false);
+    c.npcs.ino.bond.confianca++;
+    c.period = 1;
+    expect(startFlowerOrder(c, 'hospital')).toBe(false);
+    c.period = 0;
+    c.npcs.ino.alive = false;
+    expect(flowerShopGuide(c)?.status).toBe('Visita');
+    c.profile.clan = 'Yamanaka';
+    expect(flowerShopGuide(c)?.status).toBe('Ino está ausente');
+    c.profile.clan = 'Sem clã';
+    expect(startFlowerOrder(c, 'hospital')).toBe(false);
+    c.npcs.ino.alive = true;
+    expect(startFlowerOrder(c, 'hospital')).toBe(true);
+    expect(startFlowerOrder(c, 'memorial')).toBe(false);
+    c.npcs.ino.bond.confianca = 0;
+    expect(flowerShopStage(decode(JSON.stringify(c)))).toBe('preparo');
+  });
+
+  it.each(['hospital', 'memorial'] as const)('prepara e entrega em %s uma única vez, com recompensas e destinos próprios', order => {
+    const c = visitor('Yamanaka');
+    learn(c, YAMANAKA_PULSE, 35);
+    c.flags['missao-yamanaka-a-pausa-no-sinal'] = 'escuta';
+    const recipe = BOUQUETS[order];
+    const alternate = order === 'hospital' ? 'memorial' : 'hospital';
+    expect(startFlowerOrder(c, order)).toBe(true);
+    expect(flowerOrder(c)).toBe(order);
+    expect(flowerShopSpots(c, 'rua')).toEqual([YAMANAKA_TABLE]);
+    expect(yamanakaSignalStage(c)).toBe('escuta');
+    expect(packFlowerOrder(c, recipe.flower, recipe.package)).toBeUndefined();
+    Object.assign(c, { x: YAMANAKA_TABLE.x, y: YAMANAKA_TABLE.y });
+    expect(packFlowerOrder(c, BOUQUETS[alternate].flower, recipe.package)).toEqual({ packed: false, missing: 'flores' });
+    expect(packFlowerOrder(c, recipe.flower, BOUQUETS[alternate].package)).toEqual({ packed: false, missing: 'proteção' });
+    c.period = 1;
+    expect(packFlowerOrder(c, recipe.flower, recipe.package)).toEqual({ packed: true });
+    const restored = decode(JSON.stringify(c));
+    expect(flowerShopGuide(restored)?.target?.spot).toEqual(recipe.spot);
+    expect(flowerShopSpots(restored, recipe.map)).toEqual([recipe.spot]);
+    expect(flowerShopSpots(restored, BOUQUETS[alternate].map)).toEqual([]);
+    expect(deliverFlowerOrder(restored, order)).toBe(false);
+    Object.assign(restored, { map: recipe.map, x: recipe.spot.x, y: recipe.spot.y });
+    if (order === 'hospital') {
+      restored.period = 2;
+      expect(deliverFlowerOrder(restored, order)).toBe(false);
+      expect(flowerShopGuide(restored)?.status).toBe('Destino fechado');
+      restored.period = 1;
+    }
+    const { xp, ryo, reputation, actions } = restored;
+    expect(deliverFlowerOrder(restored, order)).toBe(true);
+    expect(deliverFlowerOrder(restored, order)).toBe(false);
+    const done = decode(JSON.stringify(restored));
+    expect(done).toMatchObject({ xp: xp + FLOWER_REWARD.xp, ryo: ryo + FLOWER_REWARD.ryo, actions,
+      reputation: reputation + (order === 'memorial' ? 1 : 0) });
+    expect(done.inventory[WOODS_COMPRESS.id] ?? 0).toBe(order === 'hospital' ? 1 : 0);
+    expect(done.npcs.ino.bond.confianca).toBe(4);
+    expect(flowerShopStage(done)).toBe('concluida');
+    expect(yamanakaSignalStage(done)).toBe('escuta');
+  });
+
+  it('pausa a encomenda durante o alarme e reabre a mesa quando a vila está segura', () => {
+    const c = visitor('Yamanaka');
+    expect(startFlowerOrder(c, 'memorial')).toBe(true);
+    const chapter = c.flags['classico-capitulo'];
+    c.flags['classico-capitulo'] = CHAPTERS.findIndex(item => item.id === 'invasao');
+    expect(inoAtFlowerShop(c)).toBe(false);
+    expect(flowerShopGuide(c)?.status).toBe('Pausada');
+    expect(flowerShopSpots(c, 'rua')).toEqual([]);
+    c.flags['classico-capitulo'] = chapter;
+    expect(flowerShopSpots(c, 'rua')).toEqual([YAMANAKA_TABLE]);
+    expect(flowerShopStage(c)).toBe('preparo');
+  });
+});
+
+describe('Bosque dos Cervos', () => {
+  function ranger(clan: string, seed: number) {
+    const c = fresh('equilibrado', seed);
+    c.profile.clan = clan;
+    Object.assign(c, { version: '0.5.73', map: 'bosque', era: 'classico', rank: 'Genin', day: 20,
+      period: 1, x: NARA_WARDEN.x, y: NARA_WARDEN.y });
+    Object.assign(c.flags, { 'academia-concluida': true, 'genin-etapa': 'concluida', 'patrulha-concluida': true,
+      'ondas-acampamento': true, 'classico-capitulo': 8 });
+    return c;
+  }
+
+  it('permite visita antes do convite e preserva a ordem aceita mesmo quando o vínculo cai', () => {
+    const c = ranger('Sem clã', 74);
+    expect(naraGroundsGuide(c)).toBeUndefined();
+    expect(meetNaraWarden(c)).toBe(true);
+    expect(meetNaraWarden(c)).toBe(false);
+    expect(naraGroundsGuide(c)).toMatchObject({ status: 'Visita', target: { spot: NARA_WARDEN } });
+    c.npcs.shikamaru.bond.confianca = NARA_GROUNDS_TRUST - 1;
+    expect(startNaraGrounds(c)).toBe(false);
+    c.npcs.shikamaru.bond.confianca++;
+    c.period = 2;
+    expect(startNaraGrounds(c)).toBe(false);
+    c.period = 0;
+    expect(startNaraGrounds(c)).toBe(true);
+    c.npcs.shikamaru.bond.confianca = 0;
+    const restored = decode(JSON.stringify(c));
+    expect(naraGroundsStage(restored)).toBe('pistas');
+    expect(naraGroundsSpots(restored)).toEqual(Object.values(NARA_TRAILS));
+    expect(restored.jutsus).toEqual({});
+  });
+
+  it.each([['norte', 74], ['sul', 75]] as const)('exige as duas pistas, marca %s sem repetir o pagamento e preserva o save', (safe, seed) => {
+    const c = ranger('Nara', seed);
+    learn(c, NARA_SHADOW, 35);
+    c.flags['missao-nara-entre-as-sombras'] = 'observacao';
+    expect(startNaraGrounds(c)).toBe(true);
+    expect(startNaraGrounds(c)).toBe(false);
+    expect(naraSafeTrail(c)).toBe(safe);
+    expect(naraGroundsGuide(c)?.target?.spot).toEqual(NARA_TRAILS.norte);
+    expect(observeNaraTrail(c, 'norte')).toBe(false);
+    expect(naraCrossingStage(c)).toBe('observacao');
+    const bad = safe === 'norte' ? 'sul' : 'norte';
+    Object.assign(c, { x: NARA_TRAILS.norte.x, y: NARA_TRAILS.norte.y });
+    expect(observeNaraTrail(c, 'norte')).toBe(true);
+    expect(naraTrailReads(c)).toEqual(['norte']);
+    expect(naraGroundsGuide(c)?.target?.spot).toEqual(NARA_TRAILS.sul);
+    expect(markNaraRoute(c, 'norte')).toBeUndefined();
+    const restored = decode(JSON.stringify(c));
+    restored.day++;
+    expect(naraSafeTrail(restored)).toBe(safe);
+    Object.assign(restored, { x: NARA_TRAILS.sul.x, y: NARA_TRAILS.sul.y, stamina: 20 });
+    restored.flags['bosque-iori'] = 'escolta';
+    expect(naraGroundsGuide(restored)).toMatchObject({ status: 'Pausada' });
+    expect(naraGroundsSpots(restored)).toEqual([]);
+    expect(observeNaraTrail(restored, 'sul')).toBe(false);
+    restored.flags['bosque-iori'] = 'relato';
+    expect(observeNaraTrail(restored, 'sul')).toBe(true);
+    expect(naraGroundsStage(restored)).toBe('rota');
+    expect(naraGroundsGuide(restored)?.target?.spot).toBeUndefined();
+    Object.assign(restored, { x: NARA_TRAILS[bad].x, y: NARA_TRAILS[bad].y });
+    expect(markNaraRoute(restored, bad)).toEqual({ marked: false });
+    expect(restored.stamina).toBe(20);
+    Object.assign(restored, { x: NARA_TRAILS[safe].x, y: NARA_TRAILS[safe].y });
+    expect(markNaraRoute(restored, safe)).toEqual({ marked: true });
+    expect(restored.stamina).toBe(20 - NARA_ROUTE_COST);
+    expect(naraMarkedTrail(restored)).toBe(safe);
+    expect(finishNaraGrounds(restored)).toBe(false);
+    Object.assign(restored, { x: NARA_WARDEN.x, y: NARA_WARDEN.y });
+    const xp = restored.xp, ryo = restored.ryo, actions = restored.actions;
+    expect(finishNaraGrounds(restored)).toBe(true);
+    expect(finishNaraGrounds(restored)).toBe(false);
+    expect(restored).toMatchObject({ xp: xp + NARA_ROUTE_REWARD.xp + 9, ryo: ryo + NARA_ROUTE_REWARD.ryo, actions });
+    expect(restored.npcs.shikamaru.bond.confianca).toBe(3);
+    const finished = decode(JSON.stringify(restored));
+    expect(finished.flags[NARA_GROUNDS.key]).toBe('concluida');
+    expect(naraMarkedTrail(finished)).toBe(safe);
+    expect(naraCrossingStage(finished)).toBe('observacao');
   });
 });
 
@@ -586,6 +1072,80 @@ describe('A pausa no sinal', () => {
   });
 });
 
+describe('Horto Aburame', () => {
+  function player(clan: Profile['clan']) {
+    const c = fresh('equilibrado', 48);
+    Object.assign(c, { version: '0.5.79', era: 'classico', rank: 'Genin', map: ABURAME_GARDEN_MAP,
+      day: 20, period: 1, actions: 3, chakra: 22, x: ABURAME_GARDEN_DESK.x, y: ABURAME_GARDEN_DESK.y });
+    c.profile.clan = clan;
+    Object.assign(c.flags, { 'academia-concluida': true, 'genin-etapa': 'concluida',
+      'patrulha-concluida': true, 'ondas-acampamento': true, 'classico-capitulo': 8 });
+    return c;
+  }
+
+  it('anuncia o acesso na floresta e permite visitantes com a confiança de Shino', () => {
+    const c = player('Sem clã');
+    expect(onWoodsFloor(ABURAME_GARDEN_DOOR.x, ABURAME_GARDEN_DOOR.y)).toBe(true);
+    expect(visitAburameGarden(c)).toBe(true);
+    expect(npcAgenda(c).find(npc => npc.id === 'shino')).toMatchObject(ABURAME_GARDEN_SHINO);
+    c.npcs.shino.bond.confianca = 7;
+    expect(startAburameGardenTrial(c)).toBe(false);
+    c.npcs.shino.bond.confianca = 8;
+    c.period = 0;
+    expect(startAburameGardenTrial(c)).toBe(false);
+    c.period = 1;
+    c.chakra = 2;
+    expect(startAburameGardenTrial(c)).toBe(false);
+    c.chakra = 22;
+    expect(startAburameGardenTrial(c)).toBe(true);
+    expect(stopAburameGardenTrial(c)).toBe(true);
+    expect(c).toMatchObject({ chakra: 22, actions: 3 });
+    c.map = 'bosque';
+    expect(aburameGardenGuide(c)?.target).toMatchObject({ map: 'bosque', spot: ABURAME_GARDEN_DOOR });
+    expect(npcAgenda(c).find(npc => npc.id === 'shino')?.map).toBe('campo');
+  });
+
+  it('respeita os batedores que estão em missão, salva o voo e premia só após a recolha', () => {
+    let c = player('Aburame');
+    learn(c, ABURAME_SWARM, 35);
+    c.flags['missao-aburame-por-baixo-das-folhas'] = 'sondagem';
+    const [north, south] = ABURAME_ROUTES;
+    c.flags[north.launch.id] = 'enviada';
+    c.flags[south.launch.id] = 'enviada';
+    expect(aburameCapacity(c)).toBe(0);
+    expect(startAburameGardenTrial(c)).toBe(false);
+    c.flags[south.launch.id] = 'recolhida';
+    expect(startAburameGardenTrial(c)).toBe(true);
+    expect(aburameGardenWind(c)).toBe('oeste');
+    const { leste, oeste } = ABURAME_GARDEN_LANES;
+    expect(dispatchGardenScouts(c, 'leste')).toBe(false);
+    ({ x: c.x, y: c.y } = leste);
+    expect(dispatchGardenScouts(c, 'leste')).toBe(true);
+    expect(aburameGardenTrial(c)).toMatchObject({ step: 'recuo', target: leste });
+    expect(gatherGardenScouts(c)).toBe(true);
+    expect(c).toMatchObject({ chakra: 22, actions: 3 });
+    ({ x: c.x, y: c.y } = oeste);
+    expect(dispatchGardenScouts(c, 'oeste')).toBe(true);
+    c = decode(JSON.stringify(c));
+    expect(aburameGardenTrial(c)).toMatchObject({ step: 'recolha', target: ABURAME_GARDEN_RETURN });
+    expect(gatherGardenScouts(c)).toBe(false);
+    expect(finishAburameGardenTrial(c)).toBeUndefined();
+    ({ x: c.x, y: c.y } = ABURAME_GARDEN_RETURN);
+    expect(gatherGardenScouts(c)).toBe(true);
+    ({ x: c.x, y: c.y } = ABURAME_GARDEN_DESK);
+    c.actions = 1;
+    expect(finishAburameGardenTrial(c)).toMatchObject({ nightfall: true });
+    expect(c).toMatchObject({ actions: 0, period: 2, chakra: 19, statXp: { Inteligência: .7 } });
+    expect(c.jutsus[ABURAME_SWARM]).toBeGreaterThan(35);
+    expect(aburameCapacity(c)).toBe(1);
+    expect(c.flags[north.launch.id]).toBe('enviada');
+    expect(aburameGardenDone(c)).toBe(true);
+    expect(finishAburameGardenTrial(c)).toBeUndefined();
+    c.day++;
+    expect(aburameGardenWind(c)).toBe('leste');
+  });
+});
+
 describe('Por baixo das folhas', () => {
   function scout(seed = 42) {
     const c = fresh('equilibrado', seed);
@@ -660,6 +1220,80 @@ describe('Por baixo das folhas', () => {
       expect(c).toMatchObject({ xp: xp + 70, ryo: ryo + 55, actions: 3 });
       expect(aburameScoutStage(c)).toBe('concluida');
     });
+});
+
+describe('Canil Inuzuka', () => {
+  function player(clan: Profile['clan']) {
+    const c = fresh('equilibrado', 48);
+    Object.assign(c, { version: '0.5.78', era: 'classico', rank: 'Genin', map: INUZUKA_YARD_MAP,
+      day: 20, period: 1, actions: 3, stamina: 20, x: INUZUKA_SCENT_BOARD.x, y: INUZUKA_SCENT_BOARD.y });
+    c.profile.clan = clan;
+    Object.assign(c.flags, { 'academia-concluida': true, 'genin-etapa': 'concluida',
+      'patrulha-concluida': true, 'ondas-acampamento': true, 'classico-capitulo': 8 });
+    return c;
+  }
+
+  it('serve como espaço público e empresta Akamaru somente durante o treino autorizado', () => {
+    const c = player('Sem clã');
+    expect(visitInuzukaYard(c)).toBe(true);
+    expect(npcAgenda(c).find(npc => npc.id === 'kiba')).toMatchObject(INUZUKA_COACH);
+    c.npcs.kiba.bond.confianca = 7;
+    expect(startInuzukaScent(c)).toBe(false);
+    c.npcs.kiba.bond.confianca = 8;
+    c.stamina = 3;
+    expect(startInuzukaScent(c)).toBe(false);
+    c.stamina = 20;
+    c.period = 0;
+    expect(startInuzukaScent(c)).toBe(false);
+    c.period = 1;
+    expect(startInuzukaScent(c)).toBe(true);
+    expect(inuzukaYardCompanion(c)).toEqual({ name: 'Akamaru', borrowed: true });
+    expect(stopInuzukaScent(c)).toBe(true);
+    expect(inuzukaYardCompanion(c)).toBeUndefined();
+    expect(c).toMatchObject({ stamina: 20, actions: 3 });
+    c.map = 'campo';
+    expect(npcAgenda(c).find(npc => npc.id === 'kiba')?.map).toBe('campo');
+    expect(inuzukaYardGuide(c)?.target).toMatchObject({ map: 'rua', spot: INUZUKA_YARD_DOOR });
+    expect(inuzukaCompanion(c)).toBeUndefined();
+  });
+
+  it('preserva pistas no save e cobra uma vez, após a comparação correta com o companheiro', () => {
+    let c = player('Inuzuka');
+    c.actions = 1;
+    learn(c, INUZUKA_DASH, 35);
+    c.flags['inuzuka-companheiro'] = 'Kumo';
+    c.flags['inuzuka-vinculo'] = 36;
+    const [basket, box] = INUZUKA_SCENT_STATIONS;
+    expect(inuzukaYardCompanion(c)).toEqual({ name: 'Kumo', borrowed: false });
+    expect(startInuzukaScent(c)).toBe(true);
+    expect(readInuzukaScent(c, basket)).toBe(false);
+    expect(finishInuzukaScent(c, basket.id)).toBeUndefined();
+    ({ x: c.x, y: c.y } = basket);
+    expect(readInuzukaScent(c, basket)).toBe(true);
+    c = decode(JSON.stringify(c));
+    expect(inuzukaScentNotes(c)).toEqual([basket]);
+    expect(inuzukaYardGuide(c)?.target?.spot).toEqual(box);
+    expect(inuzukaScentClue(c, basket)).toBe(INUZUKA_REFERENCE_SCENT);
+    ({ x: c.x, y: c.y } = box);
+    expect(readInuzukaScent(c, box)).toBe(true);
+    expect(finishInuzukaScent(c, basket.id)).toBeUndefined();
+    ({ x: c.x, y: c.y } = INUZUKA_SCENT_BOARD);
+    expect(finishInuzukaScent(c, box.id)).toEqual({ matched: false });
+    expect(c).toMatchObject({ stamina: 20, actions: 1 });
+    expect(finishInuzukaScent(c, basket.id)).toMatchObject({ matched: true, nightfall: true });
+    expect(c).toMatchObject({ stamina: 16, actions: 0, period: 2, statXp: { Percepção: .7 } });
+    expect(inuzukaCompanion(c)?.bond).toBe(40);
+    expect(inuzukaYardDone(c)).toBe(true);
+    expect(finishInuzukaScent(c, basket.id)).toBeUndefined();
+    c.map = 'campo';
+    expect(startInuzukaPatrol(c)).toBe(false);
+    c.day++;
+    c.period = 1;
+    c.actions = 3;
+    expect(startInuzukaPatrol(c)).toBe(true);
+    expect(inuzukaScentClue(c, box)).toBe(INUZUKA_REFERENCE_SCENT);
+    expect(inuzukaScentActive(c)).toBe(false);
+  });
 });
 
 describe('Rastro de cânfora', () => {
@@ -740,6 +1374,83 @@ describe('Rastro de cânfora', () => {
       expect(c).toMatchObject({ xp: xp + 65, ryo: ryo + 50, reputation: reputation + (duo ? 0 : 1), actions: 3 });
       expect(c.npcs.kiba.bond.confianca).toBe(trust + 4);
     });
+});
+
+describe('Anexo Senju', () => {
+  function player(clan: Profile['clan']) {
+    const c = fresh('equilibrado', 42);
+    Object.assign(c, { version: '0.5.82', era: 'classico', rank: 'Genin', map: SENJU_ANNEX_MAP,
+      day: 20, period: 1, actions: 3, stamina: 16, chakra: 22, x: SENJU_ANNEX_REGISTER.x, y: SENJU_ANNEX_REGISTER.y });
+    c.profile.clan = clan;
+    Object.assign(c.flags, { 'academia-concluida': true, 'genin-etapa': 'concluida',
+      'patrulha-concluida': true, 'ondas-acampamento': true, 'classico-capitulo': 8 });
+    return c;
+  }
+
+  it('separa, embala e entrega pela recepção, mesmo quando recarrega entre as duas áreas', () => {
+    let c = player('Sem clã');
+    expect(visitSenjuAnnex(c)).toBe(true);
+    expect(senjuAnnexDaily(c)).toBe('leitos');
+    expect(startSenjuAnnexTrial(c, 'plantao')).toBe(false);
+    expect(startSenjuAnnexTrial(c, 'ronda')).toBe(false);
+    expect(startSenjuAnnexTrial(c, 'leitos')).toBe(true);
+    c = decode(JSON.stringify(c));
+    expect(senjuAnnexGuide(c)?.target?.spot).toEqual(SENJU_ANNEX_SHELVES.linho);
+    expect(pickSenjuAnnexStock(c, 'linho')).toBeUndefined();
+    ({ x: c.x, y: c.y } = SENJU_ANNEX_SHELVES.kits);
+    expect(pickSenjuAnnexStock(c, 'kits')).toEqual({ matches: false });
+    ({ x: c.x, y: c.y } = SENJU_ANNEX_SHELVES.linho);
+    expect(pickSenjuAnnexStock(c, 'linho')).toEqual({ matches: true });
+    ({ x: c.x, y: c.y } = SENJU_ANNEX_PACK);
+    expect(packSenjuAnnex(c, 'caixa')).toEqual({ matches: false });
+    expect(packSenjuAnnex(c, 'cesto')).toEqual({ matches: true });
+    expect(senjuAnnexSpeed(c)).toBe(.88);
+    expect(finishSenjuAnnexTrial(c)).toBeUndefined();
+    c.map = 'hospital';
+    c = decode(JSON.stringify(c));
+    expect(senjuAnnexTrial(c)?.step).toBe('entregar');
+    expect(senjuAnnexGuide(c)?.target?.spot).toEqual(HOSPITAL_DESK);
+    ({ x: c.x, y: c.y } = HOSPITAL_DESK);
+    expect(c).toMatchObject({ actions: 3, stamina: 16 });
+    expect(finishSenjuAnnexTrial(c)).toEqual({ reserve: false, nightfall: false });
+    expect(c).toMatchObject({ actions: 2, stamina: 11, statXp: { Resistência: .7 } });
+    expect(senjuAnnexDone(c)).toBe(true);
+    expect(finishSenjuAnnexTrial(c)).toBeUndefined();
+    expect(senjuAnnexGuide(c)?.target?.spot).toEqual(SENJU_ANNEX_DOOR);
+  });
+
+  it('libera a reserva com o recibo e limita o Segundo Fôlego mesmo se o pedido for cancelado', () => {
+    const c = player('Senju');
+    learn(c, SENJU_BREATH, 35);
+    expect(senjuAnnexReserve(c)).toBe(false);
+    c.flags['missao-senju-ate-o-abrigo'] = 'concluida';
+    expect(senjuAnnexReserve(c)).toBe(true);
+    c.flags['classico-capitulo'] = 10;
+    expect(senjuAnnexOpen(c)).toBe(false);
+    expect(startSenjuAnnexTrial(c, 'ronda')).toBe(false);
+    c.flags['classico-capitulo'] = 11;
+    c.stamina = 5;
+    expect(startSenjuAnnexTrial(c, 'ronda')).toBe(true);
+    ({ x: c.x, y: c.y } = SENJU_ANNEX_PACK);
+    expect(breatheInSenjuAnnex(c)).toBeGreaterThan(0);
+    const chakra = c.chakra, stamina = c.stamina;
+    expect(stopSenjuAnnexTrial(c)).toBe(true);
+    ({ x: c.x, y: c.y } = SENJU_ANNEX_REGISTER);
+    expect(startSenjuAnnexTrial(c, 'ronda')).toBe(true);
+    ({ x: c.x, y: c.y } = SENJU_ANNEX_SHELVES.reserva);
+    expect(pickSenjuAnnexStock(c, 'reserva')).toEqual({ matches: true });
+    ({ x: c.x, y: c.y } = SENJU_ANNEX_PACK);
+    expect(breatheInSenjuAnnex(c)).toBe(0);
+    expect(packSenjuAnnex(c, 'caixa')).toEqual({ matches: true });
+    expect(senjuAnnexSpeed(c)).toBe(.74);
+    c.map = 'hospital';
+    ({ x: c.x, y: c.y } = HOSPITAL_DESK);
+    c.actions = 1;
+    expect(finishSenjuAnnexTrial(c)).toEqual({ reserve: true, nightfall: true });
+    expect(c).toMatchObject({ period: 2, actions: 0, chakra, stamina: stamina - 8, inventory: { [WOODS_COMPRESS.id]: 1 } });
+    expect(c.jutsus[SENJU_BREATH]).toBeGreaterThan(35);
+    expect(senjuDeliveryStage(c)).toBe('concluida');
+  });
 });
 
 describe('Remédios para o abrigo', () => {
@@ -850,6 +1561,83 @@ describe('Remédios para o abrigo', () => {
   });
 });
 
+describe('Posto Sarutobi', () => {
+  function player(clan: Profile['clan']) {
+    const c = fresh('equilibrado', 42);
+    Object.assign(c, { version: '0.5.83', era: 'classico', rank: 'Genin', map: SARUTOBI_POST_MAP,
+      day: 20, period: 1, actions: 3, stamina: 16, chakra: 22, x: SARUTOBI_POST_BOOK.x, y: SARUTOBI_POST_BOOK.y });
+    c.profile.clan = clan;
+    Object.assign(c.flags, { 'academia-concluida': true, 'genin-etapa': 'concluida',
+      'patrulha-concluida': true, 'ondas-acampamento': true, 'classico-capitulo': 11 });
+    return c;
+  }
+
+  it('memoriza, valida e retoma um código e só cobra a resposta no braseiro', () => {
+    let c = player('Sem clã');
+    expect(visitSarutobiPost(c)).toBe(true);
+    expect(startSarutobiPostTrial(c, 'brasa', () => .1)).toBe(false);
+    const draws = [.12, .46, .82];
+    expect(startSarutobiPostTrial(c, 'lanterna', () => draws.shift() ?? 0)).toBe(true);
+    const code = sarutobiPostTrial(c)!.code;
+    expect(code).toEqual(['ponto', 'traco', 'duplo']);
+    expect(copySarutobiPostSignal(c, code)).toBe(false);
+    ({ x: c.x, y: c.y } = SARUTOBI_POST_LENS);
+    const wrong = new WatchSignalGame(code);
+    wrong.choose(0);
+    wrong.choose(2);
+    expect(wrong).toMatchObject({ done: true, score: 0 });
+    expect(copySarutobiPostSignal(c, wrong.response)).toBe(false);
+    const game = new WatchSignalGame(code);
+    expect(game.status()).toBe('Ponto · Traço · Duplo');
+    game.choose(0);
+    expect(game.status()).toBe('Repetição · 0/3');
+    for (const key of [0, 1, 2]) game.choose(key);
+    expect(copySarutobiPostSignal(c, game.response)).toBe(true);
+    c = decode(JSON.stringify(c));
+    expect(sarutobiPostTrial(c)).toMatchObject({ copied: true, code });
+    expect(sarutobiPostGuide(c)?.target?.spot).toEqual(SARUTOBI_POST_REPLY);
+    expect(finishSarutobiPostTrial(c)).toBeUndefined();
+    ({ x: c.x, y: c.y } = SARUTOBI_POST_REPLY);
+    expect(finishSarutobiPostTrial(c)).toEqual({ mastery: 0, nightfall: false });
+    expect(c).toMatchObject({ actions: 2, stamina: 12, chakra: 22, statXp: { Percepção: .7 } });
+    expect(sarutobiPostDone(c)).toBe(true);
+    expect(finishSarutobiPostTrial(c)).toBeUndefined();
+    c.map = 'torre';
+    expect(sarutobiPostGuide(c)?.target?.spot).toEqual(SARUTOBI_POST_DOOR);
+  });
+
+  it('fecha no alarme e libera a Brasa depois da missão, sem alterar a agenda de Asuma no Campo', () => {
+    const c = player('Sarutobi');
+    learn(c, SARUTOBI_EMBERS, 35);
+    expect(sarutobiPostAdvanced(c)).toBe(false);
+    c.flags['missao-sarutobi-sinal-entre-margens'] = 'concluida';
+    expect(sarutobiPostAdvanced(c)).toBe(true);
+    c.flags['classico-capitulo'] = 10;
+    expect(sarutobiPostOpen(c)).toBe(false);
+    expect(startSarutobiPostTrial(c, 'brasa', () => .4)).toBe(false);
+    c.flags['classico-capitulo'] = 11;
+    expect(npcAgenda(c).find(npc => npc.id === 'asuma')).toMatchObject(SARUTOBI_POST_ASUMA);
+    expect(npcAgenda(c, false, 1, 'campo').find(npc => npc.id === 'asuma')?.map).toBe('campo');
+    expect(startSarutobiPostTrial(c, 'brasa', () => .4)).toBe(true);
+    expect(stopSarutobiPostTrial(c)).toBe(true);
+    expect(c).toMatchObject({ actions: 3, stamina: 16, chakra: 22 });
+    expect(startSarutobiPostTrial(c, 'brasa', () => .4)).toBe(true);
+    ({ x: c.x, y: c.y } = SARUTOBI_POST_LENS);
+    const code = sarutobiPostTrial(c)!.code;
+    expect(code).toHaveLength(4);
+    expect(copySarutobiPostSignal(c, code)).toBe(true);
+    ({ x: c.x, y: c.y } = SARUTOBI_POST_REPLY);
+    c.actions = 1;
+    expect(finishSarutobiPostTrial(c)).toMatchObject({ nightfall: true });
+    expect(c).toMatchObject({ actions: 0, period: 2, chakra: 22 - SARUTOBI_POST_COSTS.brasa.chakra });
+    expect(c.jutsus[SARUTOBI_EMBERS]).toBeGreaterThan(35);
+    c.map = 'campo';
+    c.period = 1;
+    expect(npcAgenda(c).find(npc => npc.id === 'asuma')?.map).toBe('campo');
+    expect(sarutobiSignalStage(c)).toBe('concluida');
+  });
+});
+
 describe('Sinal entre as margens', () => {
   function signal(seed = 42) {
     const c = fresh('equilibrado', seed);
@@ -934,6 +1722,979 @@ describe('Sinal entre as margens', () => {
       expect(c).toMatchObject({ xp: xp + 70, ryo: ryo + 55, actions: 3 });
       expect(c.npcs.asuma.bond.confianca).toBe(trust + 4);
     });
+});
+
+describe('Exercício Kaguya na Sala de Resgate', () => {
+  function player() {
+    const c = fresh();
+    Object.assign(c, { map: KAGUYA_DRILL_MAP, x: KAGUYA_DRILL_RACK.x, y: KAGUYA_DRILL_RACK.y, hp: 18, stamina: 20,
+      era: 'classico', rank: 'Genin', period: 1, day: 20, actions: 3 });
+    Object.assign(c.flags, { 'academia-concluida': true, 'genin-etapa': 'concluida',
+      'patrulha-concluida': true, 'ondas-acampamento': true, 'classico-capitulo': 8 });
+    return c;
+  }
+
+  const answers = (c: Campaign) => kaguyaDrill(c)!.loads.map(braceSide);
+  const delivery = (c: Campaign) => Object.assign(c, { x: KAGUYA_DRILL_REST.x, y: KAGUYA_DRILL_REST.y });
+
+  it('restaura o terreno da floresta e limita a estação de treino à sala', () => {
+    expect(onWoodsFloor(547, 184)).toBe(false);
+    expect(onWoodsFloor(RANGER_SHELTER.x, RANGER_SHELTER.y)).toBe(true);
+    expect(onWoodsFloor(KAGUYA_BRACE.x, KAGUYA_BRACE.y)).toBe(true);
+    const c = player();
+    c.map = 'bosque';
+    expect(startKaguyaDrill(c, 'ferramentas')).toBe(false);
+    c.map = KAGUYA_DRILL_MAP;
+    expect(startKaguyaDrill(c, 'ferramentas')).toBe(true);
+  });
+
+  it('cobra os calços na entrega e retoma o transporte do mesmo dia após recarga', () => {
+    let c = player();
+    expect(startKaguyaDrill(c, 'espora')).toBe(false);
+    expect(startKaguyaDrill(c, 'ferramentas')).toBe(true);
+    expect(braceKaguyaDrill(c, ['centro', 'centro', 'centro'])).toBe(false);
+    expect(braceKaguyaDrill(c, answers(c))).toBe(true);
+    expect(finishKaguyaDrill(c)).toBeUndefined();
+    c = decode(JSON.stringify(c));
+    expect(kaguyaDrillCarrying(c)).toBe(true);
+    expect(c).toMatchObject({ hp: 18, stamina: 20, actions: 3 });
+    delivery(c);
+    const initial = c.statXp.Força;
+    expect(finishKaguyaDrill(c)).toMatchObject({ mastery: 0, nightfall: false });
+    expect(c.statXp.Força).toBeCloseTo(initial + .7);
+    expect(c).toMatchObject({ hp: 18, stamina: 16, actions: 2 });
+    expect(kaguyaDrillCarrying(c)).toBe(false);
+    expect(kaguyaDrillDone(c)).toBe(true);
+    expect(finishKaguyaDrill(c)).toBeUndefined();
+  });
+
+  it('retoma um transporte anterior na trilha e aponta para o novo suporte', () => {
+    let c = player();
+    expect(startKaguyaDrill(c, 'ferramentas')).toBe(true);
+    expect(braceKaguyaDrill(c, answers(c))).toBe(true);
+    Object.assign(c, { version: '0.5.89', map: 'bosque', x: 628, y: 178 });
+    c = decode(JSON.stringify(c));
+    expect(c.map).toBe('bosque');
+    expect(kaguyaDrill(c)).toBeUndefined();
+    expect(kaguyaDrillCarrying(c)).toBe(false);
+    expect(kaguyaDrillProgress(c)).toMatchObject({ carrying: true, target: KAGUYA_DRILL_REST });
+    expect(finishKaguyaDrill(c)).toBeUndefined();
+    c.map = KAGUYA_DRILL_MAP;
+    delivery(c);
+    expect(finishKaguyaDrill(c)?.nightfall).toBe(false);
+  });
+
+  it('respeita o laudo, o custo de PV e RES e a interrupção durante alertas', () => {
+    const c = player();
+    c.profile.clan = 'Kaguya';
+    learn(c, KAGUYA_SPUR, 35);
+    expect(startKaguyaDrill(c, 'espora')).toBe(false);
+    c.flags['missao-kaguya-maca-da-ronda'] = 'concluida';
+    c.hp = 4;
+    expect(startKaguyaDrill(c, 'espora')).toBe(false);
+    c.hp = 18;
+    expect(startKaguyaDrill(c, 'espora')).toBe(true);
+    expect(kaguyaDrill(c)?.loads).toHaveLength(4);
+    c.flags['classico-capitulo'] = 10;
+    expect(braceKaguyaDrill(c, answers(c))).toBe(false);
+    expect(stopKaguyaDrill(c)).toBe(true);
+    expect(c).toMatchObject({ hp: 18, stamina: 20, actions: 3 });
+    c.flags['classico-capitulo'] = 11;
+    c.actions = 1;
+    expect(startKaguyaDrill(c, 'espora')).toBe(true);
+    expect(braceKaguyaDrill(c, answers(c))).toBe(true);
+    delivery(c);
+    expect(finishKaguyaDrill(c)).toMatchObject({ mastery: expect.any(Number), nightfall: true });
+    expect(c).toMatchObject({ hp: 14, stamina: 15, actions: 0, period: 2 });
+    expect(c.jutsus[KAGUYA_SPUR]).toBeGreaterThan(35);
+  });
+});
+
+describe('A maca da ronda', () => {
+  function rescuer() {
+    const c = fresh('equilibrado', 64);
+    c.profile.clan = 'Kaguya';
+    Object.assign(c, { version: '0.5.63', map: 'hospital', era: 'classico', rank: 'Genin', day: 20, period: 1, actions: 3 });
+    Object.assign(c.flags, { 'academia-concluida': true, 'genin-etapa': 'concluida', 'patrulha-concluida': true,
+      'ondas-acampamento': true, 'classico-capitulo': 8 });
+    return c;
+  }
+
+  function at(c: Campaign, point: { x: number; y: number }) {
+    Object.assign(c, { map: 'bosque', x: point.x, y: point.y });
+  }
+
+  it('requer o treino, abre os pontos das ferramentas depois de examinar, e guarda a coleta durante a escolta', () => {
+    let c = rescuer();
+    expect(startKaguyaRescue(c)).toBe(false);
+    learn(c, KAGUYA_SPUR, 35);
+    c.period = 2;
+    expect(startKaguyaRescue(c)).toBe(false);
+    c.period = 1;
+    expect(startKaguyaRescue(c)).toBe(true);
+    expect(startKaguyaRescue(c)).toBe(false);
+    expect(kaguyaRescueSpots(c, 'bosque')).toEqual([KAGUYA_BRACE]);
+    const [wedge, rope] = KAGUYA_PARTS;
+    at(c, wedge);
+    expect(collectKaguyaPart(c, wedge.id)).toBe(false);
+    expect(planKaguyaParts(c)).toBe(false);
+    at(c, KAGUYA_BRACE);
+    expect(planKaguyaParts(c)).toBe(true);
+    expect(planKaguyaParts(c)).toBe(false);
+    at(c, wedge);
+    expect(collectKaguyaPart(c, wedge.id)).toBe(true);
+    expect(collectKaguyaPart(c, wedge.id)).toBe(false);
+    c = decode(JSON.stringify(c));
+    expect(kaguyaRescueSpots(c, 'bosque')).toEqual([KAGUYA_BRACE, rope]);
+    at(c, rope);
+    c.flags['bosque-iori'] = 'escolta';
+    expect(kaguyaRescueSpots(c, 'bosque')).toEqual([]);
+    expect(collectKaguyaPart(c, rope.id)).toBe(false);
+    c.flags['bosque-iori'] = 'relato';
+    expect(collectKaguyaPart(c, rope.id)).toBe(true);
+    expect(kaguyaRescueSpots(c, 'bosque')).toEqual([KAGUYA_BRACE]);
+  });
+
+  it.each(['espora', 'ferramentas'] as const)('usa %s respeitando os custos e entrega uma vez no Hospital', method => {
+    let c = rescuer();
+    learn(c, KAGUYA_SPUR, 35);
+    expect(startKaguyaRescue(c)).toBe(true);
+    at(c, KAGUYA_BRACE);
+    Object.assign(c, { hp: 4, stamina: 5 });
+    expect(releaseKaguyaStretcher(c, 'espora')).toBe(false);
+    Object.assign(c, { hp: 5, stamina: 4 });
+    expect(releaseKaguyaStretcher(c, 'espora')).toBe(false);
+    if (method === 'espora') {
+      c.stamina = 5;
+    } else {
+      Object.assign(c, { hp: 1, stamina: 0 });
+      expect(planKaguyaParts(c)).toBe(true);
+      for (const part of KAGUYA_PARTS) {
+        at(c, KAGUYA_BRACE);
+        expect(releaseKaguyaStretcher(c, 'ferramentas')).toBe(false);
+        at(c, part);
+        expect(collectKaguyaPart(c, part.id)).toBe(true);
+      }
+      expect(releaseKaguyaStretcher(c, 'ferramentas')).toBe(false);
+      at(c, KAGUYA_BRACE);
+    }
+    expect(releaseKaguyaStretcher(c, method)).toBe(true);
+    expect(releaseKaguyaStretcher(c, method)).toBe(false);
+    c = decode(JSON.stringify(c));
+    expect(c).toMatchObject({ hp: 1, stamina: 0, actions: 3 });
+    expect(kaguyaRescueMethod(c)).toBe(method);
+    expect(kaguyaRescueSpots(c, 'bosque')).toEqual([]);
+    expect(finishKaguyaRescue(c)).toBeUndefined();
+    const { xp, ryo } = c;
+    const compresses = c.inventory[WOODS_COMPRESS.id] ?? 0;
+    Object.assign(c, { map: 'hospital', period: 2 });
+    expect(finishKaguyaRescue(c)).toBeUndefined();
+    c.period = 1;
+    expect(finishKaguyaRescue(c)?.mastery).toBeCloseTo(method === 'espora' ? 9.9 : 5.7);
+    expect(finishKaguyaRescue(c)).toBeUndefined();
+    expect(kaguyaRescueStage(c)).toBe('concluida');
+    expect(c).toMatchObject({ xp: xp + 70, ryo: ryo + 55, actions: 3, hp: 1, stamina: 0 });
+    expect(c.inventory[WOODS_COMPRESS.id]).toBe(compresses + 1);
+  });
+});
+
+describe('Dicas do clã', () => {
+  function player(clan: string) {
+    const c = fresh('equilibrado', 65);
+    c.profile.clan = clan;
+    Object.assign(c, { version: '0.5.64', map: 'rua', era: 'classico', rank: 'Genin', day: 20, period: 1, actions: 3 });
+    Object.assign(c.flags, { 'academia-concluida': true, 'genin-etapa': 'concluida', 'patrulha-concluida': true,
+      'ondas-acampamento': true, 'classico-capitulo': 8 });
+    return c;
+  }
+
+  const clanMentors = [
+    ['Nara', NARA_SHADOW, 'Shikamaru', 'campo'],
+    ['Yamanaka', YAMANAKA_PULSE, 'Ino', 'campo'],
+    ['Aburame', ABURAME_SWARM, 'Shino', 'campo'],
+    ['Inuzuka', INUZUKA_DASH, 'Kiba', 'campo'],
+    ['Sarutobi', SARUTOBI_EMBERS, 'Asuma', 'campo'],
+    ['Kurama', KURAMA_VEIL, 'Kurenai', 'campo'],
+    ['Chinoike', CHINOIKE_GAZE, 'Aki', 'torre'],
+    ['Senju', SENJU_BREATH, 'Kaede', 'hospital'],
+    ['Kaguya', KAGUYA_SPUR, 'Kaede', 'hospital'],
+    ['Uzumaki', UZUMAKI_SEAL, 'Aki', 'torre'],
+    ['Hōzuki', HOZUKI_WATER, 'Aki', 'torre'],
+    ['Hyūga', 'juken-inicial', 'Hinata', 'campo'],
+    ['Uchiha', SHARINGAN_READING, 'Aki', 'torre'],
+    ['Fūma', FUMA_RETURN, 'Tenten', 'campo'],
+    ['Yuki', HYOTON, 'caderno da família Yuki', 'campo'],
+    ['Akimichi', AKIMICHI_ROLL, 'Chōji', 'campo'],
+  ] as const;
+
+  it('cobre todos os clãs disponíveis na criação', () => {
+    expect(clanMentors.map(([clan]) => clan).sort()).toEqual(CLAN_NAMES.filter(clan => clan !== 'Sem clã').sort());
+  });
+
+  it.each(clanMentors)('mostra a oferta real de %s no local correto', (clan, technique, coach, map) => {
+    const c = player(clan);
+    learn(c, technique, 35);
+    if (clan === 'Hyūga') c.flags['byakugan-visao-de-campo'] = true;
+    if (clan === 'Inuzuka') c.flags['inuzuka-companheiro'] = 'Kumo';
+    if (clan === 'Uchiha') c.flags['classico-capitulo'] = 11;
+    const guide = clanGuide(decode(JSON.stringify(c)));
+    expect(guide.status).toBe('Missão disponível');
+    expect(guide.detail).toContain(coach);
+    expect(guide.target?.map).toBe(map);
+    if (clan === 'Yuki') expect(guide.target?.spotId).toBe('meditacao');
+    else expect(guide.target?.spot).toBeDefined();
+    expect(guide.active).toBeUndefined();
+  });
+
+  it('mostra graduações, domínio, requisito de atributo e horário em vez de antecipar a oferta', () => {
+    const c = player('Nara');
+    c.era = 'academia';
+    c.rank = 'Estudante da Academia';
+    expect(clanGuide(c)).toMatchObject({ status: 'Academia' });
+    c.era = 'classico';
+    c.rank = 'Genin';
+    c.stats.Inteligência = 2;
+    expect(clanGuide(c)).toMatchObject({ title: 'Onde termina a sombra', status: 'Requisitos de treino' });
+    expect(clanGuide(c).detail).toContain('Inteligência 2/5');
+    learn(c, NARA_SHADOW, 35);
+    c.period = 0;
+    expect(clanGuide(c).status).toBe('Disponível à tarde');
+    c.profile.clan = 'Hyūga';
+    learn(c, 'juken-inicial', 30);
+    expect(clanGuide(c).detail).toContain('30/45%');
+    c.profile.clan = 'Uchiha';
+    expect(clanGuide(c)).toMatchObject({ status: 'Campanha' });
+    expect(clanGuide(c).title).not.toContain('assinatura');
+  });
+
+  it('indica o próximo mapa e o retorno ao mentor, inclusive em saves antigos ou enquanto a floresta está fechada', () => {
+    const c = player('Hōzuki');
+    learn(c, HOZUKI_WATER, 40);
+    c.map = 'torre';
+    expect(startHozukiCistern(c)).toBe(true);
+    expect(clanGuide(c)).toMatchObject({ active: true, target: { map: 'bosque' } });
+    c.seen.push('cisterna');
+    expect(clanGuide(c).target?.map).toBe('cisterna');
+    c.flags['bosque-iori'] = 'escolta';
+    expect(clanGuide(c)).toMatchObject({ active: true, status: 'Pausada' });
+    expect(clanGuide(c).target).toBeUndefined();
+    c.flags['bosque-iori'] = 'relato';
+    Object.assign(c, { map: 'cisterna', x: HOZUKI_SLIT.x, y: HOZUKI_SLIT.y, chakra: 18 });
+    expect(recoverHozukiCylinder(c, HOZUKI_SLIT.id)).toBe(true);
+    expect(clanGuide(decode(JSON.stringify(c))).target?.map).toBe('torre');
+  });
+
+  it('distingue os treinos, o caderno Yuki, o local alternativo de Tenten e as missões sem clã', () => {
+    const c = player('Akimichi');
+    learn(c, AKIMICHI_EXPANSION, 35);
+    expect(clanGuide(c)).toMatchObject({ title: 'Circuito da expansão', status: 'Requisitos de treino', target: { map: 'campo' } });
+    c.profile.clan = 'Yuki';
+    expect(clanGuide(c)).toMatchObject({ title: 'Caderno da família Yuki', target: { map: 'campo', spotId: 'meditacao' } });
+    c.profile.clan = 'Fūma';
+    c.day = 22;
+    expect(clanGuide(c)).toMatchObject({ title: 'A curva da shuriken', target: { map: 'bosque' } });
+    learn(c, FUMA_RETURN, 35);
+    expect(clanGuide(c)).toMatchObject({ title: 'A curva de volta', target: { map: 'bosque' } });
+    c.profile.clan = 'Kurama';
+    expect(clanGuide(c)).toMatchObject({ title: 'A direção do reflexo', target: { map: 'campo' } });
+    c.profile.clan = 'Chinoike';
+    expect(clanGuide(c)).toMatchObject({ title: 'A página sem assinatura', target: { map: 'torre' } });
+    c.profile.clan = 'Sem clã';
+    expect(clanGuide(c)).toMatchObject({ title: 'O Shinobi Desaparecido', target: { map: 'torre', spot: TOWER_RECEPTION } });
+    expect(clanGuide(c).detail).toContain('Aki');
+  });
+
+  it('aponta para Daizen com uma ordem da equipe e acompanha Iori quando a busca é aceita', () => {
+    const c = player('Sem clã');
+    c.flags['genin-etapa'] = 'suprimentos-ordem';
+    expect(clanGuide(c)).toMatchObject({ title: 'Suprimentos do campo', status: 'Missão Rank D disponível', target: { spot: TOWER_DESK } });
+    expect(deferMission(c, 'suprimentos-ordem')).toBe(true);
+    expect(clanGuide(c).status).toBe('Ordem adiada');
+    expect(acceptMission(c, 'suprimentos-ordem')).toBe(true);
+    expect(clanGuide(c).detail).toContain('0/3');
+    expect(pauseAssignment(c, true)).toBe(true);
+    expect(clanGuide(c)).toMatchObject({ status: 'Ordem pausada', target: { spot: TOWER_DESK } });
+
+    c.flags['genin-etapa'] = 'concluida';
+    c.map = 'torre';
+    expect(startWoodsSearch(c)).toBe(true);
+    expect(clanGuide(c).target?.spot).toEqual(SEARCH_CLUES[1]);
+    c.map = 'bosque';
+    for (const clue of SEARCH_CLUES) expect(recordSearchClue(c, clue.id)).toBe(true);
+    expect(clanGuide(decode(JSON.stringify(c))).target?.spot).toEqual(SEARCH_THREAT);
+    expect(passWoodsThreat(c, { kind: 'despistou', score: 0.9 })).toBe(true);
+    expect(clanGuide(c).target?.spot).toEqual(SEARCH_IORI);
+    expect(startWoodsEscort(c)).toBe(true);
+    expect(clanGuide(c).target?.spot?.id).toBe('iori-saida-oeste');
+    Object.assign(c, { x: WOODS_EXIT.x + WOODS_EXIT.w, y: WOODS_ENTRY.y });
+    expect(finishWoodsEscort(c)).toBe(true);
+    expect(clanGuide(c).target?.spot).toEqual(TOWER_RECEPTION);
+  });
+
+  it('liga o guia de taijutsu aos treinos reais, aos seus requisitos e à ação disponível', () => {
+    const c = player('Sem clã');
+    const lee = taijutsuGuide(c);
+    expect(lee).toMatchObject({ title: 'Cadência com Rock Lee', status: 'Preparação', target: { spot: { id: 'rock-lee' } } });
+    expect(lee?.detail).toContain('amizade ou respeito');
+    c.npcs['rock-lee'].bond.respeito = 10;
+    c.map = 'campo'; c.quest = 'aula';
+    expect(taijutsuGuide(c)?.status).toBe('Treino opcional');
+    expect(completeFieldDrill(c, 'rock-lee', 0.75)?.passed).toBe(true);
+    expect(taijutsuGuide(c)).toMatchObject({ title: 'Condicionamento com Guy', target: { spot: { id: 'guy' } } });
+    expect(completeFieldDrill(c, 'guy', 0.75)?.passed).toBe(true);
+    c.stats.Taijutsu = 4;
+    expect(taijutsuGuide(c)?.detail).toContain('Taijutsu 4/5');
+    c.stats.Taijutsu = 5;
+    c.stats.Resistência = 4;
+    c.actions = 0;
+    expect(taijutsuGuide(c)?.status).toBe('Sem ações de treino');
+    c.actions = 1;
+    expect(completeCounterstepDrill(c, 0.85)?.passed).toBe(true);
+    expect(taijutsuGuide(c)).toBeUndefined();
+    expect(clanGuide(c).title).toBe('O Shinobi Desaparecido');
+    c.profile.clan = 'Akimichi';
+    expect(taijutsuGuide(c)).toBeUndefined();
+  });
+});
+
+describe('Sala dos Ecos Kurama', () => {
+  function visitor() {
+    const c = fresh();
+    c.profile.clan = 'Kurama';
+    Object.assign(c, { map: KURAMA_ROOM_MAP, x: KURAMA_ROOM_BOOK.x, y: KURAMA_ROOM_BOOK.y,
+      era: 'classico', rank: 'Genin', day: 20, period: 1, actions: 3, stamina: 23, chakra: 22 });
+    Object.assign(c.flags, { 'academia-concluida': true, 'genin-etapa': 'concluida', 'patrulha-concluida': true,
+      'ondas-acampamento': true, 'classico-capitulo': 8 });
+    return c;
+  }
+
+  const at = (c: Campaign, spot: { x: number; y: number }) => Object.assign(c, { x: spot.x, y: spot.y });
+
+  it('mantém Kurenai no Campo e respeita viagem de equipe, horário e alerta', () => {
+    const c = visitor();
+    expect(kuramaRoomKurenai(c)).toBe(true);
+    expect(npcAgenda(c).find(npc => npc.id === 'kurenai')).toMatchObject(KURAMA_ROOM_KURENAI);
+    expect(npcAgenda(c, false, 1, 'campo').find(npc => npc.id === 'kurenai')?.map).toBe('campo');
+    c.period = 0;
+    expect(startKuramaRoom(c, 'escuta')).toBe(false);
+    c.period = 1;
+    c.flags['classico-capitulo'] = 10;
+    expect(startKuramaRoom(c, 'escuta')).toBe(false);
+    c.flags['classico-capitulo'] = CHAPTERS.findIndex(chapter => chapter.id === 'gaara');
+    c.flags['equipe-em-campo'] = 'gaara';
+    c.flags.sensei = 'kurenai';
+    expect(kuramaRoomKurenai(c)).toBe(false);
+    expect(startKuramaRoom(c, 'escuta')).toBe(false);
+  });
+
+  it('valida a fonte no posto de escuta, retoma a série no mesmo dia e cobra uma vez no caderno', () => {
+    let c = visitor();
+    expect(startKuramaRoom(c, 'veu')).toBe(false);
+    expect(startKuramaRoom(c, 'escuta')).toBe(true);
+    expect(recordKuramaRoomRound(c, kuramaRoomTrial(c)!.round.source)).toBe(false);
+    at(c, KURAMA_ROOM_BELLS);
+    const first = kuramaRoomTrial(c)!;
+    expect(recordKuramaRoomRound(c, (first.round.source + 1) % 3)).toBe(false);
+    expect(recordKuramaRoomRound(c, first.round.source)).toBe(true);
+    c = decode(JSON.stringify(c));
+    expect(kuramaRoomTrial(c)).toMatchObject({ matches: 1, target: KURAMA_ROOM_BELLS });
+    expect(recordKuramaRoomRound(c, kuramaRoomTrial(c)!.round.source)).toBe(true);
+    expect(finishKuramaRoom(c)).toBeUndefined();
+    at(c, KURAMA_ROOM_BOOK);
+    const before = c.statXp.Percepção;
+    expect(finishKuramaRoom(c)).toEqual({ mastery: 0, nightfall: false });
+    expect(c.statXp.Percepção).toBeCloseTo(before + .7);
+    expect(c).toMatchObject({ actions: 2, stamina: 20, chakra: 22 });
+    expect(kuramaRoomDone(c)).toBe(true);
+    expect(startKuramaRoom(c, 'escuta')).toBe(false);
+  });
+
+  it('usa ritmo e timbre no treino com o Véu e registra o custo real na última ação', () => {
+    const c = visitor();
+    learn(c, KURAMA_VEIL, 35);
+    c.flags['missao-kurama-o-eco-na-trilha'] = 'concluida';
+    c.chakra = 6;
+    expect(startKuramaRoom(c, 'veu')).toBe(false);
+    c.chakra++;
+    c.actions = 1;
+    expect(startKuramaRoom(c, 'veu')).toBe(true);
+    at(c, KURAMA_ROOM_BELLS);
+    for (let i = 0; i < 3; i++) {
+      const { start, reply, source } = kuramaRoomTrial(c)!.round;
+      expect(reply.filter((note, index) => note.rhythm === start[index].rhythm && note.tone === start[index].tone)).toHaveLength(1);
+      expect(reply.filter((note, index) => note.rhythm === start[index].rhythm)).toHaveLength(2);
+      expect(recordKuramaRoomRound(c, source)).toBe(true);
+    }
+    at(c, KURAMA_ROOM_BOOK);
+    expect(finishKuramaRoom(c)).toMatchObject({ mastery: expect.any(Number), nightfall: true });
+    expect(c).toMatchObject({ actions: 0, stamina: 23, chakra: 0, period: 2 });
+    expect(c.jutsus[KURAMA_VEIL]).toBeGreaterThan(35);
+  });
+});
+
+describe('O eco na trilha', () => {
+  function listener(seed = 42) {
+    const c = fresh('equilibrado', seed);
+    c.profile.clan = 'Kurama';
+    Object.assign(c, { version: '0.5.65', map: 'campo', era: 'classico', rank: 'Genin', day: 20, period: 1, actions: 3 });
+    Object.assign(c.flags, { 'academia-concluida': true, 'genin-etapa': 'concluida', 'patrulha-concluida': true,
+      'ondas-acampamento': true, 'classico-capitulo': 8 });
+    return c;
+  }
+
+  function at(c: Campaign, point: { x: number; y: number }) {
+    Object.assign(c, { map: 'bosque', x: point.x, y: point.y });
+  }
+
+  it('só registra uma escuta se houver chakra, mantém a pista após recarregar e pausa durante a escolta', () => {
+    let c = listener();
+    expect(startKuramaEcho(c)).toBe(false);
+    learn(c, KURAMA_VEIL, 35);
+    c.period = 0;
+    expect(startKuramaEcho(c)).toBe(false);
+    c.period = 1;
+    expect(startKuramaEcho(c)).toBe(true);
+    expect(startKuramaEcho(c)).toBe(false);
+    const [north, south] = KURAMA_PROBES;
+    expect(clanGuide(c)).toMatchObject({ active: true, target: { map: 'bosque' } });
+    expect(kuramaEchoNotes(c)).toEqual([]);
+    at(c, north);
+    c.chakra = 6;
+    expect(listenWithKuramaVeil(c, north.id)).toBe(false);
+    c.chakra = 14;
+    expect(listenWithKuramaVeil(c, south.id)).toBe(false);
+    expect(listenWithKuramaVeil(c, north.id)).toBe(true);
+    expect(listenWithKuramaVeil(c, north.id)).toBe(false);
+    c = decode(JSON.stringify(c));
+    expect(c.chakra).toBe(7);
+    expect(kuramaEchoNotes(c)).toEqual([north]);
+    expect(kuramaEchoSpots(c, 'bosque')).toEqual([south]);
+    at(c, south);
+    c.flags['bosque-iori'] = 'escolta';
+    expect(kuramaEchoSpots(c, 'bosque')).toEqual([]);
+    expect(listenWithKuramaVeil(c, south.id)).toBe(false);
+    c.flags['bosque-iori'] = 'relato';
+    expect(listenWithKuramaVeil(c, south.id)).toBe(true);
+    expect(c.chakra).toBe(0);
+    expect(kuramaEchoSpots(c, 'bosque')).toEqual(KURAMA_SOURCES);
+  });
+
+  it.each([[42, 0], [43, 1], [44, 2]] as const)('revela só as características corretas e paga uma vez (%s, %s)', (seed, index) => {
+    let c = listener(seed);
+    learn(c, KURAMA_VEIL, 35);
+    expect(startKuramaEcho(c)).toBe(true);
+    const source = KURAMA_SOURCES[index];
+    at(c, source);
+    expect(checkKuramaSource(c, source.id)).toBeUndefined();
+    c.chakra = 18;
+    for (const probe of KURAMA_PROBES) {
+      at(c, probe);
+      expect(listenWithKuramaVeil(c, probe.id)).toBe(true);
+    }
+    c = decode(JSON.stringify(c));
+    const [north, south] = KURAMA_PROBES;
+    expect(kuramaEchoClue(c, north)).toContain(`selo de ${source.seal}`);
+    expect(kuramaEchoClue(c, south)).toContain(kuramaKnotsLabel(source));
+    const wrong = KURAMA_SOURCES[(index + 1) % KURAMA_SOURCES.length];
+    at(c, wrong);
+    expect(checkKuramaSource(c, wrong.id)).toBe('reflexo');
+    expect(kuramaEchoStage(c)).toBe('origem');
+    expect(c.chakra).toBe(4);
+    at(c, source);
+    expect(checkKuramaSource(c, source.id)).toBe('sineta');
+    expect(checkKuramaSource(c, source.id)).toBeUndefined();
+    expect(finishKuramaEcho(c)).toBeUndefined();
+    expect(clanGuide(c)).toMatchObject({ active: true, target: { map: 'campo' } });
+    const { xp, ryo } = c;
+    const trust = c.npcs.kurenai.bond.confianca;
+    Object.assign(c, { map: 'campo', period: 0 });
+    expect(finishKuramaEcho(c)).toBeUndefined();
+    c.period = 1;
+    expect(finishKuramaEcho(c)).toEqual({ mastery: 8.5 });
+    expect(finishKuramaEcho(c)).toBeUndefined();
+    expect(kuramaEchoStage(c)).toBe('concluida');
+    expect(c).toMatchObject({ xp: xp + 75, ryo: ryo + 55, actions: 3 });
+    expect(c.npcs.kurenai.bond.confianca).toBe(trust + 4);
+  });
+});
+
+describe('Circuito dos anteparos Fūma', () => {
+  const point = (c: Campaign, spot: { x: number; y: number }) => Object.assign(c, { x: spot.x, y: spot.y });
+
+  function visitor(clan = 'Fūma') {
+    const c = fresh();
+    c.profile.clan = clan;
+    Object.assign(c, { map: FUMA_POST_MAP, era: 'classico', rank: 'Genin', day: 20, period: 1, actions: 3, stamina: 24 });
+    Object.assign(c.flags, { 'academia-concluida': true, 'genin-etapa': 'concluida', 'patrulha-concluida': true,
+      'ondas-acampamento': true, 'classico-capitulo': 8 });
+    c.inventory.shuriken = 0;
+    point(c, FUMA_POST_RACK);
+    return c;
+  }
+
+  it('mantém Tenten em seus outros locais e respeita a escolta, o período e o convite', () => {
+    const c = visitor('Sem clã');
+    expect(fumaPostInstructor(c)).toBe(true);
+    expect(npcAgenda(c).find(npc => npc.id === 'tenten')).toMatchObject(FUMA_POST_TENTEN);
+    expect(npcAgenda(c, false, 1, 'campo').find(npc => npc.id === 'tenten')?.map).toBe('campo');
+    c.day = 22;
+    expect(npcAgenda(c, false, 1, 'bosque').find(npc => npc.id === 'tenten')?.map).toBe('bosque');
+    expect(startFumaPost(c, 'madeira')).toBe(false);
+    c.npcs.tenten.bond.confianca = FUMA_POST_TRUST;
+    c.period = 0;
+    expect(startFumaPost(c, 'madeira')).toBe(false);
+    c.period = 1;
+    c.flags['bosque-iori'] = 'escolta';
+    expect(startFumaPost(c, 'madeira')).toBe(false);
+    c.flags['bosque-iori'] = 'relato';
+    expect(startFumaPost(c, 'madeira')).toBe(true);
+    expect(stopFumaPost(c)).toBe(true);
+    expect(c).toMatchObject({ actions: 3, stamina: 24, inventory: { shuriken: 0 } });
+  });
+
+  it('registra uma série básica por dia e retoma os alvos após carregar', () => {
+    let c = visitor();
+    const [cedar, stone] = FUMA_POST_RANGES;
+    const initial = c.statXp.Bukijutsu;
+    expect(startFumaPost(c, 'retorno')).toBe(false);
+    expect(startFumaPost(c, 'madeira')).toBe(true);
+    point(c, stone);
+    expect(hitFumaPostRange(c, stone.id)).toBe(false);
+    point(c, cedar);
+    expect(hitFumaPostRange(c, cedar.id)).toBe(true);
+    c = decode(JSON.stringify(c));
+    expect(c.map).toBe(FUMA_POST_MAP);
+    expect(fumaPostTrial(c)).toMatchObject({ hits: 1, lane: 'baixa', target: stone });
+    point(c, stone);
+    expect(hitFumaPostRange(c, stone.id)).toBe(true);
+    expect(finishFumaPost(c)).toBeUndefined();
+    point(c, FUMA_POST_RACK);
+    expect(finishFumaPost(c)).toMatchObject({ mastery: 0, nightfall: false });
+    expect(c).toMatchObject({ actions: 2, stamina: 20, inventory: { shuriken: 0 } });
+    expect(c.statXp.Bukijutsu).toBeCloseTo(initial + .7);
+    expect(fumaPostDone(c)).toBe(true);
+    expect(startFumaPost(c, 'madeira')).toBe(false);
+    expect(finishFumaPost(c)).toBeUndefined();
+  });
+
+  it('ensina domínio após a missão concluída e registra a última ação disponível', () => {
+    const c = visitor();
+    c.day = 21;
+    c.actions = 1;
+    c.flags['missao-fuma-a-curva-de-volta'] = 'concluida';
+    learn(c, FUMA_RETURN, 35);
+    expect(startFumaPost(c, 'retorno')).toBe(true);
+    expect(fumaPostTrial(c)).toMatchObject({ total: 3, lane: 'baixa' });
+    for (const pointOnRange of [...FUMA_POST_RANGES, FUMA_POST_RANGES[0]]) {
+      point(c, pointOnRange);
+      expect(hitFumaPostRange(c, pointOnRange.id)).toBe(true);
+    }
+    point(c, FUMA_POST_RACK);
+    expect(finishFumaPost(c)).toMatchObject({ mastery: expect.any(Number), nightfall: true });
+    expect(c).toMatchObject({ stamina: 17, actions: 0, period: 2, inventory: { shuriken: 0 } });
+    expect(c.jutsus[FUMA_RETURN]).toBeGreaterThan(35);
+  });
+});
+
+describe('A curva de volta', () => {
+  function thrower() {
+    const c = fresh('equilibrado', 67);
+    c.profile.clan = 'Fūma';
+    Object.assign(c, { version: '0.5.66', map: 'campo', era: 'classico', rank: 'Genin', day: 20, period: 1, actions: 3 });
+    Object.assign(c.flags, { 'academia-concluida': true, 'genin-etapa': 'concluida', 'patrulha-concluida': true,
+      'ondas-acampamento': true, 'classico-capitulo': 8 });
+    c.inventory.shuriken = 1;
+    return c;
+  }
+
+  function at(c: Campaign, point: { x: number; y: number }) {
+    Object.assign(c, { map: 'bosque', x: point.x, y: point.y });
+  }
+
+  it('recolhe a arma de um arremesso interrompido após carregar o save e impede duplicação', () => {
+    let c = thrower();
+    const [first, second] = FUMA_STATIONS;
+    expect(startFumaField(c)).toBe(false);
+    learn(c, FUMA_RETURN, 35);
+    c.period = 0;
+    expect(startFumaField(c)).toBe(false);
+    c.period = 1;
+    expect(startFumaField(c)).toBe(true);
+    expect(fumaFieldSpots(c, 'bosque')).toEqual([first]);
+    at(c, second);
+    expect(launchFumaThrow(c, second)).toBe(false);
+    at(c, first);
+    const stamina = c.stamina;
+    c.stamina = 4;
+    expect(launchFumaThrow(c, first)).toBe(false);
+    c.stamina = stamina;
+    c.inventory.shuriken = 0;
+    expect(launchFumaThrow(c, first)).toBe(false);
+    c.inventory.shuriken = 1;
+    expect(launchFumaThrow(c, first)).toBe(true);
+    expect(launchFumaThrow(c, first)).toBe(false);
+    expect(c.inventory.shuriken).toBe(0);
+    c = decode(JSON.stringify(c));
+    expect(c.stamina).toBe(stamina - 5);
+    expect(fumaFieldSpots(c, 'bosque')).toEqual([first.landing]);
+    expect(recoverFumaThrow(c, first.landing.id)).toBe(false);
+    at(c, first.landing);
+    c.flags['bosque-iori'] = 'escolta';
+    expect(fumaFieldSpots(c, 'bosque')).toEqual([]);
+    expect(recoverFumaThrow(c, first.landing.id)).toBe(false);
+    c.flags['bosque-iori'] = 'relato';
+    expect(recoverFumaThrow(c, first.landing.id)).toBe(true);
+    expect(recoverFumaThrow(c, first.landing.id)).toBe(false);
+    expect(c.inventory.shuriken).toBe(1);
+    expect(fumaFieldSpots(c, 'bosque')).toEqual([first]);
+  });
+
+  it.each(['campo', 'bosque'] as const)('devolve o estoque ao aparar e permite relatar a Tenten em %s à tarde', map => {
+    let c = thrower();
+    c.map = map;
+    if (map === 'bosque') c.day = 22;
+    learn(c, FUMA_RETURN, 35);
+    expect(startFumaField(c)).toBe(true);
+    const initial = c.stamina;
+    for (const station of FUMA_STATIONS) {
+      at(c, station);
+      expect(catchFumaThrow(c, station)).toBe(false);
+      expect(launchFumaThrow(c, station)).toBe(true);
+      expect(catchFumaThrow(c, station)).toBe(true);
+      expect(catchFumaThrow(c, station)).toBe(false);
+      expect(c.inventory.shuriken).toBe(1);
+    }
+    c = decode(JSON.stringify(c));
+    expect(c.stamina).toBe(initial - 10);
+    expect(fumaFieldStage(c)).toBe('relato');
+    expect(fumaFieldSpots(c, 'bosque')).toEqual([]);
+    const { xp, ryo } = c;
+    const respect = c.npcs.tenten.bond.respeito;
+    Object.assign(c, { map, period: 0 });
+    expect(finishFumaField(c)).toBeUndefined();
+    c.period = 1;
+    expect(finishFumaField(c)).toEqual({ mastery: 8.5 });
+    expect(finishFumaField(c)).toBeUndefined();
+    expect(c).toMatchObject({ xp: xp + 75, ryo: ryo + 55, actions: 3 });
+    expect(c.npcs.tenten.bond.respeito).toBe(respect + 4);
+  });
+
+});
+
+describe('Anexo das Chapas Chinoike', () => {
+  function visitor() {
+    const c = fresh();
+    c.profile.clan = 'Chinoike';
+    Object.assign(c, { map: CHINOIKE_ROOM_MAP, x: CHINOIKE_ROOM_BOOK.x, y: CHINOIKE_ROOM_BOOK.y,
+      era: 'classico', rank: 'Genin', day: 20, period: 1, actions: 3, stamina: 23, chakra: 23 });
+    Object.assign(c.flags, { 'academia-concluida': true, 'genin-etapa': 'concluida', 'patrulha-concluida': true,
+      'ondas-acampamento': true, 'classico-capitulo': 8 });
+    return c;
+  }
+  const at = (c: Campaign, spot: { x: number; y: number }) => Object.assign(c, { x: spot.x, y: spot.y });
+
+  it('valida as estações, conserva a impressão no save e cobra uma vez no registro', () => {
+    let c = visitor();
+    expect(startChinoikeRoom(c, 'verso')).toBe(false);
+    expect(startChinoikeRoom(c, 'contorno')).toBe(true);
+    const { marks } = chinoikeRoomTrial(c)!;
+    expect(printChinoikeRoomPlate(c, marks)).toBe(false);
+    at(c, CHINOIKE_ROOM_PLATE);
+    expect(printChinoikeRoomPlate(c, [0, 0, 0])).toBe(false);
+    expect(printChinoikeRoomPlate(c, marks)).toBe(true);
+    expect(finishChinoikeRoom(c)).toBeUndefined();
+    c = decode(JSON.stringify(c));
+    expect(chinoikeRoomTrial(c)).toMatchObject({ ready: true, target: CHINOIKE_ROOM_BOOK });
+    at(c, CHINOIKE_ROOM_BOOK);
+    const before = c.statXp.Percepção;
+    expect(finishChinoikeRoom(c)).toEqual({ mastery: 0, nightfall: false });
+    expect(c).toMatchObject({ actions: 2, stamina: 20, chakra: 23 });
+    expect(c.statXp.Percepção).toBeCloseTo(before + .7);
+    expect(startChinoikeRoom(c, 'contorno')).toBe(false);
+  });
+
+  it('exige o relatório, espelha Leste e Oeste e usa o custo do Olhar Escarlate', () => {
+    const c = visitor();
+    learn(c, CHINOIKE_GAZE, 35);
+    expect(startChinoikeRoom(c, 'verso')).toBe(false);
+    c.flags['missao-chinoike-lacre-da-expedicao'] = 'concluida';
+    c.chakra = CHINOIKE_ROOM_COSTS.verso.chakra;
+    c.actions = 1;
+    expect(startChinoikeRoom(c, 'verso')).toBe(true);
+    at(c, CHINOIKE_ROOM_PLATE);
+    const { marks } = chinoikeRoomTrial(c)!;
+    expect(printChinoikeRoomPlate(c, marks)).toBe(false);
+    expect(printChinoikeRoomPlate(c, marks.map(mirrorPlateMark))).toBe(true);
+    at(c, CHINOIKE_ROOM_BOOK);
+    expect(finishChinoikeRoom(c)).toMatchObject({ mastery: expect.any(Number), nightfall: true });
+    expect(c).toMatchObject({ actions: 0, stamina: 23, chakra: 0, period: 2 });
+    expect(c.jutsus[CHINOIKE_GAZE]).toBeGreaterThan(35);
+  });
+
+  it('pausa durante alerta e permite cancelar sem cobrança', () => {
+    const c = visitor();
+    expect(startChinoikeRoom(c, 'contorno')).toBe(true);
+    c.flags['classico-capitulo'] = 10;
+    at(c, CHINOIKE_ROOM_PLATE);
+    expect(printChinoikeRoomPlate(c, chinoikeRoomTrial(c)!.marks)).toBe(false);
+    expect(stopChinoikeRoom(c)).toBe(true);
+    expect(c).toMatchObject({ actions: 3, stamina: 23, chakra: 23 });
+  });
+});
+
+describe('O lacre da expedição', () => {
+  function reader(seed: number) {
+    const c = fresh('equilibrado', seed);
+    c.profile.clan = 'Chinoike';
+    Object.assign(c, { version: '0.5.67', map: 'torre', era: 'classico', rank: 'Genin', day: 20, period: 1, actions: 3 });
+    Object.assign(c.flags, { 'academia-concluida': true, 'genin-etapa': 'concluida', 'patrulha-concluida': true,
+      'ondas-acampamento': true, 'classico-capitulo': 8 });
+    return c;
+  }
+
+  function at(c: Campaign, point: { x: number; y: number }, map: Campaign['map'] = 'bosque') {
+    Object.assign(c, { map, x: point.x, y: point.y });
+  }
+
+  it('pede o livro primeiro e não cobra por um reforço inacessível, suspenso ou sem fôlego', () => {
+    const c = reader(42);
+    expect(startChinoikeExpedition(c)).toBe(false);
+    learn(c, CHINOIKE_GAZE, 35);
+    expect(startChinoikeExpedition(c)).toBe(true);
+    expect(chinoikeExpeditionSpots(c, 'torre')).toEqual([CHINOIKE_LEDGER]);
+    expect(clanGuide(c)).toMatchObject({ active: true, target: { map: 'torre', spot: CHINOIKE_LEDGER } });
+    const [north, south] = CHINOIKE_SEALS;
+    at(c, north);
+    c.stamina = 9;
+    expect(weakenChinoikeSeal(c, north)).toBe(false);
+    expect(copyChinoikeLedger(c)).toBe(false);
+    at(c, CHINOIKE_LEDGER, 'torre');
+    expect(copyChinoikeLedger(c)).toBe(true);
+    expect(copyChinoikeLedger(c)).toBe(false);
+    expect(chinoikeExpeditionSpots(c, 'bosque')).toEqual(CHINOIKE_SEALS);
+    at(c, north);
+    expect(weakenChinoikeSeal(c, south)).toBe(false);
+    expect(readChinoikeSeal(c, north)).toBeUndefined();
+    c.flags['bosque-iori'] = 'escolta';
+    expect(chinoikeExpeditionSpots(c, 'bosque')).toEqual([]);
+    expect(weakenChinoikeSeal(c, north)).toBe(false);
+    expect(c.stamina).toBe(9);
+    c.flags['bosque-iori'] = 'relato';
+    c.stamina = 3;
+    expect(weakenChinoikeSeal(c, north)).toBe(false);
+    expect(c.stamina).toBe(3);
+  });
+
+  it.each([[42, 0], [43, 1]] as const)('preserva os estados e distingue a cópia do original (%s, %s)', (seed, index) => {
+    let c = reader(seed);
+    learn(c, CHINOIKE_GAZE, 35);
+    expect(startChinoikeExpedition(c)).toBe(true);
+    at(c, CHINOIKE_LEDGER, 'torre');
+    expect(copyChinoikeLedger(c)).toBe(true);
+    const seal = CHINOIKE_SEALS[index], copy = CHINOIKE_SEALS[1 - index];
+    expect(chinoikeLedgerNote(c)).toContain(seal.mark);
+    at(c, copy);
+    c.chakra = 18;
+    c.stamina = 8;
+    expect(weakenChinoikeSeal(c, copy)).toBe(true);
+    expect(weakenChinoikeSeal(c, copy)).toBe(false);
+    expect(readChinoikeSeal(c, copy)).toBe('replica');
+    expect(readChinoikeSeal(c, copy)).toBeUndefined();
+    expect(chinoikeExpeditionSpots(c, 'bosque')).toEqual([seal]);
+    at(c, seal);
+    expect(weakenChinoikeSeal(c, seal)).toBe(true);
+    c = decode(JSON.stringify(c));
+    expect(chinoikeSealState(c, seal)).toBe('enfraquecido');
+    expect(chinoikeSealState(c, copy)).toBe('replica');
+    expect(c).toMatchObject({ stamina: 0, chakra: 9 });
+    c.chakra = 8;
+    expect(readChinoikeSeal(c, seal)).toBeUndefined();
+    c.chakra = 9;
+    expect(readChinoikeSeal(c, seal)).toBe('folha');
+    expect(c.chakra).toBe(0);
+    expect(chinoikeExpeditionStage(c)).toBe('relato');
+    expect(chinoikeExpeditionSpots(c, 'bosque')).toEqual([]);
+    expect(finishChinoikeExpedition(c)).toBeUndefined();
+    const { xp, ryo, reputation } = c;
+    c.map = 'torre';
+    expect(finishChinoikeExpedition(c)).toEqual({ mastery: 8.5 });
+    expect(finishChinoikeExpedition(c)).toBeUndefined();
+    expect(c).toMatchObject({ xp: xp + 75, ryo: ryo + 60, reputation: reputation + 1, stamina: 0 });
+  });
+});
+
+describe('Câmara de Medições Yuki', () => {
+  function trainee() {
+    const c = fresh('equilibrado', 42);
+    c.profile.clan = 'Yuki';
+    Object.assign(c, { era: 'classico', rank: 'Genin', day: 20, period: 1, actions: 3, stamina: 16, chakra: 24 });
+    Object.assign(c.flags, { 'academia-concluida': true, 'genin-etapa': 'concluida', 'patrulha-concluida': true, 'classico-capitulo': 11 });
+    at(c, YUKI_ROOM_BOOK);
+    return c;
+  }
+
+  function at(c: Campaign, { x, y }: { x: number; y: number }) {
+    Object.assign(c, { map: YUKI_ROOM_MAP, x, y });
+  }
+
+  it('deixa a travessia possível nos dois sentidos apenas pelo apoio firme', () => {
+    for (const lane of YUKI_ROOM_LANES) {
+      for (let y = YUKI_ROOM_WATER.y; y < YUKI_ROOM_WATER.y + YUKI_ROOM_WATER.h; y++) {
+        expect(yukiRoomWalkable(lane.x, y)).toBe(false);
+        expect(yukiRoomWalkable(lane.x, y, lane)).toBe(true);
+        expect(yukiRoomWalkable(lane.x + 16, y, lane)).toBe(false);
+        for (const other of YUKI_ROOM_LANES.filter(candidate => candidate !== lane)) {
+          expect(yukiRoomWalkable(other.x, y, lane)).toBe(false);
+        }
+      }
+    }
+  });
+
+  it('retoma a mesma passarela e debita apenas ao registrar a leitura', () => {
+    let c = trainee();
+    expect(yukiRoomGuide(c)?.target).toMatchObject({ map: YUKI_ROOM_MAP, spot: YUKI_ROOM_BOOK });
+    expect(startYukiRoom(c, 'gelo')).toBe(false);
+    expect(startYukiRoom(c, 'madeira')).toBe(true);
+    at(c, YUKI_ROOM_GAUGE);
+    expect(measureYukiRoom(c)).toBe(false);
+    at(c, YUKI_ROOM_BANK);
+    expect(crossYukiRoom(c, 'baixo')).toBe(false);
+    expect(crossYukiRoom(c, yukiRoomLevel(c).id)).toBe(true);
+    at(c, YUKI_ROOM_GAUGE);
+    c = decode(JSON.stringify(c));
+    const lane = yukiRoomLevel(c);
+    expect(yukiRoomBridge(c)).toEqual({ lane, mode: 'madeira' });
+    expect(measureYukiRoom(c)).toBe(true);
+    expect(finishYukiRoom(c)).toBeUndefined();
+    expect(c).toMatchObject({ actions: 3, stamina: 16 });
+    expect(yukiRoomGuide(c)?.target).toMatchObject({ map: YUKI_ROOM_MAP, spot: YUKI_ROOM_BOOK });
+    at(c, YUKI_ROOM_BOOK);
+    expect(finishYukiRoom(c)).toMatchObject({ nightfall: false });
+    expect(c).toMatchObject({ actions: 2, stamina: 13, chakra: 24, statXp: { Percepção: .7 } });
+    expect(yukiRoomBridge(c)).toBeUndefined();
+    expect(yukiRoomDone(c)).toBe(true);
+    expect(startYukiRoom(c, 'madeira')).toBe(false);
+  });
+
+  it('abre o gelo após a missão, preserva a saída quando a prática fecha e cobra uma vez', () => {
+    const c = trainee();
+    learn(c, HYOTON, 35);
+    c.flags[YUKI_SURVEY.key] = 'concluida';
+    expect(startYukiRoom(c, 'gelo')).toBe(true);
+    const mastery = c.jutsus[HYOTON];
+    at(c, YUKI_ROOM_BANK);
+    expect(crossYukiRoom(c, yukiRoomLevel(c).id)).toBe(true);
+    at(c, YUKI_ROOM_GAUGE);
+    c.period = 2;
+    expect(measureYukiRoom(c)).toBe(false);
+    expect(yukiRoomBridge(c)?.mode).toBe('gelo');
+    c.period = 1;
+    expect(measureYukiRoom(c)).toBe(true);
+    at(c, YUKI_ROOM_BOOK);
+    c.actions = 1;
+    expect(finishYukiRoom(c)).toMatchObject({ nightfall: true });
+    expect(c).toMatchObject({ actions: 0, period: 2, chakra: 13, stamina: 16, statXp: { 'Controle de chakra': .7 } });
+    expect(c.jutsus[HYOTON]).toBeGreaterThan(mastery);
+    expect(finishYukiRoom(c)).toBeUndefined();
+  });
+});
+
+describe('A marca da cheia', () => {
+  function surveyor() {
+    const c = fresh('equilibrado', 69);
+    c.profile.clan = 'Yuki';
+    Object.assign(c, { version: '0.5.68', map: 'campo', era: 'classico', rank: 'Genin', day: 20, period: 1, actions: 3 });
+    Object.assign(c.flags, { 'academia-concluida': true, 'genin-etapa': 'concluida', 'patrulha-concluida': true,
+      'ondas-acampamento': true, 'classico-capitulo': 8 });
+    return c;
+  }
+
+  function at(c: Campaign, point: { x: number; y: number }) {
+    Object.assign(c, { map: 'bosque', x: point.x, y: point.y });
+  }
+
+  it('a régua fica fora do piso normal, com uma passagem contínua de gelo a partir da ponte', () => {
+    expect(onWoodsFloor(YUKI_GAUGE.x, YUKI_GAUGE.y)).toBe(false);
+    expect(onYukiIce(YUKI_GAUGE.x, YUKI_GAUGE.y)).toBe(true);
+    for (let y = 119; y <= YUKI_GAUGE.y; y++) {
+      expect(onWoodsFloor(YUKI_GAUGE.x, y) || onYukiIce(YUKI_GAUGE.x, y)).toBe(true);
+    }
+    expect(onYukiIce(YUKI_GAUGE.x, YUKI_GAUGE.y + 10)).toBe(false);
+  });
+
+  it('libera a anotação só para Yuki com Hyōton e preserva as amarras numa recarga', () => {
+    let c = surveyor();
+    expect(startYukiSurvey(c)).toBe(false);
+    learn(c, HYOTON, 35);
+    expect(clanGuide(c)).toMatchObject({ title: 'A marca da cheia', target: { map: 'campo', spotId: 'meditacao' } });
+    expect(startYukiSurvey(c)).toBe(true);
+    expect(startYukiSurvey(c)).toBe(false);
+    expect(yukiSurveySpots(c, 'bosque')).toEqual([YUKI_BANK]);
+    at(c, YUKI_GAUGE);
+    expect(formYukiIce(c)).toBe(false);
+    expect(readYukiGauge(c)).toBe(false);
+    at(c, YUKI_BANK);
+    c.chakra = 10;
+    expect(formYukiIce(c)).toBe(false);
+    c.chakra = 11;
+    expect(formYukiIce(c)).toBe(true);
+    expect(c.chakra).toBe(0);
+    expect(yukiIcePath(c)).toBe(false);
+    expect(stabilizeYukiIce(c, 'guarda')).toBe(false);
+    expect(planYukiRope(c)).toBe(true);
+    c = decode(JSON.stringify(c));
+    expect(yukiSurveySpots(c, 'bosque')).toEqual([YUKI_BANK, YUKI_ROPE]);
+    at(c, YUKI_ROPE);
+    c.flags['bosque-iori'] = 'escolta';
+    expect(yukiSurveySpots(c, 'bosque')).toEqual([]);
+    expect(collectYukiRope(c)).toBe(false);
+    c.flags['bosque-iori'] = 'relato';
+    expect(collectYukiRope(c)).toBe(true);
+    expect(collectYukiRope(c)).toBe(false);
+    expect(yukiSurveySpots(c, 'bosque')).toEqual([YUKI_BANK]);
+  });
+
+  it.each(['guarda', 'amarras'] as const)('abre o gelo com %s e deixa voltar antes de encerrar no caderno', method => {
+    let c = surveyor();
+    const guard = method === 'guarda';
+    learn(c, HYOTON, 35);
+    if (guard) learn(c, HYOTON_GUARD, 35);
+    expect(startYukiSurvey(c)).toBe(true);
+    at(c, YUKI_BANK);
+    Object.assign(c, { chakra: guard ? 19 : 11, stamina: 4 });
+    expect(formYukiIce(c)).toBe(true);
+    if (!guard) {
+      expect(planYukiRope(c)).toBe(true);
+      at(c, YUKI_ROPE);
+      expect(collectYukiRope(c)).toBe(true);
+      at(c, YUKI_BANK);
+      expect(stabilizeYukiIce(c, method)).toBe(false);
+      c.stamina = 5;
+    }
+    expect(stabilizeYukiIce(c, method)).toBe(true);
+    expect(stabilizeYukiIce(c, method)).toBe(false);
+    expect(c.chakra).toBe(0);
+    expect(c.stamina).toBe(guard ? 4 : 0);
+    expect(yukiSurveySpots(c, 'bosque')).toEqual([YUKI_GAUGE]);
+    c = decode(JSON.stringify(c));
+    expect(yukiReinforcement(c)).toBe(method);
+    expect(yukiIcePath(c)).toBe(true);
+    expect(readYukiGauge(c)).toBe(false);
+    at(c, YUKI_GAUGE);
+    expect(readYukiGauge(c)).toBe(true);
+    expect(readYukiGauge(c)).toBe(false);
+    expect(yukiIcePath(c)).toBe(true);
+    expect(finishYukiSurvey(c)).toBeUndefined();
+    const { xp, ryo } = c;
+    c.map = 'campo';
+    const reward = finishYukiSurvey(c);
+    expect(reward?.mastery).toBe(8.5);
+    expect(reward?.guardMastery).toBeCloseTo(guard ? 5.7 : 0);
+    expect(finishYukiSurvey(c)).toBeUndefined();
+    expect(yukiSurveyStage(c)).toBe('concluida');
+    expect(yukiIcePath(c)).toBe(false);
+    expect(c).toMatchObject({ xp: xp + 80, ryo: ryo + 55, actions: 3 });
+  });
 });
 
 describe('Terreno do Vale do Fim', () => {
@@ -3224,9 +4985,198 @@ describe('Memorial de Konoha', () => {
 });
 
 
+describe('Pavilhão Akimichi', () => {
+  function player(clan: Profile['clan']) {
+    const c = fresh('equilibrado', 77);
+    Object.assign(c, { version: '0.5.77', era: 'classico', rank: 'Genin', map: AKIMICHI_PATIO_MAP,
+      day: 20, period: 1, actions: 3, stamina: 20, x: AKIMICHI_PAVILION.x, y: AKIMICHI_PAVILION.y });
+    c.profile.clan = clan;
+    Object.assign(c.flags, { 'academia-concluida': true, 'genin-etapa': 'concluida',
+      'patrulha-concluida': true, 'ondas-acampamento': true, 'classico-capitulo': 8 });
+    return c;
+  }
+
+  it('indica a entrada pela rua e preserva Chōji no Campo para os treinos anteriores', () => {
+    const c = player('Akimichi');
+    expect(akimichiPavilionGuide(c)?.target).toMatchObject({ map: AKIMICHI_PATIO_MAP, spot: AKIMICHI_PAVILION });
+    expect(npcAgenda(c).find(npc => npc.id === 'choji')).toMatchObject(AKIMICHI_COACH_POST);
+    c.map = 'campo';
+    expect(startAkimichiCargo(c, 'leve')).toBe(false);
+    expect(akimichiPavilionGuide(c)?.target).toMatchObject({ map: 'rua', spot: AKIMICHI_PATIO_DOOR });
+    expect(npcAgenda(c).find(npc => npc.id === 'choji')?.map).toBe('campo');
+    relocateAkimichiCargo(c);
+    expect(c.map).toBe('campo');
+  });
+
+  it('aceita visitantes a partir de 8 de confiança e permite interromper sem gastar recursos', () => {
+    const c = player('Sem clã');
+    expect(visitAkimichiPavilion(c)).toBe(true);
+    expect(visitAkimichiPavilion(c)).toBe(false);
+    c.npcs.choji.bond.confianca = 7;
+    expect(startAkimichiCargo(c, 'leve')).toBe(false);
+    c.npcs.choji.bond.confianca = 8;
+    c.period = 0;
+    expect(startAkimichiCargo(c, 'leve')).toBe(false);
+    c.period = 1;
+    expect(startAkimichiCargo(c, 'leve')).toBe(true);
+    expect(akimichiCargoSpeed(c)).toBe(.82);
+    expect(stopAkimichiCargo(c)).toBe(true);
+    expect(akimichiCargoSpeed(c)).toBe(1);
+    expect(c).toMatchObject({ actions: 3, stamina: 20 });
+    expect(akimichiPavilionDone(c)).toBe(false);
+  });
+
+  it('exige força, confere posição e ordem, preserva a carga no save e cobra a entrega uma vez', () => {
+    let c = player('Akimichi');
+    c.stats.Força = 5;
+    expect(startAkimichiCargo(c, 'reforcado')).toBe(false);
+    c.stats.Força = 7;
+    learn(c, AKIMICHI_EXPANSION, 50);
+    expect(akimichiRollLesson(c)).toBeDefined();
+    expect(startAkimichiCargo(c, 'reforcado')).toBe(true);
+    expect(akimichiCargoSpeed(c)).toBe(.66);
+    expect(advanceAkimichiCargo(c, AKIMICHI_CARGO_POSTS.ida.id)).toBe(false);
+    expect(finishAkimichiCargo(c)).toBeUndefined();
+    ({ x: c.x, y: c.y } = AKIMICHI_CARGO_POSTS.contorno);
+    expect(advanceAkimichiCargo(c, AKIMICHI_CARGO_POSTS.contorno.id)).toBe(false);
+    ({ x: c.x, y: c.y } = AKIMICHI_CARGO_POSTS.ida);
+    expect(advanceAkimichiCargo(c, AKIMICHI_CARGO_POSTS.ida.id)).toBe(true);
+    c.map = 'campo';
+    c = decode(JSON.stringify(c));
+    relocateAkimichiCargo(c);
+    expect(c).toMatchObject({ map: AKIMICHI_PATIO_MAP, ...AKIMICHI_PATIO_ENTRY, stamina: 20, actions: 3 });
+    expect(akimichiCargo(c)).toMatchObject({ load: 'reforcado', step: 'contorno' });
+    ({ x: c.x, y: c.y } = AKIMICHI_CARGO_POSTS.contorno);
+    expect(advanceAkimichiCargo(c, AKIMICHI_CARGO_POSTS.contorno.id)).toBe(true);
+    ({ x: c.x, y: c.y } = AKIMICHI_PAVILION);
+    c.actions = 1;
+    expect(finishAkimichiCargo(c)).toEqual({ load: 'reforcado', nightfall: true });
+    expect(c).toMatchObject({ stamina: 10, actions: 0, period: 2, statXp: { Força: .75, Resistência: .65 } });
+    expect(finishAkimichiCargo(c)).toBeUndefined();
+    c = decode(JSON.stringify(c));
+    expect(akimichiPavilionDone(c)).toBe(true);
+    expect(c.jutsus[AKIMICHI_ROLL]).toBeUndefined();
+    c.day++;
+    c.period = 1;
+    c.actions = 3;
+    expect(startAkimichiCargo(c, 'leve')).toBe(true);
+    c.day++;
+    expect(akimichiCargo(c)).toBeUndefined();
+    expect(akimichiCargoSpeed(c)).toBe(1);
+  });
+});
+
+describe('A trilha do abastecimento Akimichi', () => {
+  function player() {
+    const c = fresh('equilibrado', 70);
+    c.profile.clan = 'Akimichi';
+    Object.assign(c, { version: '0.5.69', map: 'campo', era: 'classico', rank: 'Genin', day: 20, period: 1 });
+    Object.assign(c.flags, { 'academia-concluida': true, 'genin-etapa': 'concluida', 'patrulha-concluida': true,
+      'ondas-acampamento': true, 'classico-capitulo': 8 });
+    return c;
+  }
+
+  it('só oferece a missão após aprender a técnica e pausa o obstáculo durante a escolta', () => {
+    const c = player();
+    learn(c, AKIMICHI_EXPANSION, 35);
+    expect(startAkimichiTrail(c)).toBe(false);
+    learn(c, AKIMICHI_ROLL, 35);
+    c.period = 0;
+    expect(clanGuide(c).status).toBe('Disponível à tarde');
+    expect(startAkimichiTrail(c)).toBe(false);
+    c.period = 1;
+    expect(akimichiLogBlocking(c)).toBe(false);
+    expect(startAkimichiTrail(c)).toBe(true);
+    expect(startAkimichiTrail(c)).toBe(false);
+    Object.assign(c, { map: 'bosque', x: AKIMICHI_LOG.x, y: AKIMICHI_LOG.y });
+    expect(akimichiLogBlocking(c)).toBe(true);
+    expect(clanGuide(c).target?.spot).toEqual(AKIMICHI_LOG);
+    c.flags['bosque-iori'] = 'escolta';
+    expect(akimichiTrailSpots(c, 'bosque')).toEqual([]);
+    expect(akimichiLogBlocking(c)).toBe(false);
+    expect(clanGuide(c)).toMatchObject({ status: 'Pausada' });
+    expect(clearAkimichiLog(c, 'impulso')).toBe(false);
+    c.flags['bosque-iori'] = 'relato';
+    expect(akimichiLogBlocking(c)).toBe(true);
+  });
+
+  it('desocupa a ponte e a carroça desde o encontro com Sabi até concluir a escolta', () => {
+    const c = player();
+    learn(c, AKIMICHI_ROLL, 35);
+    expect(startAkimichiTrail(c)).toBe(true);
+    c.map = 'torre';
+    expect(startWoodsSearch(c)).toBe(true);
+    c.map = 'bosque';
+    expect(akimichiLogBlocking(c)).toBe(true);
+    for (const clue of SEARCH_CLUES) expect(recordSearchClue(c, clue.id)).toBe(true);
+    expect(akimichiLogBlocking(c)).toBe(false);
+    expect(akimichiTrailSpots(c, 'bosque')).toEqual([]);
+    expect(woodsSearchSpots(c)).toEqual([SEARCH_THREAT]);
+    expect(passWoodsThreat(c, { kind: 'despistou', score: 0.75 })).toBe(true);
+    expect(akimichiTrailSpots(c, 'bosque')).toEqual([]);
+    expect(startWoodsEscort(c)).toBe(true);
+    Object.assign(c, { x: WOODS_EXIT.x + WOODS_EXIT.w, y: WOODS_ENTRY.y });
+    expect(finishWoodsEscort(c)).toBe(true);
+    const restored = decode(JSON.stringify(c));
+    expect(akimichiLogBlocking(restored)).toBe(true);
+    expect(akimichiTrailStage(restored)).toBe('passagem');
+    expect(Math.hypot(AKIMICHI_CART.x - SEARCH_THREAT.x, AKIMICHI_CART.y - SEARCH_THREAT.y)).toBeGreaterThan(AKIMICHI_CART.r + SEARCH_THREAT.r);
+  });
+
+  it.each(['impulso', 'calco'] as const)('libera a passagem por %s e entrega a recompensa uma vez após recarregar', method => {
+    const c = player();
+    learn(c, AKIMICHI_ROLL, 35);
+    expect(startAkimichiTrail(c)).toBe(true);
+    const { chakra, stamina, reserve } = AKIMICHI_TRAIL_COST;
+    Object.assign(c, { map: 'bosque', x: AKIMICHI_CART.x, y: AKIMICHI_CART.y, chakra, stamina: stamina + reserve - 1 });
+    expect(inspectAkimichiCart(c)).toBe(false);
+    expect(clearAkimichiLog(c, 'calco')).toBe(false);
+    Object.assign(c, { x: AKIMICHI_LOG.x, y: AKIMICHI_LOG.y });
+    expect(clearAkimichiLog(c, 'impulso')).toBe(false);
+    expect(c).toMatchObject({ chakra, stamina: stamina + reserve - 1 });
+    if (method === 'calco') {
+      expect(planAkimichiWedge(c)).toBe(true);
+      expect(clanGuide(c).target?.spot).toEqual(AKIMICHI_WEDGE);
+      expect(collectAkimichiWedge(c)).toBe(false);
+      Object.assign(c, { x: AKIMICHI_WEDGE.x, y: AKIMICHI_WEDGE.y, stamina });
+      expect(collectAkimichiWedge(c)).toBe(true);
+      expect(collectAkimichiWedge(c)).toBe(false);
+      Object.assign(c, { x: AKIMICHI_LOG.x, y: AKIMICHI_LOG.y });
+      expect(clanGuide(c).target?.spot).toEqual(AKIMICHI_LOG);
+    } else {
+      c.stamina = stamina + reserve;
+    }
+    const restored = decode(JSON.stringify(c));
+    restored.chakra = chakra - 1;
+    expect(canClearAkimichiLog(restored, method)).toBe(false);
+    restored.chakra = chakra;
+    expect(clearAkimichiLog(restored, method)).toBe(true);
+    expect(clearAkimichiLog(restored, method)).toBe(false);
+    expect(akimichiLogBlocking(restored)).toBe(false);
+    expect(restored).toMatchObject({ chakra: 0, stamina: method === 'calco' ? 0 : reserve });
+    expect(clanGuide(restored).target?.spot).toEqual(AKIMICHI_CART);
+    expect(inspectAkimichiCart(restored)).toBe(false);
+    Object.assign(restored, { x: AKIMICHI_CART.x, y: AKIMICHI_CART.y });
+    expect(inspectAkimichiCart(restored)).toBe(true);
+    expect(clanGuide(restored).target?.map).toBe('campo');
+    const delivery = decode(JSON.stringify(restored));
+    Object.assign(delivery, { map: 'campo', period: 0 });
+    expect(finishAkimichiTrail(delivery)).toBeUndefined();
+    delivery.period = 1;
+    const before = { xp: delivery.xp, ryo: delivery.ryo, item: delivery.inventory.onigiri ?? 0 };
+    expect(finishAkimichiTrail(delivery)?.mastery).toBeGreaterThan(0);
+    expect(finishAkimichiTrail(delivery)).toBeUndefined();
+    expect(akimichiTrailStage(delivery)).toBe('concluida');
+    expect(akimichiTrailMethod(delivery)).toBe(method);
+    expect(delivery.xp).toBe(before.xp + AKIMICHI_TRAIL_REWARD.xp);
+    expect(delivery.ryo).toBe(before.ryo + AKIMICHI_TRAIL_REWARD.ryo);
+    expect(delivery.inventory.onigiri).toBe(before.item + 1);
+  });
+});
+
 describe('Floresta de Konoha', () => {
   it('liga a entrada à clareira e às duas margens pelas duas pontes', () => {
-    const walk = (point: { x: number; y: number }, skip?: (y: number) => boolean) => {
+    const walk = (point: { x: number; y: number }, skip?: (x: number, y: number) => boolean) => {
       const queue: [number, number][] = [[WOODS_ENTRY.x, WOODS_ENTRY.y]];
       const visited = new Set([queue[0].join(',')]);
       for (const [x, y] of queue) {
@@ -3235,9 +5185,9 @@ describe('Floresta de Konoha', () => {
           const px = x + dx, py = y + dy, key = `${px},${py}`;
           if (visited.has(key) || px < WOODS_BOUNDS.x || px > WOODS_BOUNDS.x + WOODS_BOUNDS.w
             || py < WOODS_BOUNDS.y || py > WOODS_BOUNDS.y + WOODS_BOUNDS.h
-            || !onWoodsFloor(px, py) || (skip?.(py) && px >= 405 && px <= 465)
-            || (px > SHELTER_WALL.x - 3 && px < SHELTER_WALL.x + SHELTER_WALL.w + 3
-              && py > SHELTER_WALL.y - 1 && py < SHELTER_WALL.y + SHELTER_WALL.h + 1)) continue;
+            || !onWoodsFloor(px, py) || skip?.(px, py)
+            || [SHELTER_WALL, NARA_SHELTER_WALL].some(wall => px > wall.x - 3 && px < wall.x + wall.w + 3
+              && py > wall.y - 1 && py < wall.y + wall.h + 1)) continue;
           visited.add(key);
           queue.push([px, py]);
         }
@@ -3246,17 +5196,26 @@ describe('Floresta de Konoha', () => {
     };
     expect(walk({x: WOODS_EXIT.x + WOODS_EXIT.w, y: WOODS_ENTRY.y})).toBe(true);
     expect(walk(TRACKING_GLADE)).toBe(true);
-    expect(walk(RANGER_SHELTER, y => y > 250)).toBe(true);
-    expect(walk(RANGER_SHELTER, y => y < 200)).toBe(true);
-    expect(walk(WOODS_MENTOR, y => y > 250)).toBe(true);
-    expect(walk(WOODS_MENTOR, y => y < 200)).toBe(true);
+    const closeSouth = (x: number, y: number) => y > 250 && x >= 405 && x <= 465;
+    const closeNorth = (x: number, y: number) => y < 200 && x >= 405 && x <= 465;
+    expect(walk(RANGER_SHELTER, closeSouth)).toBe(true);
+    expect(walk(RANGER_SHELTER, closeNorth)).toBe(true);
+    expect(walk(WOODS_MENTOR, closeSouth)).toBe(true);
+    expect(walk(WOODS_MENTOR, closeNorth)).toBe(true);
+    expect(onWoodsFloor(AKIMICHI_BLOCK.x, AKIMICHI_LOG.y)).toBe(true);
+    expect(walk(AKIMICHI_CART, closeNorth)).toBe(true);
+    expect(walk(AKIMICHI_CART, (x, y) => closeNorth(x, y) || onAkimichiBlockedTrail(x, y))).toBe(false);
+    expect(walk(AKIMICHI_CART, onAkimichiBlockedTrail)).toBe(true);
+    expect(walk(AKIMICHI_LOG, onAkimichiBlockedTrail)).toBe(true);
+    expect(walk(AKIMICHI_WEDGE, onAkimichiBlockedTrail)).toBe(true);
     for (const herb of WOODS_HERBS) expect(walk(herb)).toBe(true);
-    for (const point of [SUPPLY_MARK, SUPPLY_CACHE, ...RESIN_SITES, ...HYUGA_LOOKOUTS, HYUGA_WARD, UZUMAKI_MARK, UZUMAKI_VEIL,
+    for (const point of [NARA_WARDEN, ...Object.values(NARA_TRAILS), SUPPLY_MARK, SUPPLY_CACHE, ...RESIN_SITES, ...HYUGA_LOOKOUTS, HYUGA_WARD, UZUMAKI_MARK, UZUMAKI_VEIL,
       NARA_LOOKOUT, ...NARA_POSTS, ...YAMANAKA_LISTEN_POSTS, ...YAMANAKA_RETURN_POSTS, ABURAME_RETURN,
       ...ABURAME_ROUTES.flatMap(route => [route.launch, route.crossing]),
       ...INUZUKA_TRAILS.flatMap(trail => [trail.scent, trail.bank]),
       SENJU_LOAD, SENJU_SHELTER, ...SENJU_CROSSINGS.flatMap(bridge => [bridge, bridge.landing]),
-      SARUTOBI_WINDSOCK, ...SARUTOBI_POSTS, SARUTOBI_BEACON]) {
+      SARUTOBI_WINDSOCK, ...SARUTOBI_POSTS, SARUTOBI_BEACON, KAGUYA_BRACE, ...KAGUYA_PARTS, ...KURAMA_PROBES, ...KURAMA_SOURCES,
+      ...FUMA_STATIONS.flatMap(station => [station, station.landing]), ...CHINOIKE_SEALS, YUKI_BANK, YUKI_ROPE]) {
       expect(onWoodsFloor(point.x, point.y)).toBe(true);
       expect(walk(point)).toBe(true);
     }
@@ -3370,6 +5329,30 @@ describe('O Shinobi Desaparecido', () => {
     expect(passWoodsThreat(c, { kind: 'enfrentou', won: true })).toBe(true);
     expect(woodsSearchSpots(c)).toEqual([SEARCH_IORI]);
   });
+  it.each([
+    ['Sem clã', { kind: 'despistou', score: 0.75 }],
+    ['Akimichi', { kind: 'enfrentou', won: true }],
+  ] as const)('paga o mesmo resgate público para %s e preserva os passos de clã', (clan, approach) => {
+    const c = beforeEncounter();
+    c.profile.clan = clan;
+    c.era = 'classico';
+    if (clan === 'Akimichi') {
+      learn(c, AKIMICHI_ROLL, 35);
+      c.flags['missao-akimichi-trilha-do-abastecimento'] = 'conferencia';
+    }
+    expect(passWoodsThreat(c, approach)).toBe(true);
+    expect(startWoodsEscort(c)).toBe(true);
+    Object.assign(c, { x: WOODS_EXIT.x + WOODS_EXIT.w, y: WOODS_ENTRY.y });
+    expect(finishWoodsEscort(c)).toBe(true);
+    const before = decode(JSON.stringify(c));
+    const restored = decode(JSON.stringify(c));
+    restored.map = 'torre';
+    expect(finishWoodsSearch(restored)).toBe(true);
+    expect(finishWoodsSearch(restored)).toBe(false);
+    expect(restored).toMatchObject({ xp: before.xp + 90, ryo: before.ryo + 80,
+      reputation: before.reputation + 3, inventory: { [TRACKING_SCROLL.id]: 1 }, actions: before.actions });
+    if (clan === 'Akimichi') expect(akimichiTrailSpots(restored, 'bosque')).toEqual([AKIMICHI_CART]);
+  });
   it('liga a mentoria Hyūga ao reconhecimento e exige percorrer a rota descoberta', () => {
     let c = beforeEncounter();
     c.era = 'classico';
@@ -3440,6 +5423,79 @@ describe('O Shinobi Desaparecido', () => {
     for (const { x, y } of [...SEARCH_CLUES, SEARCH_IORI, SEARCH_THREAT, SEARCH_BYPASS]) {
       expect(onWoodsFloor(x, y)).toBe(true);
     }
+  });
+});
+
+describe('Pátio do Leque', () => {
+  function player() {
+    const c = fresh('equilibrado', 42);
+    Object.assign(c, { version: '0.5.81', era: 'classico', rank: 'Genin', map: UCHIHA_COURT_MAP,
+      day: 20, period: 1, actions: 3, chakra: 24, x: UCHIHA_COURT_DESK.x, y: UCHIHA_COURT_DESK.y });
+    c.profile.clan = 'Uchiha';
+    Object.assign(c.flags, { 'academia-concluida': true, 'genin-etapa': 'concluida',
+      'patrulha-concluida': true, 'ondas-acampamento': true, 'classico-capitulo': 11 });
+    return c;
+  }
+
+  it('reabre depois do alarme e deixa a vigília vinculada à conclusão e ao sigilo do registro', () => {
+    const c = player();
+    expect(visitUchihaCourtyard(c)).toBe(true);
+    expect(uchihaCourtyardOpen(c)).toBe(true);
+    expect(uchihaCourtyardRecord(c)).toBeUndefined();
+    expect(startUchihaLanternTrial(c)).toBe(false);
+    Object.assign(c.flags, { 'missao-registro-uchiha': 'concluida', 'uchiha-registro-destino': 'reservado' });
+    expect(uchihaCourtyardRecord(c)).toBe('reservado');
+    expect(startUchihaLanternTrial(c)).toBe(false);
+    c.flags['classico-capitulo'] = 10;
+    expect(uchihaCourtyardOpen(c)).toBe(false);
+    expect(uchihaCourtyardRecord(c)).toBeUndefined();
+    c.flags['classico-capitulo'] = 11;
+    Object.assign(c.stats, JUTSUS[UCHIHA_WATCHFIRE].requirements);
+    c.x += 35;
+    expect(attemptWatchfire(c, 1)).toBeUndefined();
+    c.x = UCHIHA_COURT_DESK.x;
+    expect(attemptWatchfire(c, 1)?.passed).toBe(true);
+    expect(startUchihaLanternTrial(c)).toBe(true);
+    expect(stopUchihaLanternTrial(c)).toBe(true);
+    c.map = 'rua';
+    expect(uchihaCourtyardGuide(c)?.target).toMatchObject({ map: 'rua', spot: UCHIHA_COURT_DOOR });
+    c.profile.clan = 'Sem clã';
+    expect(uchihaCourtyardRecord(c)).toBeUndefined();
+  });
+
+  it('preserva o progresso no save e cobra a ronda apenas depois das três lanternas', () => {
+    let c = player();
+    Object.assign(c.flags, { 'missao-registro-uchiha': 'concluida', 'uchiha-registro-destino': 'arquivo' });
+    learn(c, UCHIHA_WATCHFIRE, 35);
+    expect(uchihaCourtyardRecord(c)).toBe('arquivo');
+    const [first, second, last] = uchihaLanternOrder(c);
+    expect(startUchihaLanternTrial(c)).toBe(true);
+    expect(uchihaCourtyardGuide(c)?.target?.spot).toEqual(first);
+    expect(lightUchihaLantern(c, first)).toBeUndefined();
+    ({ x: c.x, y: c.y } = first);
+    expect(lightUchihaLantern(c, first)).toEqual({ right: true });
+    expect(lightUchihaLantern(c, first)).toBeUndefined();
+    ({ x: c.x, y: c.y } = last);
+    expect(lightUchihaLantern(c, last)).toEqual({ right: false });
+    expect(uchihaLanternTrial(c)?.lit).toEqual([]);
+    ({ x: c.x, y: c.y } = first);
+    expect(lightUchihaLantern(c, first)).toEqual({ right: true });
+    c = decode(JSON.stringify(c));
+    expect(uchihaLanternTrial(c)?.lit).toEqual([first]);
+    expect(finishUchihaLanternTrial(c)).toBeUndefined();
+    for (const lantern of [second, last]) {
+      ({ x: c.x, y: c.y } = lantern);
+      expect(lightUchihaLantern(c, lantern)).toEqual({ right: true });
+    }
+    expect(c).toMatchObject({ actions: 3, chakra: 24 });
+    ({ x: c.x, y: c.y } = UCHIHA_COURT_DESK);
+    const result = finishUchihaLanternTrial(c);
+    expect(result?.mastery).toBeGreaterThan(0);
+    expect(c).toMatchObject({ actions: 2, chakra: 18, statXp: { 'Controle de chakra': .55 } });
+    expect(uchihaLanternDone(c)).toBe(true);
+    expect(finishUchihaLanternTrial(c)).toBeUndefined();
+    c.day++;
+    expect(uchihaLanternOrder(c)[0]).toEqual(second);
   });
 });
 
@@ -3693,6 +5749,161 @@ describe('Reserva da patrulha', () => {
 });
 
 
+describe('O cilindro da cheia', () => {
+  function collector() {
+    const c = fresh('equilibrado', 63);
+    c.profile.clan = 'Hōzuki';
+    Object.assign(c, { version: '0.5.62', map: 'torre', era: 'classico', rank: 'Genin', day: 20, period: 1, actions: 3 });
+    Object.assign(c.flags, { 'academia-concluida': true, 'genin-etapa': 'concluida', 'patrulha-concluida': true,
+      'ondas-acampamento': true, 'classico-capitulo': 8 });
+    return c;
+  }
+
+  it('Aki libera a passagem após o treino, sem avançar a reserva original e respeitando o fechamento da floresta', () => {
+    const c = collector();
+    expect(startHozukiCistern(c)).toBe(false);
+    learn(c, HOZUKI_WATER, 35);
+    c.profile.clan = 'Senju';
+    expect(startHozukiCistern(c)).toBe(false);
+    c.profile.clan = 'Hōzuki';
+    Object.assign(c, { map: 'bosque', x: CISTERN_MOUTH.x, y: CISTERN_MOUTH.y });
+    expect(canEnterCistern(c)).toBe(false);
+    expect(startHozukiCistern(c)).toBe(false);
+    c.map = 'torre';
+    expect(startHozukiCistern(c)).toBe(true);
+    expect(startHozukiCistern(c)).toBe(false);
+    const loaded = decode(JSON.stringify(c));
+    loaded.map = 'bosque';
+    expect(canEnterCistern(loaded)).toBe(true);
+    expect(loaded.flags['bosque-reserva']).toBeUndefined();
+    loaded.flags['bosque-iori'] = 'escolta';
+    expect(canEnterCistern(loaded)).toBe(false);
+    expect(hozukiCisternSpots(loaded, 'cisterna')).toEqual([]);
+    loaded.flags['bosque-iori'] = 'relato';
+    expect(canEnterCistern(loaded)).toBe(true);
+  });
+
+  it.each(['fresta', 'galeria'] as const)('recupera pela %s sem duplicar cilindro, cobra o custo certo e registra o laudo', method => {
+    let c = collector();
+    learn(c, HOZUKI_WATER, 35);
+    expect(startHozukiCistern(c)).toBe(true);
+    Object.assign(c, { map: 'cisterna', x: CISTERN_ENTRY.x, y: CISTERN_ENTRY.y, chakra: 7 });
+    expect(hozukiCisternSpots(c, 'cisterna')).toEqual([HOZUKI_SLIT]);
+    expect(recoverHozukiCylinder(c, HOZUKI_SLIT.id)).toBe(false);
+    const spot = method === 'fresta' ? HOZUKI_SLIT : HOZUKI_GALLERY;
+    Object.assign(c, { x: spot.x, y: spot.y });
+    expect(recoverHozukiCylinder(c, spot.id)).toBe(false);
+    expect(c.chakra).toBe(7);
+    if (method === 'fresta') {
+      c.chakra = 8;
+    } else {
+      Object.assign(c, { x: CISTERN_DRAIN.x, y: CISTERN_DRAIN.y });
+      expect(openCisternDrain(c)).toBe(true);
+      Object.assign(c, { x: CISTERN_WHEEL.x, y: CISTERN_WHEEL.y });
+      expect(lowerCisternWater(c)).toBe(true);
+      expect(hozukiCisternSpots(c, 'cisterna')).toEqual([HOZUKI_SLIT, HOZUKI_GALLERY]);
+    }
+    Object.assign(c, { x: spot.x, y: spot.y });
+    expect(recoverHozukiCylinder(c, spot.id)).toBe(true);
+    expect(c.chakra).toBe(method === 'fresta' ? 0 : 7);
+    expect(cisternDrained(c)).toBe(method === 'galeria');
+    expect(recoverHozukiCylinder(c, spot.id)).toBe(false);
+    c = decode(JSON.stringify(c));
+    expect(hozukiRecovery(c)).toBe(method);
+    expect(hozukiCisternStage(c)).toBe('relato');
+    expect(hozukiCisternSpots(c, 'cisterna')).toEqual([]);
+    expect(finishHozukiCistern(c, 'original')).toBeUndefined();
+    c.map = 'torre';
+    const { xp, ryo, reputation } = c;
+    expect(finishHozukiCistern(c, 'posterior')).toBeUndefined();
+    expect(hozukiCisternStage(c)).toBe('relato');
+    expect(finishHozukiCistern(c, 'original')).toEqual({ mastery: 8.5 });
+    expect(finishHozukiCistern(c, 'original')).toBeUndefined();
+    expect(hozukiCisternStage(c)).toBe('concluida');
+    expect(c).toMatchObject({ xp: xp + 75, ryo: ryo + 55, reputation: reputation + 1, actions: 3 });
+    Object.assign(c, { map: 'bosque', x: CISTERN_MOUTH.x, y: CISTERN_MOUTH.y });
+    expect(canEnterCistern(c)).toBe(true);
+  });
+});
+
+describe('Exercício de vazão na cisterna', () => {
+  const at = (c: Campaign, spot: { x: number; y: number }) => Object.assign(c, { x: spot.x, y: spot.y });
+  const answers = (c: Campaign) => cisternFlowTrial(c)!.readings.map(({ level, drift }) => level + drift);
+
+  function visitor() {
+    const c = fresh();
+    Object.assign(c, { map: 'cisterna', era: 'classico', rank: 'Genin', day: 20,
+      period: 1, actions: 3, stamina: 22, chakra: 22 });
+    Object.assign(c.flags, { 'academia-concluida': true, 'genin-etapa': 'concluida',
+      'patrulha-concluida': true, 'ondas-acampamento': true, 'classico-capitulo': 8 });
+    c.seen.push('cisterna');
+    at(c, CISTERN_FLOW_RACK);
+    return c;
+  }
+
+  it('treina Percepção na galeria alagada, aceita retomada e só cobra ao registrar', () => {
+    let c = visitor();
+    expect(cisternDrained(c)).toBe(false);
+    expect(startCisternFlow(c, 'fluidez')).toBe(false);
+    expect(startCisternFlow(c, 'leitura')).toBe(true);
+    expect(alignCisternFlow(c, answers(c))).toBe(false);
+    at(c, CISTERN_FLOW_WEIR);
+    expect(alignCisternFlow(c, [0, 0, 0])).toBe(false);
+    expect(c).toMatchObject({ actions: 3, chakra: 22, stamina: 22 });
+    expect(alignCisternFlow(c, answers(c))).toBe(true);
+    expect(finishCisternFlow(c)).toBeUndefined();
+    c = decode(JSON.stringify(c));
+    expect(cisternFlowTrial(c)).toMatchObject({ aligned: true, target: CISTERN_FLOW_RACK });
+    expect(cisternFlowGuide(c)).toMatchObject({ status: 'Corrente estabilizada' });
+    const initial = c.statXp.Percepção;
+    at(c, CISTERN_FLOW_RACK);
+    expect(finishCisternFlow(c)).toEqual({ mastery: 0, nightfall: false });
+    expect(c.statXp.Percepção).toBeCloseTo(initial + .7);
+    expect(c).toMatchObject({ actions: 2, chakra: 22, stamina: 19 });
+    expect(cisternFlowDone(c)).toBe(true);
+    expect(startCisternFlow(c, 'leitura')).toBe(false);
+  });
+
+  it('suspende a prática em escoltas e permite cancelar sem alterar a cisterna', () => {
+    const c = visitor();
+    expect(startCisternFlow(c, 'leitura')).toBe(true);
+    c.flags['bosque-iori'] = 'escolta';
+    at(c, CISTERN_FLOW_WEIR);
+    expect(alignCisternFlow(c, answers(c))).toBe(false);
+    expect(stopCisternFlow(c)).toBe(true);
+    expect(cisternFlowTrial(c)).toBeUndefined();
+    expect(c).toMatchObject({ actions: 3, chakra: 22, stamina: 22 });
+    expect(cisternDrained(c)).toBe(false);
+  });
+
+  it('completa a Hidratação Parcial na galeria seca com o custo real e a última ação', () => {
+    const c = visitor();
+    c.profile.clan = 'Hōzuki';
+    learn(c, HOZUKI_WATER, 35);
+    c.flags['missao-hozuki-cilindro-da-cheia'] = 'concluida';
+    c.actions = 1;
+    at(c, CISTERN_DRAIN);
+    expect(openCisternDrain(c)).toBe(true);
+    at(c, CISTERN_WHEEL);
+    expect(lowerCisternWater(c)).toBe(true);
+    at(c, CISTERN_FLOW_RACK);
+    c.chakra = HOZUKI_CISTERN_COST - 1;
+    expect(startCisternFlow(c, 'fluidez')).toBe(false);
+    c.chakra++;
+    expect(startCisternFlow(c, 'fluidez')).toBe(true);
+    at(c, CISTERN_FLOW_WEIR);
+    expect(cisternFlowTrial(c)?.readings.map(reading => reading.drift)).toEqual([-1, 0, 1, 0]);
+    expect(alignCisternFlow(c, answers(c))).toBe(true);
+    at(c, CISTERN_FLOW_RACK);
+    const result = finishCisternFlow(c);
+    expect(result?.nightfall).toBe(true);
+    expect(result?.mastery).toBeCloseTo(6.4);
+    expect(c).toMatchObject({ actions: 0, chakra: 0, stamina: 22, period: 2 });
+    expect(cisternDrained(c)).toBe(true);
+    expect(cisternFlowDone(c)).toBe(true);
+  });
+});
+
 describe('Cisterna da patrulha', () => {
   const inside = () => {
     const c = fresh();
@@ -3720,11 +5931,12 @@ describe('Cisterna da patrulha', () => {
     };
     const exit = { x: CISTERN_ENTRY.x, y: CISTERN_EXIT.y + 1 };
     const flooded = reachable(false);
-    for (const point of [CISTERN_DRAIN, CISTERN_TABLET, CISTERN_WHEEL, exit]) expect(flooded(point)).toBe(true);
+    for (const point of [CISTERN_DRAIN, CISTERN_TABLET, CISTERN_WHEEL, HOZUKI_SLIT, CISTERN_FLOW_RACK, CISTERN_FLOW_WEIR, exit]) expect(flooded(point)).toBe(true);
     expect(flooded(CISTERN_RECORD)).toBe(false);
     expect(flooded(CISTERN_REST)).toBe(false);
+    expect(flooded(HOZUKI_GALLERY)).toBe(false);
     const drained = reachable(true);
-    for (const point of [CISTERN_RECORD, CISTERN_REST, exit]) expect(drained(point)).toBe(true);
+    for (const point of [CISTERN_RECORD, CISTERN_REST, HOZUKI_SLIT, HOZUKI_GALLERY, CISTERN_FLOW_RACK, CISTERN_FLOW_WEIR, exit]) expect(drained(point)).toBe(true);
   });
 
   it('guarda a descoberta para a exploração e impede o acesso durante uma escolta ativa', () => {

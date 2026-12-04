@@ -1,4 +1,5 @@
 import { UCHIHA_CLUES, UCHIHA_WATCHFIRE } from '../data/uchiha-legacy';
+import { UCHIHA_COURT_DESK, UCHIHA_COURT_MAP } from '../data/uchiha-courtyard';
 import type { MapId } from '../data/characters';
 import { JUTSUS } from '../data/jutsus';
 import type { Stat } from '../data/stats';
@@ -97,7 +98,9 @@ export function watchfireTrial(c: Campaign) {
 export function attemptWatchfire(c: Campaign, score: number) {
   const trial = watchfireTrial(c);
   const slot = c.period === 1 ? c.actions > 0 : extraTrainingLeft(c) > 0;
-  if (c.map !== 'campo' || woodsPatrolClosed(c) || !slot || !trial || trial.missing.length
+  const local = c.map === 'campo' || (c.map === UCHIHA_COURT_MAP
+    && Math.hypot(c.x - UCHIHA_COURT_DESK.x, c.y - UCHIHA_COURT_DESK.y) < UCHIHA_COURT_DESK.r);
+  if (!local || woodsPatrolClosed(c) || !slot || !trial || trial.missing.length
     || c.chakra < trial.technique.chakraCost || !Number.isFinite(score) || score < 0 || score > 1) return;
   c.chakra -= trial.technique.chakraCost;
   const passed = score >= WATCHFIRE_PASS;

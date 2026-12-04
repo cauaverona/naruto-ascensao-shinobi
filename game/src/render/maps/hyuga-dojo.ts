@@ -1,9 +1,13 @@
 import {
-  HYUGA_DOJO_BOARD, HYUGA_DOJO_BOUNDS, HYUGA_DOJO_EXIT, HYUGA_DOJO_NAME, HYUGA_DOJO_SIZE,
+  HYUGA_DOJO_BOARD, HYUGA_DOJO_EXIT, HYUGA_DOJO_NAME, HYUGA_DOJO_SIZE,
   HYUGA_DOJO_STREET, HYUGA_DOJO_TARGET, HYUGA_DOJO_WALLS,
 } from '../../data/hyuga-dojo';
+import {
+  HYUGA_GATE, HYUGA_HOST, HYUGA_RESIDENCE_BOUNDS, HYUGA_RESIDENCE_SIZE, HYUGA_RESIDENCE_WALLS, HYUGA_WING, onHyugaResidenceFloor,
+} from '../../data/hyuga-residence';
 import { ctx, leaf, makeRandom, offscreen, ovalpx, poly, px, type G } from '../gfx';
 import { MapBuilder, type GameMap } from './types';
+import { drawHyugaWing } from './hyuga-residence';
 
 const cedar = '#654a45';
 const frame = '#392f3b';
@@ -86,9 +90,9 @@ function target() {
   return img;
 }
 
-export function buildHyugaDojo(): GameMap {
+export function buildHyugaDojo(hallOpen: () => boolean): GameMap {
   const { w, h } = HYUGA_DOJO_SIZE;
-  const ground = offscreen(w, h), g = ctx(ground), mb = new MapBuilder(), rand = makeRandom(5357);
+  const ground = offscreen(HYUGA_RESIDENCE_SIZE.w, h), g = ctx(ground), mb = new MapBuilder(), rand = makeRandom(5357);
   px(g, 0, 0, w, h, '#292e38');
   px(g, 24, 16, w - 48, h - 28, '#50545a');
   px(g, 33, 74, w - 66, 169, '#a29a8e');
@@ -164,12 +168,14 @@ export function buildHyugaDojo(): GameMap {
   for (const [x, y] of [[87, 197], [345, 202], [99, 94], [332, 94]]) mb.item(x, y, lantern());
   mb.item(HYUGA_DOJO_TARGET.x, 134, target());
   mb.item(HYUGA_DOJO_BOARD.x, 181, hyugaDoorPlaque());
+  drawHyugaWing(g);
 
   return {
-    id: 'dojo-hyuga', name: HYUGA_DOJO_NAME, region: 'Konohagakure · Pátio do clã Hyūga', w, h, ground,
-    bounds: HYUGA_DOJO_BOUNDS, things: mb.things, walls: HYUGA_DOJO_WALLS, interior: true,
-    lights: [{ x: 88, y: 178, r: 28 }, { x: 345, y: 184, r: 28 }],
-    spots: [HYUGA_DOJO_TARGET, HYUGA_DOJO_BOARD],
+    id: 'dojo-hyuga', name: HYUGA_DOJO_NAME, region: 'Konohagakure · Residência do clã Hyūga', w: ground.width, h, ground,
+    bounds: HYUGA_RESIDENCE_BOUNDS, things: mb.things, walls: [...HYUGA_DOJO_WALLS, ...HYUGA_RESIDENCE_WALLS], interior: true,
+    walkable: (x, y) => onHyugaResidenceFloor(x, y, x < HYUGA_WING.gate || hallOpen()),
+    lights: [{ x: 88, y: 178, r: 28 }, { x: 345, y: 184, r: 28 }, { x: 454, y: 163, r: 26 }, { x: 574, y: 151, r: 28 }],
+    spots: [HYUGA_DOJO_TARGET, HYUGA_DOJO_BOARD, HYUGA_HOST, HYUGA_GATE],
     exits: [{ rect: HYUGA_DOJO_EXIT, to: 'rua', arrive: HYUGA_DOJO_STREET, label: 'Rua da Academia' }],
   };
 }

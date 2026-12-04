@@ -1,4 +1,10 @@
 import { HOKAGE_AUDIENCE, TOWER_DESK, TOWER_EXIT, TOWER_GUARD, TOWER_RECEPTION, TOWER_STREET_ARRIVAL } from '../../data/hokage-tower';
+import { KURAMA_ROOM_DOOR } from '../../data/kurama-room';
+import { echoRoomDoorArt } from './kurama-room';
+import { SEAL_ROOM_DOOR } from '../../data/uzumaki-room';
+import { SARUTOBI_POST_DOOR } from '../../data/sarutobi-post';
+import { sarutobiPostDoorArt } from './sarutobi-post';
+import { sealRoomDoorArt } from './uzumaki-room';
 import { ctx, makeRandom, offscreen, ovalpx, poly, px, tiles, type G } from '../gfx';
 import { MapBuilder, type GameMap } from './types';
 
@@ -133,13 +139,17 @@ export function buildHokageTower(): GameMap {
     mb.item(desk.x, 184, furniture(56, false)); mb.wall(desk.x - 28, 166, 56, 17);
   }
   mb.wall(TOWER_GUARD.x - 4, TOWER_GUARD.y - 2, 8, 5);
+  mb.item(KURAMA_ROOM_DOOR.x - 5, KURAMA_ROOM_DOOR.y + 4, echoRoomDoorArt(), KURAMA_ROOM_DOOR.y - 10);
+  const archiveDoor = sealRoomDoorArt();
+  mb.item(SEAL_ROOM_DOOR.x - 5, SEAL_ROOM_DOOR.y + 6, archiveDoor, SEAL_ROOM_DOOR.y - 11);
+  mb.item(SARUTOBI_POST_DOOR.x + 5, SARUTOBI_POST_DOOR.y + 4, sarutobiPostDoorArt(), SARUTOBI_POST_DOOR.y - 10);
   px(gd, 23, 247, 151, 17, '#654939'); px(gd, 226, 247, 151, 17, '#654939');
   px(gd, 175, 253, 50, 11, ink); px(gd, 178, 253, 44, 3, gold);
   return {
     id: 'torre', name: 'Torre do Hokage', region: 'Administração de Konohagakure',
     w: W, h: H, ground, things: mb.things, walls: mb.walls,
     bounds: { x: 26, y: 79, w: W - 52, h: 174 }, lights: [], interior: true,
-    spots: [TOWER_RECEPTION, TOWER_DESK, HOKAGE_AUDIENCE, TOWER_GUARD],
+    spots: [TOWER_RECEPTION, TOWER_DESK, HOKAGE_AUDIENCE, TOWER_GUARD, SEAL_ROOM_DOOR, SARUTOBI_POST_DOOR, KURAMA_ROOM_DOOR],
     exits: [{ rect: TOWER_EXIT, to: 'rua', arrive: TOWER_STREET_ARRIVAL, label: 'Rua da Academia' }],
   };
 }

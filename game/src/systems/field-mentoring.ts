@@ -24,6 +24,17 @@ const PASS_SCORE = 0.5;
 export const COUNTERSTEP_SCORE = 0.67;
 const COUNTERSTEP = JUTSUS[GUARD_BREAK];
 
+function leeReady(c: Campaign) {
+  const { amizade, respeito } = c.npcs['rock-lee'].bond;
+  return Math.max(amizade, respeito) >= 10;
+}
+
+function counterstepRequirements(c: Campaign) {
+  return Object.entries(COUNTERSTEP.requirements)
+    .filter(([stat, minimum]) => c.stats[stat as Stat] < minimum)
+    .map(([stat, minimum]) => `${stat} ${c.stats[stat as Stat]}/${minimum}`);
+}
+
 function coachAvailable(c: Campaign, coach: Coach) {
   return c.map === 'campo' && c.quest === 'aula' && c.period === 1 && c.actions > 0
     && npcAgenda(c).some(({ id, map }) => id === coach && map === 'campo');
@@ -33,8 +44,7 @@ export function fieldDrill(c: Campaign, coach: string): ({ coach: Coach } & (typ
   if (coach !== 'rock-lee' && coach !== 'guy') return;
   if (!coachAvailable(c, coach)) return;
   if (coach === 'rock-lee') {
-    const { amizade, respeito } = c.npcs[coach].bond;
-    if (c.flags['cadencia-lee'] || Math.max(amizade, respeito) < 10) return;
+    if (c.flags['cadencia-lee'] || !leeReady(c)) return;
   } else if (!c.flags['cadencia-lee'] || c.flags['condicionamento-guy-dia'] === c.day) return;
   return { coach, ...DRILLS[coach] };
 }
@@ -51,12 +61,18 @@ function eligibleCounterstep(c: Campaign) {
     && !!c.flags['condicionamento-guy-dia'] && !Object.hasOwn(c.jutsus, GUARD_BREAK);
 }
 
+export function taijutsuMentorship(c: Campaign) {
+  if (c.profile.clan !== 'Sem clã' || c.era !== 'classico' || c.rank === 'Estudante da Academia') return;
+  if (!c.flags['cadencia-lee']) {
+    return { coach: 'rock-lee', title: DRILLS['rock-lee'].title, missing: leeReady(c) ? [] : ['amizade ou respeito de Rock Lee (10)'] } as const;
+  }
+  if (!c.flags['condicionamento-guy-dia']) return { coach: 'guy', title: DRILLS.guy.title, missing: [] } as const;
+  if (eligibleCounterstep(c)) return { coach: 'guy', title: COUNTERSTEP.name, missing: counterstepRequirements(c) } as const;
+}
+
 export function counterstepDrill(c: Campaign) {
   if (!eligibleCounterstep(c) || !coachAvailable(c, 'guy')) return;
-  const missing = Object.entries(COUNTERSTEP.requirements)
-    .filter(([stat, minimum]) => c.stats[stat as Stat] < minimum)
-    .map(([stat, minimum]) => `${stat} ${c.stats[stat as Stat]}/${minimum}`);
-  return { technique: COUNTERSTEP, missing };
+  return { technique: COUNTERSTEP, missing: counterstepRequirements(c) };
 }
 
 export function completeCounterstepDrill(c: Campaign, score: number) {
